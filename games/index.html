@@ -410,7 +410,7 @@ async function initCloud(){
 }
 /* auto-save on changes + when leaving */
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){window._chromeAuthHidden=true;if(cloudUser)cloudSave();return;}
+ if(document.hidden){window._chromeAuthHidden=true;document.querySelectorAll('audio,video').forEach(m=>{try{m.pause();}catch(e){}});if(cloudUser)cloudSave();return;}
  /* Returned from Chrome without a token (cancelled/back): don't stay stuck. */
  const st=document.getElementById('cloudStatus'),btn=document.getElementById('googleBtn');
  if(st&&btn&&!cloudUser&&window._chromeAuthAt&&Date.now()-window._chromeAuthAt>2000
