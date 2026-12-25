@@ -28,6 +28,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 .profile{display:flex;align-items:center;gap:13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:13px 16px;margin-bottom:14px}
 .profile .face{font-size:40px}.profile b{font-size:19px;display:block}.profile span{opacity:.8;font-size:13px}
 .iconrow{display:flex;gap:9px;margin-bottom:14px;max-width:100%}.iconrow button{flex:1 1 0;min-width:0;padding:12px 4px;font-size:clamp(12px,3.6vw,15px);line-height:1.25;white-space:normal;overflow-wrap:break-word;background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.lbrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-top:1px solid rgba(255,255,255,.1);font-size:15px}.lbrow.me{background:rgba(255,217,138,.16);border-radius:12px;border:1px solid rgba(255,217,138,.55)}.lbrow .rank{width:34px;text-align:center;font-weight:800}.lbrow .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbrow .score{font-weight:800;color:#ffd98a}.lbrow .plays{opacity:.75;font-size:13px}
 .foot{text-align:center;opacity:.65;font-size:13px;margin-top:22px}.foot a{color:#ffd98a}
 </style></head><body><div class="wrap">
 <h1>🎮 ArcadeHub</h1><p class="tag">Free browser games. No download. Tap and play.</p>
@@ -49,6 +50,9 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="setrow"><span>☁️ Google cloud save<br><small id="cloudStatus" style="opacity:.75">Not connected</small></span><button id="googleBtn" style="padding:10px 16px;background:#fff;color:#222">G Sign in</button></div>
 <div class="setrow"><span>Reset scores & favourites</span><button id="resetBtn" style="padding:9px 16px;background:#ff5a6e;color:#fff">Reset</button></div></div>
 <div class="stats"><div class="stat"><b id="stGames">5</b><span>Games</span></div><div class="stat"><b id="stPlays">0</b><span>Your plays</span></div><div class="stat"><b id="stBest">0</b><span>Total best score</span></div></div>
+<div class="panel open" id="panel-leaderboard"><h3>🏆 Leaderboard</h3>
+<div id="lbBody"><div class="empty">Sign in to join leaderboard</div></div>
+<div style="text-align:center;margin-top:10px"><button id="lbRefresh" style="padding:8px 16px">↻ Refresh</button></div></div>
 <div class="row"><input id="q" type="search" placeholder="🔍 Search games…"><button id="randomBtn">🎲 Random</button></div>
 <div class="chips" id="chips"></div>
 <div id="lastPlayed"></div>
@@ -126,7 +130,7 @@ function applySettings(){
  document.getElementById('swatches').innerHTML=THEMES.map(([c,n])=>'<button class="sw'+(S.theme===c?' on':'')+'" data-theme="'+c+'" title="'+n+'" style="background:'+c+'"></button>').join('');
  document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{S.theme=b.dataset.theme;saveS();applySettings();});
 }
-function togglePanel(id){document.querySelectorAll('.panel').forEach(p=>{if(p.id!==id)p.classList.remove('open')});
+function togglePanel(id){document.querySelectorAll('.panel').forEach(p=>{if(p.id!==id&&p.id!=='panel-leaderboard')p.classList.remove('open')});
  document.getElementById(id).classList.toggle('open');}
 document.getElementById('charBtn').onclick=()=>togglePanel('panel-char');
 document.getElementById('editProfileBtn').onclick=()=>togglePanel('panel-char');
@@ -161,10 +165,32 @@ function applyCloudData(d){if(!d)return;
  render();applySettings();}
 async function cloudSave(){if(!cloudUser||!window.firebase)return;
  try{await firebase.firestore().collection('arcadehub').doc(cloudUser.uid).set(cloudData());
- document.getElementById('cloudStatus').textContent='Saved to Google ✓ '+new Date().toLocaleTimeString();}
+ document.getElementById('cloudStatus').textContent='Saved to Google ✓ '+new Date().toLocaleTimeString();updateLeaderboardEntry();}
  catch(e){document.getElementById('cloudStatus').textContent='Cloud save failed — data safe on phone';}}
 function queueCloudSave(){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,1200);}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+
+/* ---- Leaderboard (signed-in players) ---- */
+function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function totalBestScore(){return GAMES.reduce((a,g)=>a+(g.bestKey?best(g):0),0);}
+function totalPlayCount(){return Object.values(plays).reduce((a,b)=>a+(+b||0),0);}
+function playerLevel(){return 1+Math.floor(totalPlayCount()/5);}
+async function updateLeaderboardEntry(){if(!cloudUser||!window.firebase)return;
+ try{await firebase.firestore().collection('leaderboard').doc(cloudUser.uid).set({
+  name:(S.name&&S.name!=='Player')?S.name:(cloudUser.displayName||S.name||'Player'),
+  avatar:S.avatar||'🦊',totalBest:totalBestScore(),plays:totalPlayCount(),
+  level:playerLevel(),updatedAt:Date.now()});}
+ catch(e){console.warn('Leaderboard update failed',e);}}
+async function loadLeaderboard(){const body=document.getElementById('lbBody');if(!body)return;
+ if(!cloudUser||!window.firebase){body.innerHTML='<div class="empty">Sign in to join leaderboard</div>';return;}
+ try{const snap=await firebase.firestore().collection('leaderboard').orderBy('totalBest','desc').limit(20).get();
+  if(snap.empty){body.innerHTML='<div class="empty">No players yet — be the first!</div>';return;}
+  const medals=['🥇','🥈','🥉'];let i=0,rows='';
+  snap.forEach(doc=>{const d=doc.data()||{};i++;
+   rows+='<div class="lbrow'+(cloudUser&&doc.id===cloudUser.uid?' me':'')+'"><span class="rank">'+(medals[i-1]||i)+'</span><span>'+escHtml(d.avatar||'🦊')+'</span><span class="who">'+escHtml(d.name||'Player')+(cloudUser&&doc.id===cloudUser.uid?' (You)':'')+'</span><span class="plays">'+(+d.plays||0)+' plays</span><span class="score">'+(+d.totalBest||0).toLocaleString('en-IN')+'</span></div>';});
+  body.innerHTML=rows;}
+ catch(e){console.warn('Leaderboard load failed',e);
+  body.innerHTML='<div class="empty">Leaderboard unavailable right now — try again soon.</div>';}}
 async function initCloud(){
  const btn=document.getElementById('googleBtn'),st=document.getElementById('cloudStatus');
  if(location.protocol==='file:'){btn.textContent='G Sign in';st.textContent='Opens web version to sign in';btn.onclick=()=>{window.location.href='https://coolyash210.github.io/gravity-bloom/games/?v=7';};return;}
@@ -178,8 +204,9 @@ async function initCloud(){
     cloudUser=u;
     if(u){btn.textContent='Sign out';st.textContent='Connected: '+(u.displayName||u.email);
       try{const snap=await firebase.firestore().collection('arcadehub').doc(u.uid).get();
-        if(snap.exists)applyCloudData(snap.data());else cloudSave();}catch(e){}
-    }else{btn.textContent='G Sign in';st.textContent='Not connected';}
+        if(snap.exists)applyCloudData(snap.data());else await cloudSave();}catch(e){}
+      await updateLeaderboardEntry();loadLeaderboard();
+    }else{btn.textContent='G Sign in';st.textContent='Not connected';loadLeaderboard();}
   });
   btn.onclick=async()=>{
     if(cloudUser){await firebase.auth().signOut();return;}
@@ -192,6 +219,8 @@ async function initCloud(){
 /* auto-save on changes */
 const _saveS=saveS;
 
+document.getElementById('lbRefresh').onclick=()=>loadLeaderboard();
 window._sReady=true;render();applySettings();initCloud();
 setInterval(()=>{if(cloudUser)queueCloudSave();},30000);
+setInterval(()=>{if(cloudUser){updateLeaderboardEntry();loadLeaderboard();}},60000);
 </script></body></html>
