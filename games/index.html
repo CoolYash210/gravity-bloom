@@ -137,7 +137,7 @@ document.getElementById('fsBtn').onclick=()=>{if(document.fullscreenElement)docu
 document.getElementById('resetBtn').onclick=()=>{if(confirm('Reset best scores, favourites and play counts?')){
  GAMES.forEach(g=>{try{localStorage.removeItem(g.bestKey)}catch(e){}});
  favs=[];plays={};last=null;store.set('yashGamesFavs',favs);store.set('yashGamesPlays',plays);store.set('yashGamesLast',null);
- 
+ render();applySettings();}};
 /* ---- Google cloud save (Firebase Auth + Firestore) ---- */
 const FIREBASE_CONFIG=null; // filled after Firebase project setup
 let cloudUser=null,cloudTimer=null;
@@ -185,5 +185,5 @@ async function initCloud(){
 const _saveS=saveS;
 
 window._sReady=true;render();applySettings();initCloud();
-setInterval(()=>{if(cloudUser)queueCloudSave();},30000);}};
+setInterval(()=>{if(cloudUser)queueCloudSave();},30000);
 </script></body></html>
