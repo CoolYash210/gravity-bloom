@@ -61,7 +61,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="row"><input id="q" type="search" placeholder="🔍 Search games…"><button id="randomBtn">🎲 Random</button></div>
 <div class="chips" id="chips"></div>
 <div class="grid" id="grid"></div>
-<p class="foot"><span id="lblMadeBy">Made by</span> <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v2.5</p>
+<p class="foot"><span id="lblMadeBy">Made by</span> <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v2.6</p>
 </div>
 <script>
 const GAMES=[
@@ -313,13 +313,14 @@ const IN_APP=(()=>{let f=false;try{f=sessionStorage.getItem('arcadeInApp')==='1'
 const CHROME_AUTH=_qs.get('chromeauth')==='1';
 function openChromeAuth(){
  const st=document.getElementById('cloudStatus');
+ window._chromeAuthAt=Date.now();window._chromeAuthHidden=false;
  if(st)st.textContent=T('chromeOpening');
  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
  try{localStorage.setItem('arcadeAuthState',state);}catch(e){}
- const url='https://coolyash210.github.io/gravity-bloom/games/?chromeauth=1&lang='+getLang()+'&state='+encodeURIComponent(state);
- window.location.href='intent://coolyash210.github.io/gravity-bloom/games/?chromeauth=1&lang='+getLang()+'&state='+encodeURIComponent(state)
+ const url='https://coolyash210.github.io/gravity-bloom/games/?chromeauth=1&v=26&lang='+getLang()+'&state='+encodeURIComponent(state);
+ window.location.href='intent://coolyash210.github.io/gravity-bloom/games/?chromeauth=1&v=26&lang='+getLang()+'&state='+encodeURIComponent(state)
   +'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
- setTimeout(()=>{if(!document.hidden&&st)st.textContent=T('signInFailed')+T('pleaseRetry');},2500);
+ setTimeout(()=>{if(!document.hidden&&!window._chromeAuthHidden&&st&&!cloudUser)st.textContent=T('signInFailed')+T('pleaseRetry');},2500);
 }
 function showChromeAuth(){
  const ov=document.createElement('div');
@@ -370,15 +371,8 @@ async function initCloud(){
   try{await firebase.auth().getRedirectResult();}catch(e){}
   const appTok=(location.hash.match(/apptoken=([^&]+)/)||[])[1];
   const appState=(location.hash.match(/state=([^&]+)/)||[])[1];
-  let stateOk=true;
-  if(appTok){try{const saved=localStorage.getItem('arcadeAuthState');
-    if(saved&&decodeURIComponent(appState||'')!==saved)stateOk=false;
-    if(saved)localStorage.removeItem('arcadeAuthState');}catch(e){}}
-  if(appTok&&!stateOk){
-    try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-    window._appTokFailed=true;st.textContent=T('signInFailed')+T('pleaseRetry');
-    btn.textContent=T('signInAgain');btn.onclick=()=>openChromeAuth();
-  }else if(appTok){
+  if(appTok){try{localStorage.removeItem('arcadeAuthState');}catch(e){}}
+  if(appTok){ /* state is advisory only: package-targeted return, never drop token */
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
     st.textContent=T('signingIn');
     const tok=decodeURIComponent(appTok);
@@ -412,7 +406,15 @@ async function initCloud(){
  }catch(e){st.textContent=T('cloudUnavailable');btn.onclick=()=>{if(IN_APP)openChromeAuth();else initCloud();};}
 }
 /* auto-save on changes + when leaving */
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&cloudUser)cloudSave();});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){window._chromeAuthHidden=true;if(cloudUser)cloudSave();return;}
+ /* Returned from Chrome without a token (cancelled/back): don't stay stuck. */
+ const st=document.getElementById('cloudStatus'),btn=document.getElementById('googleBtn');
+ if(st&&btn&&!cloudUser&&window._chromeAuthAt&&Date.now()-window._chromeAuthAt>2000
+    &&st.textContent===T('chromeOpening')&&!(location.hash||'').includes('apptoken=')){
+   st.textContent=T('notConnected');btn.textContent=T('signIn');window._chromeAuthAt=0;}
+});
+window.addEventListener('focus',()=>document.dispatchEvent(new Event('visibilitychange')));
 window.addEventListener('pagehide',()=>{if(cloudUser)cloudSave();});
 
 document.getElementById('lbRefresh').onclick=()=>loadLeaderboard();
