@@ -224,20 +224,27 @@ async function loadLeaderboard(){const body=document.getElementById('lbBody');if
   body.innerHTML='<div class="empty">Leaderboard unavailable right now — try again soon.</div>';}}
 async function initCloud(){
  const btn=document.getElementById('googleBtn'),st=document.getElementById('cloudStatus');
- if(location.protocol==='file:'){btn.textContent='G Sign in';st.textContent='Opens web version to sign in';btn.onclick=()=>{window.location.href='https://coolyash210.github.io/gravity-bloom/games/?v=7';};return;}
+ if(location.protocol==='file:'){btn.textContent='G Sign in';st.textContent='Opens web version to sign in';btn.onclick=()=>{window.location.href='https://coolyash210.github.io/gravity-bloom/games/?signin=1';};return;}
  if(!FIREBASE_CONFIG){btn.onclick=()=>{st.textContent='Setup pending — ask Muse to connect Firebase';};return;}
  try{
   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
   firebase.initializeApp(FIREBASE_CONFIG);
+  try{await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(e){}
+  try{await firebase.auth().getRedirectResult();}catch(e){}
   firebase.auth().onAuthStateChanged(async u=>{
     cloudUser=u;
     if(u){btn.textContent='Sign out';st.textContent='Connected: '+(u.displayName||u.email);
       try{const snap=await firebase.firestore().collection('arcadehub').doc(u.uid).get();
         if(snap.exists)applyCloudData(snap.data());else await cloudSave();}catch(e){}
       await updateLeaderboardEntry();loadLeaderboard();
-    }else{btn.textContent='G Sign in';st.textContent='Not connected';loadLeaderboard();}
+    }else{btn.textContent='G Sign in';st.textContent='Not connected';loadLeaderboard();
+      if(new URLSearchParams(location.search).get('signin')==='1'&&!window._autoSigninTried){window._autoSigninTried=true;
+        try{history.replaceState(null,'',location.pathname);}catch(e){}
+        const provider=new firebase.auth.GoogleAuthProvider();
+        try{await firebase.auth().signInWithPopup(provider);}
+        catch(e){try{await firebase.auth().signInWithRedirect(provider);}catch(e2){st.textContent='Tap G Sign in to continue';}}}}
   });
   btn.onclick=async()=>{
     if(cloudUser){await firebase.auth().signOut();return;}
