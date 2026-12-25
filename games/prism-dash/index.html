@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Prism Dash</title>
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#07041a;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#fff;touch-action:none;user-select:none}
+#game{position:fixed;inset:0;display:block}
+.hud{position:fixed;top:10px;z-index:5;background:rgba(10,6,40,.55);border:1px solid rgba(140,120,255,.45);border-radius:14px;padding:8px 14px;backdrop-filter:blur(4px);pointer-events:none}
+#leftHud{left:10px}#rightHud{right:10px;text-align:right}
+.label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#b9aaff}
+.big{font-size:clamp(20px,4vw,30px);font-weight:900;line-height:1.05}
+.sub{font-size:13px;color:#ffe9a8;font-weight:700}
+#shields{font-size:18px;letter-spacing:2px}
+#banner{position:fixed;top:16%;left:0;right:0;text-align:center;font-size:clamp(26px,6vw,50px);font-weight:900;color:#ffe9a8;text-shadow:0 0 24px rgba(255,180,60,.65);z-index:6;pointer-events:none;opacity:0;transition:opacity .3s}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(5,2,24,.55);padding:16px}
+.card{max-width:560px;width:100%;text-align:center;background:rgba(14,8,48,.88);border:1px solid rgba(150,130,255,.55);border-radius:22px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+h1{margin:0 0 6px;font-size:clamp(36px,8vw,58px);font-weight:950;letter-spacing:.02em;background:linear-gradient(90deg,#6ee7ff,#c084fc,#f9a8d4,#fde68a);-webkit-background-clip:text;background-clip:text;color:transparent}
+p{margin:8px 0;color:#e6e1ff;line-height:1.45}
+.keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.keys span{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+button{font:inherit;font-weight:900;font-size:20px;border:0;border-radius:999px;padding:14px 42px;cursor:pointer;color:#1a0b33;background:linear-gradient(90deg,#6ee7ff,#c084fc,#f9a8d4);box-shadow:0 8px 28px rgba(160,110,255,.5)}
+button:active{transform:scale(.97)}
+.hidden{display:none!important}
+#btns{position:fixed;right:10px;bottom:10px;z-index:8;display:flex;gap:8px}
+#btns button{font-size:15px;padding:9px 14px;background:rgba(20,12,60,.8);color:#fff;border:1px solid rgba(150,130,255,.6);box-shadow:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud" id="leftHud"><div class="label">Score</div><div class="big" id="score">0</div><div class="sub" id="combo">Combo x1</div></div>
+<div class="hud" id="rightHud"><div class="label">Distance <span id="dist">0</span>m</div><div id="shields">🛡️🛡️🛡️</div><div class="sub" id="speedLbl">Speed x1.0</div></div>
+<div id="banner"></div>
+<div id="btns"><button id="pauseBtn" aria-label="Pause">⏸</button><button id="muteBtn" aria-label="Mute">🔊</button></div>
+
+<div class="overlay" id="menu">
+  <div class="card">
+    <h1>PRISM DASH</h1>
+    <p>A prism orb races through a neon tunnel. Dodge the barriers, grab the shards, and survive — the tunnel gets faster every 20 seconds!</p>
+    <div class="keys">
+      <span>⬅️ ➡️ / A D — switch lane</span><span>⬆️ / W / Space — jump</span>
+      <span>⬇️ / S — slide</span><span>📱 Swipe / tap sides</span>
+      <span>💎 Shards = points</span><span>🔥 Near miss = bonus</span>
+    </div>
+    <p>Jump <b style="color:#6ee7ff">low bars</b>, slide under <b style="color:#f9a8d4">high bars</b>, switch lanes for <b style="color:#f87171">walls</b>. You have 3 shields.</p>
+    <p id="bestMenu"></p>
+    <button id="playBtn">▶ PLAY</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="over">
+  <div class="card">
+    <h1>SHATTERED!</h1>
+    <p class="big" id="finalScore">0</p>
+    <p id="finalStats"></p>
+    <p id="bestOver"></p>
+    <button id="againBtn">↻ RUN AGAIN</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);}
+window.addEventListener('resize',resize);resize();
+
+// ---- CrazyGames SDK (defensive; game works without it) ----
+let sdkReady=false;
+async function sdkInit(){try{if(window.CrazyGames&&window.CrazyGames.SDK){await window.CrazyGames.SDK.init();sdkReady=true;}}catch(e){sdkReady=false;}}
+function sdkStart(){try{if(sdkReady)window.CrazyGames.SDK.game.gameplayStart();}catch(e){}}
+function sdkStop(){try{if(sdkReady)window.CrazyGames.SDK.game.gameplayStop();}catch(e){}}
+sdkInit();
+
+// ---- Audio (generated, no files) ----
+let audioCtx=null,muted=false;
+function ac(){if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+function tone(f,d,type,v,slideTo){if(muted)return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,a.currentTime);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,a.currentTime+d);g.gain.setValueAtTime(v||0.12,a.currentTime);g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d);}
+const sfx={
+  shard(){tone(880,0.12,'sine',0.1,1320);},
+  jump(){tone(320,0.18,'sine',0.1,640);},
+  slide(){tone(500,0.16,'sine',0.08,220);},
+  lane(){tone(440,0.07,'triangle',0.06,560);},
+  near(){tone(1180,0.14,'triangle',0.1,1560);},
+  hit(){tone(160,0.3,'sawtooth',0.14,60);},
+  speed(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.18,'triangle',0.11),i*80));},
+  over(){[392,330,262,196].forEach((f,i)=>setTimeout(()=>tone(f,0.3,'triangle',0.12),i*160));}
+};
+
+// ---- State ----
+let state='menu'; // menu | playing | paused | over
+let score=0,best=0,combo=0,mult=1,shields=3,distance=0,shardsGot=0,nearMisses=0;
+try{best=parseInt(localStorage.getItem('prismDashBest')||'0',10)||0;}catch(e){}
+let lane=1,laneX=1; // 0,1,2 ; laneX smoothed
+let jumpT=0,slideT=0; // timers >0 while active
+let speed=1,speedTimer=0,spawnTimer=0.8,invuln=0,shake=0,time=0;
+let obstacles=[],shards=[],particles=[],floaters=[],rings=[];
+const LANES=[-1,0,1];
+
+function horizonY(){return H*0.34;}
+function groundY(){return H*0.92;}
+function proj(z){ // z: 0 at player, 1 far -> screen y + scale
+  const t=Math.pow(1-z,2.2);
+  return {y:horizonY()+(groundY()-horizonY())*t,scale:0.12+0.88*t};
+}
+function laneScreenX(l,z){const p=proj(z);const spread=Math.min(W*0.30,340)*p.scale;return W/2+LANES[l]*spread;}
+
+function banner(text){const b=$('banner');b.textContent=text;b.style.opacity=1;clearTimeout(banner._t);banner._t=setTimeout(()=>b.style.opacity=0,1100);}
+function updateHUD(){
+  $('score').textContent=Math.floor(score);
+  $('dist').textContent=Math.floor(distance);
+  $('combo').textContent='Combo x'+mult;
+  $('shields').textContent='🛡️'.repeat(Math.max(0,shields))+'·'.repeat(Math.max(0,3-shields));
+  $('speedLbl').textContent='Speed x'+speed.toFixed(1);
+}
+function floater(x,y,text,color){floaters.push({x,y,text,color,life:1});}
+function burst(x,y,color,n){for(let i=0;i<(n||14);i++){const a=Math.random()*Math.PI*2,s=60+Math.random()*220;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:0.7+Math.random()*0.4,color,r:2+Math.random()*3});}}
+
+function spawnRow(){
+  // obstacle row: block 1-2 lanes, always leave a survivable option
+  const types=['low','high','wall'];
+  const type=types[Math.floor(Math.random()*types.length)];
+  const freeLane=Math.floor(Math.random()*3);
+  const twoBlocked=distance>400&&Math.random()<0.45;
+  for(let l=0;l<3;l++){
+    if(l===freeLane)continue;
+    if(!twoBlocked&&l!==((freeLane+1)%3))continue;
+    obstacles.push({lane:l,z:1,type,passed:false,hitDone:false});
+  }
+  // shard trail in the free lane (sometimes another lane)
+  if(Math.random()<0.75){
+    const sl=Math.random()<0.7?freeLane:Math.floor(Math.random()*3);
+    const n=3+Math.floor(Math.random()*3);
+    for(let i=0;i<n;i++)shards.push({lane:sl,z:1+i*0.045,taken:false,spin:Math.random()*6});
+  }
+}
+
+function startGame(){
+  score=0;combo=0;mult=1;shields=3;distance=0;shardsGot=0;nearMisses=0;
+  lane=1;laneX=1;jumpT=0;slideT=0;speed=1;speedTimer=0;spawnTimer=0.9;invuln=0;shake=0;
+  obstacles=[];shards=[];particles=[];floaters=[];
+  state='playing';
+  $('menu').classList.add('hidden');$('over').classList.add('hidden');
+  updateHUD();banner('DASH!');ac();sdkStart();
+}
+function gameOver(){
+  state='over';sfx.over();sdkStop();
+  if(score>best){best=Math.floor(score);try{localStorage.setItem('prismDashBest',String(best));}catch(e){}}
+  $('finalScore').textContent=Math.floor(score)+' pts';
+  $('finalStats').textContent='📏 '+Math.floor(distance)+'m   •   💎 '+shardsGot+' shards   •   🔥 '+nearMisses+' near misses';
+  $('bestOver').textContent='Best: '+best+' pts';
+  $('over').classList.remove('hidden');
+}
+function togglePause(){
+  if(state==='playing'){state='paused';banner('⏸ PAUSED');sdkStop();}
+  else if(state==='paused'){state='playing';banner('GO!');sdkStart();}
+}
+
+function move(dir){if(state!=='playing')return;const nl=Math.max(0,Math.min(2,lane+dir));if(nl!==lane){lane=nl;sfx.lane();}}
+function doJump(){if(state!=='playing')return;if(jumpT<=0){jumpT=0.62;slideT=0;sfx.jump();}}
+function doSlide(){if(state!=='playing')return;if(slideT<=0){slideT=0.62;jumpT=0;sfx.slide();}}
+
+window.addEventListener('keydown',e=>{
+  const k=e.key;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault();
+  if(k==='ArrowLeft'||k==='a'||k==='A')move(-1);
+  else if(k==='ArrowRight'||k==='d'||k==='D')move(1);
+  else if(k==='ArrowUp'||k==='w'||k==='W'||k===' '){if(state==='menu'||state==='over')startGame();else doJump();}
+  else if(k==='ArrowDown'||k==='s'||k==='S')doSlide();
+  else if(k==='Enter'){if(state==='menu'||state==='over')startGame();}
+  else if(k==='p'||k==='P'||k==='Escape')togglePause();
+  else if(k==='m'||k==='M')toggleMute();
+});
+let touchX=null,touchY=null;
+canvas.addEventListener('touchstart',e=>{const t=e.changedTouches[0];touchX=t.clientX;touchY=t.clientY;},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  if(touchX===null)return;const t=e.changedTouches[0];
+  const dx=t.clientX-touchX,dy=t.clientY-touchY;
+  if(Math.abs(dx)<24&&Math.abs(dy)<24){ // tap: left/right third = lane, middle = jump
+    if(t.clientX<W/3)move(-1);else if(t.clientX>W*2/3)move(1);else doJump();
+  }else if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);
+  else if(dy<0)doJump();else doSlide();
+  touchX=touchY=null;
+},{passive:true});
+canvas.addEventListener('mousedown',e=>{if(state!=='playing')return;if(e.clientX<W/3)move(-1);else if(e.clientX>W*2/3)move(1);else doJump();});
+
+function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';}
+$('playBtn').addEventListener('click',startGame);
+$('againBtn').addEventListener('click',startGame);
+$('pauseBtn').addEventListener('click',()=>togglePause());
+$('muteBtn').addEventListener('click',toggleMute);
+if(best>0)$('bestMenu').textContent='Best: '+best+' pts';
+
+function playerPos(){
+  const p=proj(0);
+  const spread=Math.min(W*0.30,340);
+  const x=W/2+LANES[1]*0+(laneX-1)*spread;
+  let jumpH=0;
+  if(jumpT>0)jumpH=Math.sin((0.62-jumpT)/0.62*Math.PI)*Math.min(H*0.20,170);
+  const r=Math.min(W,H)*0.045+14;
+  return {x,y:groundY()-r-jumpH,r,jumpH};
+}
+
+function update(dt){
+  time+=dt;
+  // tunnel rings always drift (menu attract mode too)
+  if(Math.random()<dt*2.2)rings.push({z:1});
+  for(let i=rings.length-1;i>=0;i--){rings[i].z-=dt*0.35*(state==='playing'?speed:0.6);if(rings[i].z<0)rings.splice(i,1);}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
+  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.y-=46*dt;f.life-=dt*0.9;if(f.life<=0)floaters.splice(i,1);}
+  if(shake>0)shake=Math.max(0,shake-dt*2.2);
+  if(state!=='playing')return;
+
+  distance+=dt*14*speed;
+  score+=dt*10*speed*mult;
+  speedTimer+=dt;
+  if(speedTimer>=20){speedTimer=0;speed=Math.min(3.2,speed+0.35);banner('⚡ SPEED x'+speed.toFixed(1));sfx.speed();}
+  if(jumpT>0)jumpT-=dt;
+  if(slideT>0)slideT-=dt;
+  if(invuln>0)invuln-=dt;
+  laneX+=(lane-laneX)*Math.min(1,dt*11);
+
+  spawnTimer-=dt;
+  if(spawnTimer<=0){spawnRow();spawnTimer=Math.max(0.62,1.25-speed*0.16)*(0.85+Math.random()*0.4);}
+
+  const zSpeed=dt*0.34*speed;
+  const pp=playerPos();
+  for(let i=obstacles.length-1;i>=0;i--){
+    const o=obstacles[i];o.z-=zSpeed;
+    if(!o.passed&&o.z<=0.02){
+      o.passed=true;
+      const sameLane=Math.round(laneX)===o.lane;
+      const dodged=!sameLane||(o.type==='low'&&jumpT>0.12)||(o.type==='high'&&slideT>0.12);
+      if(sameLane&&!dodged){
+        if(invuln<=0){
+          shields--;combo=0;mult=1;invuln=1.4;shake=1;sfx.hit();
+          burst(pp.x,pp.y,'#f87171',22);floater(pp.x,pp.y-60,'💥 SHIELD LOST!','#f87171');
+          updateHUD();
+          if(shields<=0){gameOver();return;}
+        }
+      }else if(!sameLane&&Math.abs(Math.round(laneX)-o.lane)===1&&jumpT<=0&&slideT<=0){
+        // slipped past in the next lane = near miss
+        nearMisses++;combo++;mult=Math.min(5,1+Math.floor(combo/4));
+        const pts=25*mult;score+=pts;sfx.near();
+        floater(pp.x,pp.y-70,'🔥 NEAR MISS +'+pts,'#fde68a');
+      }else{
+        combo++;mult=Math.min(5,1+Math.floor(combo/4));score+=10*mult;
+      }
+    }
+    if(o.z<-0.08)obstacles.splice(i,1);
+  }
+  for(let i=shards.length-1;i>=0;i--){
+    const s=shards[i];s.z-=zSpeed;s.spin+=dt*5;
+    if(!s.taken&&s.z<=0.02&&Math.round(laneX)===s.lane){
+      s.taken=true;shardsGot++;combo++;mult=Math.min(5,1+Math.floor(combo/4));
+      const pts=20*mult;score+=pts;sfx.shard();
+      burst(pp.x,pp.y,'#6ee7ff',10);floater(pp.x,pp.y-56,'💎 +'+pts,'#6ee7ff');
+    }
+    if(s.z<-0.08)shards.splice(i,1);
+  }
+  updateHUD();
+}
+
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-0.5)*14*shake,(Math.random()-0.5)*10*shake);
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0b0630');g.addColorStop(0.45,'#170a4a');g.addColorStop(1,'#2a0a54');
+  ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
+  // stars
+  ctx.fillStyle='rgba(255,255,255,.75)';
+  for(let i=0;i<70;i++){const sx=(i*173.3)%W,sy=(i*97.7)%(H*0.5);ctx.globalAlpha=0.25+0.55*Math.abs(Math.sin(time*1.4+i));ctx.fillRect(sx,sy,2,2);}
+  ctx.globalAlpha=1;
+  const cx=W/2,hy=horizonY(),gy=groundY();
+  // tunnel walls
+  const spread=Math.min(W*0.30,340);
+  ctx.strokeStyle='rgba(110,231,255,.5)';ctx.lineWidth=2;
+  [-1.7,-0.5,0.5,1.7].forEach(f=>{
+    ctx.beginPath();ctx.moveTo(cx+f*spread*0.14,hy);ctx.lineTo(cx+f*spread*1.25,gy+30);ctx.stroke();
+  });
+  // floor
+  const fg=ctx.createLinearGradient(0,hy,0,H);
+  fg.addColorStop(0,'rgba(60,20,140,.25)');fg.addColorStop(1,'rgba(20,6,70,.85)');
+  ctx.fillStyle=fg;
+  ctx.beginPath();ctx.moveTo(cx-spread*2.1,H);ctx.lineTo(cx-spread*0.24,hy);ctx.lineTo(cx+spread*0.24,hy);ctx.lineTo(cx+spread*2.1,H);ctx.closePath();ctx.fill();
+  // rings
+  rings.forEach(r=>{
+    const p=proj(Math.max(0,r.z));
+    const rw=spread*2.05*p.scale,rh=(gy-hy)*0.62*p.scale;
+    ctx.strokeStyle='rgba(192,132,252,'+(0.12+0.4*p.scale)+')';ctx.lineWidth=1+3*p.scale;
+    ctx.beginPath();ctx.ellipse(cx,p.y-rh*0.35,rw,rh,0,0,Math.PI*2);ctx.stroke();
+  });
+  // lane guides
+  ctx.strokeStyle='rgba(249,168,212,.35)';ctx.lineWidth=2;ctx.setLineDash([10,14]);
+  [-0.5,0.5].forEach(f=>{ctx.beginPath();ctx.moveTo(cx+f*spread*0.14,hy);ctx.lineTo(cx+f*spread,gy+20);ctx.stroke();});
+  ctx.setLineDash([]);
+
+  // shards + obstacles far-to-near
+  const items=[...shards.map(s=>({z:s.z,kind:'shard',o:s})),...obstacles.map(o=>({z:o.z,kind:'obs',o}))].sort((a,b)=>b.z-a.z);
+  items.forEach(it=>{
+    const z=Math.max(0,it.z),p=proj(z),x=laneScreenX(it.o.lane,z);
+    if(it.kind==='shard'){
+      if(it.o.taken)return;
+      const r=(10+16*p.scale),bob=Math.sin(it.o.spin)*4*p.scale,y=p.y-r*1.5+bob;
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(it.o.spin)*0.5);
+      ctx.fillStyle='#6ee7ff';ctx.shadowColor='#6ee7ff';ctx.shadowBlur=16*p.scale;
+      ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r*0.62,0);ctx.lineTo(0,r);ctx.lineTo(-r*0.62,0);ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r*0.3,0);ctx.lineTo(0,r*0.4);ctx.lineTo(-r*0.3,0);ctx.closePath();ctx.fill();
+      ctx.restore();
+    }else{
+      const o=it.o,w=spread*0.86*p.scale;
+      let hgt,yTop,color;
+      if(o.type==='low'){hgt=54*p.scale+8;yTop=p.y-hgt;color='#22d3ee';}
+      else if(o.type==='high'){hgt=120*p.scale+14;yTop=p.y-hgt-64*p.scale;color='#f472b6';}
+      else{hgt=170*p.scale+18;yTop=p.y-hgt;color='#ef4444';}
+      ctx.save();
+      ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=18*p.scale;
+      ctx.globalAlpha=0.88;
+      const r=Math.min(12,w*0.12);
+      ctx.beginPath();ctx.roundRect(x-w/2,yTop,w,hgt,r);ctx.fill();
+      ctx.globalAlpha=1;ctx.shadowBlur=0;
+      ctx.fillStyle='rgba(0,0,0,.35)';
+      for(let sLine=-1;sLine<3;sLine++){ctx.save();ctx.beginPath();ctx.roundRect(x-w/2,yTop,w,hgt,r);ctx.clip();ctx.translate(x+sLine*w*0.36,yTop+hgt/2);ctx.rotate(-0.6);ctx.fillRect(-w*0.07,-hgt,w*0.14,hgt*2);ctx.restore();}
+      ctx.fillStyle='#fff';ctx.font='900 '+Math.max(10,26*p.scale)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(o.type==='low'?'⬆':o.type==='high'?'⬇':'✖',x,yTop+hgt/2);
+      ctx.restore();
+    }
+  });
+
+  // player prism orb
+  const pp=playerPos();
+  const squash=slideT>0?0.55:1;
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,.4)';
+  ctx.beginPath();ctx.ellipse(pp.x,groundY()+6,pp.r*(1-pp.jumpH/420),pp.r*0.32,0,0,Math.PI*2);ctx.fill();
+  if(!(invuln>0&&Math.floor(time*12)%2===0)){
+    ctx.save();ctx.translate(pp.x,pp.y);ctx.scale(1,squash);ctx.rotate(time*2.4);
+    const pg=ctx.createLinearGradient(-pp.r,-pp.r,pp.r,pp.r);
+    pg.addColorStop(0,'#6ee7ff');pg.addColorStop(0.5,'#c084fc');pg.addColorStop(1,'#f9a8d4');
+    ctx.fillStyle=pg;ctx.shadowColor='#c084fc';ctx.shadowBlur=28;
+    ctx.beginPath();
+    for(let i=0;i<6;i++){const a=i*Math.PI/3;const px=Math.cos(a)*pp.r,py=Math.sin(a)*pp.r;i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+    ctx.closePath();ctx.fill();
+    ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.9)';
+    ctx.beginPath();ctx.arc(0,0,pp.r*0.34,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    // trail
+    for(let i=1;i<=4;i++){ctx.fillStyle='rgba(192,132,252,'+(0.16-i*0.03)+')';ctx.beginPath();ctx.arc(pp.x,pp.y+i*pp.r*0.55,pp.r*(1-i*0.16),0,Math.PI*2);ctx.fill();}
+  }
+  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});
+  ctx.globalAlpha=1;
+  floaters.forEach(f=>{ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;ctx.font='900 19px system-ui';ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y);});
+  ctx.globalAlpha=1;
+  if(state==='paused'){ctx.fillStyle='rgba(5,2,24,.45)';ctx.fillRect(0,0,W,H);}
+  ctx.restore();
+}
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  update(dt);draw();
+  requestAnimationFrame(loop);
+}
+updateHUD();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
