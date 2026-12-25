@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ArcadeHub — Play Free</title>
 <meta name="description" content="Play free browser games on ArcadeHub: Gravity Bloom, Void Survivor, Emberfall Survival, Prism Dash and Neon Snake.">
 <style>
@@ -32,7 +32,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 .lbrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-top:1px solid rgba(255,255,255,.1);font-size:15px}.lbrow.me{background:rgba(255,217,138,.16);border-radius:12px;border:1px solid rgba(255,217,138,.55)}.lbrow .rank{width:34px;text-align:center;font-weight:800}.lbrow .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbrow .score{font-weight:800;color:#ffd98a;white-space:nowrap}.lbrow .plays{opacity:.75;font-size:13px;white-space:nowrap}
 .lbtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.lbtab{background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.2);padding:7px 11px;font-size:13px}.lbtab.on{background:#ffd98a;color:#2a1400}
 .foot{text-align:center;opacity:.65;font-size:13px;margin-top:22px}.foot a{color:#ffd98a}
-</style></head><body><div class="wrap">
+</style><style>/*checklist-polish*/body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}canvas,.card,button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}</style></head><body><div class="wrap">
 <h1>🎮 ArcadeHub</h1><p class="tag" id="tagline">Free browser games. No download. Tap and play.</p>
 <div class="profile"><div class="face" id="pFace">🦊</div><div style="flex:1;min-width:0"><b id="pName">Player</b><span id="pLevel">Level 1 · Beginner</span></div><button id="editProfileBtn" style="padding:9px 14px">✏️ Edit</button></div>
 <div class="iconrow"><button id="charBtn">🧑 Character</button><button id="colorBtn">🎨 Colour</button><button id="controlBtn">🕹️ Controls</button><button id="settingsBtn">⚙️ Settings</button></div>
@@ -61,7 +61,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="row"><input id="q" type="search" placeholder="🔍 Search games…"><button id="randomBtn">🎲 Random</button></div>
 <div class="chips" id="chips"></div>
 <div class="grid" id="grid"></div>
-<p class="foot"><span id="lblMadeBy">Made by</span> <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v2.7</p>
+<p class="foot"><span id="lblMadeBy">Made by</span> <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v3.0</p>
 </div>
 <script>
 const GAMES=[
@@ -79,25 +79,28 @@ const GAMES=[
  {id:'dsa',icon:'🧠',name:'DSA Tracker',desc:'Interview prep tracker',cat:'Apps',url:'https://coolyash210.github.io/dsa-tracker/'},
  {id:'resume',icon:'📄',name:'Resume Analyzer',desc:'Keyword match score',cat:'Apps',url:'https://coolyash210.github.io/resume-analyzer/'}
 ];
+/*GAMES_ONLY_IN_APP: APK menu shows only 5 games; web hub keeps Apps*/
+const _INAPP_EARLY=(()=>{try{return location.protocol==='file:'||navigator.userAgent.includes('ArcadeHubApp')||new URLSearchParams(location.search).get('app')==='1'||sessionStorage.getItem('arcadeInApp')==='1';}catch(e){return false;}})();
+if(_INAPP_EARLY){for(let i=GAMES.length-1;i>=0;i--)if(GAMES[i].cat==='Apps')GAMES.splice(i,1);}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 /* ---- Language: English / Hinglish (persisted arcadeLang, synced in cloud settings) ---- */
 const LANG={
- en:{tagWeb:'Free browser games. No download. Tap and play.',tagApp:'All games and apps in one place — works offline.',edit:'✏️ Edit',character:'🧑 Character',colour:'🎨 Colour',controls:'🕹️ Controls',settings:'⚙️ Settings',
+ en:{tagWeb:'Free browser games. No download. Tap and play.',tagApp:'5 games, leaderboard & cloud save — works offline.',edit:'✏️ Edit',character:'🧑 Character',colour:'🎨 Colour',controls:'🕹️ Controls',settings:'⚙️ Settings',
  chooseChar:'🧑 Choose your character',playerName:'Player name',yourName:'Your name',menuColour:'🎨 Menu colour theme',cardStyle:'Card style',glass:'Glass',solid:'Solid',neon:'Neon glow',
  controlSettings:'🕹️ Control settings',touchControl:'Touch control',floating:'Floating finger joystick',fixed:'Fixed joystick',drag:'Drag to move',sens:'Joystick sensitivity',vibe:'Vibration on hit',leftHand:'Left-hand mode',
  language:'🌐 Language',sound:'Sound',music:'Music',fullscreen:'Fullscreen',enter:'⛶ Enter',cloudSave:'☁️ Google cloud save',notConnected:'Not connected',loginOnce:'Log in once, it stays saved',signIn:'G Sign in',signInAgain:'G Sign in again',signOut:'Sign out',
- resetScores:'Reset scores & favourites',reset:'Reset',resetConfirm:'Reset best scores, favourites and play counts?',gamesApps:'Games & Apps',yourPlays:'Your plays',totalBest:'Total best score',
+ resetScores:'Reset scores & favourites',reset:'Reset',resetConfirm:'Reset best scores, favourites and play counts?',gamesApps:'Games & Apps',gamesOnly:'Games',yourPlays:'Your plays',totalBest:'Total best score',
  leaderboard:'🏆 Leaderboard',overall:'🏆 Overall',mostTime:'⏱️ Most Time Played',signInLb:'Sign in to join leaderboard',refresh:'↻ Refresh',search:'🔍 Search games…',searchApps:'🔍 Search games & apps…',random:'🎲 Random',
  all:'All',favourites:'⭐ Favourites',survival:'Survival',arcade:'Arcade',apps:'Apps',continue:'▶ Continue',lastPlayed:'LAST PLAYED',lastPlayedDesc:'Last played — tap to jump back in',continueHead:'▶ Continue · Last played',opened:'▶ Opened',played:'▶ Played',best:'🏆 Best',noGames:'No games found. Try another search.',tapContinue:'Tap to continue →',
  level:'Level',beginner:'Beginner',player:'Player',pro:'Pro',legend:'Legend',plays:'plays',you:'(You)',loading:'Loading…',noPlayers:'No players yet — be the first!',lbUnavailable:'Leaderboard unavailable right now — try again soon.',
  chromeOpening:'Chrome is opening for login…',loginChromeBack:'Login happens in Chrome, then back to the app',setupPending:'Setup pending — ask Muse to connect Firebase',signingIn:'Signing you in…',signedInAs:'Signed in as ',connected:'Connected: ',savedGoogle:'Saved to Google ✓ ',cloudFailed:'Cloud save failed — data safe on phone',cloudUnavailable:'Cloud unavailable right now',signInFailed:'Sign-in failed',pleaseRetry:' — please try again',
  loginTitle:'ArcadeHub Login',loginOneTap:'Log in with one tap in Chrome,<br>then you will return straight to the app.',loginSuccess:'Login successful, returning to the app…',returnApp:'▶ Return to app',tapReturn:'Tap Return to app to finish signing in.',loginIncomplete:'Login did not complete — please try again.',loginLoadFail:'Google login could not load — check your internet and refresh the page.',
  share:'📤 Share',madeBy:'Made by',linkCopied:'Link copied!'},
- hi:{tagWeb:'Muft browser games. Download nahi chahiye. Tap karo aur khelo.',tagApp:'Saare games aur apps ek jagah — offline bhi chalta hai.',edit:'✏️ Badlo',character:'🧑 Character',colour:'🎨 Rang',controls:'🕹️ Controls',settings:'⚙️ Settings',
+ hi:{tagWeb:'Muft browser games. Download nahi chahiye. Tap karo aur khelo.',tagApp:'5 games, leaderboard aur cloud save — offline bhi chalta hai.',edit:'✏️ Badlo',character:'🧑 Character',colour:'🎨 Rang',controls:'🕹️ Controls',settings:'⚙️ Settings',
  chooseChar:'🧑 Apna character chuno',playerName:'Player ka naam',yourName:'Tumhara naam',menuColour:'🎨 Menu ka rang',cardStyle:'Card style',glass:'Glass',solid:'Solid',neon:'Neon chamak',
  controlSettings:'🕹️ Control settings',touchControl:'Touch control',floating:'Floating finger joystick',fixed:'Fixed joystick',drag:'Drag karke chalao',sens:'Joystick sensitivity',vibe:'Hit par vibration',leftHand:'Left-hand mode',
  language:'🌐 Bhasha / Language',sound:'Awaaz',music:'Music',fullscreen:'Fullscreen',enter:'⛶ Chalao',cloudSave:'☁️ Google cloud save',notConnected:'Connect nahi hai',loginOnce:'Ek baar login karo, save rahega',signIn:'G Sign in karo',signInAgain:'G Sign in phir karo',signOut:'Sign out karo',
- resetScores:'Scores aur favourites reset karo',reset:'Reset karo',resetConfirm:'Best scores, favourites aur play counts reset kar dein?',gamesApps:'Games aur Apps',yourPlays:'Tumhare plays',totalBest:'Kul best score',
+ resetScores:'Scores aur favourites reset karo',reset:'Reset karo',resetConfirm:'Best scores, favourites aur play counts reset kar dein?',gamesApps:'Games aur Apps',gamesOnly:'Games',yourPlays:'Tumhare plays',totalBest:'Kul best score',
  leaderboard:'🏆 Leaderboard',overall:'🏆 Kul milakar',mostTime:'⏱️ Sabse zyada time khela',signInLb:'Leaderboard ke liye sign in karo',refresh:'↻ Refresh karo',search:'🔍 Games khojo…',searchApps:'🔍 Games aur apps khojo…',random:'🎲 Random',
  all:'Sab',favourites:'⭐ Pasandeeda',survival:'Survival',arcade:'Arcade',apps:'Apps',continue:'▶ Aage khelo',lastPlayed:'AAKHRI KHELA',lastPlayedDesc:'Aakhri khela tha — tap karke wapas jao',continueHead:'▶ Aage khelo · Aakhri khela',opened:'▶ Khola',played:'▶ Khela',best:'🏆 Best',noGames:'Koi game nahi mila. Kuch aur khojo.',tapContinue:'Aage khelne ke liye tap karo →',
  level:'Level',beginner:'Shuruaati',player:'Player',pro:'Pro',legend:'Legend',plays:'plays',you:'(Tum)',loading:'Load ho raha hai…',noPlayers:'Abhi koi player nahi — pehle tum bano!',lbUnavailable:'Leaderboard abhi nahi mil raha — thodi der baad try karo.',
@@ -119,13 +122,13 @@ function applyLang(){
   ['hControl','controlSettings'],['lblTouch','touchControl'],['lblSens','sens'],['lblVibe','vibe'],['lblLeft','leftHand'],
   ['hSettings','settings'],['lblLang','language'],['lblSound','sound'],['lblMusic','music'],['lblFullscreen','fullscreen'],['fsBtn','enter'],
   ['lblCloud','cloudSave'],['lblLoginOnce','loginOnce'],['lblReset','resetScores'],['resetBtn','reset'],
-  ['lblStGames','gamesApps'],['lblStPlays','yourPlays'],['lblStBest','totalBest'],['hLeaderboard','leaderboard'],['lbRefresh','refresh'],
+  ['lblStGames',_INAPP_EARLY?'gamesOnly':'gamesApps'],['lblStPlays','yourPlays'],['lblStBest','totalBest'],['hLeaderboard','leaderboard'],['lbRefresh','refresh'],
   ['randomBtn','random'],['shareBtn','share'],['lblMadeBy','madeBy']].forEach(([id,k])=>setText(id,k));
  const ni=document.getElementById('nameInput');if(ni)ni.placeholder=T('yourName');
  const opt=(sel,v,k)=>{const o=document.querySelector(sel+' option[value="'+v+'"]');if(o)o.textContent=T(k);};
  opt('#cardStyle','glass','glass');opt('#cardStyle','solid','solid');opt('#cardStyle','neon','neon');
  opt('#ctlType','floating','floating');opt('#ctlType','fixed','fixed');opt('#ctlType','drag','drag');
- const qEl=document.getElementById('q');if(qEl)qEl.placeholder=T(inApp?'searchApps':'search');
+ const qEl=document.getElementById('q');if(qEl)qEl.placeholder=T('search');
  const ls=document.getElementById('langSelect');if(ls)ls.value=getLang();
  const gb=document.getElementById('googleBtn');
  if(gb&&typeof cloudUser!=='undefined')gb.textContent=cloudUser?T('signOut'):(window._appTokFailed?T('signInAgain'):T('signIn'));
@@ -138,7 +141,7 @@ function applyLang(){
 }
 
 let favs=store.get('yashGamesFavs',[]),plays=store.get('yashGamesPlays',{}),last=store.get('yashGamesLast',null),filter='All';
-const cats=['All','⭐ Favourites','Survival','Arcade','Apps'];
+const cats=_INAPP_EARLY?['All','⭐ Favourites','Survival','Arcade']:['All','⭐ Favourites','Survival','Arcade','Apps'];
 const chipsEl=document.getElementById('chips'),grid=document.getElementById('grid'),q=document.getElementById('q');
 function best(g){if(!g.bestKey)return 0;try{return Math.floor(parseFloat(localStorage.getItem(g.bestKey)||'0'))||0}catch(e){return 0}}
 function renderChips(){const catLabel=c=>c==='All'?T('all'):c==='⭐ Favourites'?T('favourites'):c==='Survival'?T('survival'):c==='Arcade'?T('arcade'):c==='Apps'?T('apps'):c;
@@ -175,7 +178,7 @@ function render(){
    const id=b.dataset.fav;favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];
    store.set('yashGamesFavs',favs);render();if(cloudUser)queueCloudSave();});
  document.getElementById('stGames').textContent=GAMES.length;
- document.getElementById('stPlays').textContent=Object.values(plays).reduce((a,b)=>a+b,0);
+ document.getElementById('stPlays').textContent=GAMES.reduce((a,g)=>a+(plays[g.id]||0),0);
  document.getElementById('stBest').textContent=GAMES.reduce((a,g)=>a+best(g),0).toLocaleString('en-IN');
  if(typeof applySettings==='function'&&window._sReady)applySettings();
 }
@@ -317,8 +320,8 @@ function openChromeAuth(){
  if(st)st.textContent=T('chromeOpening');
  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
  try{localStorage.setItem('arcadeAuthState',state);}catch(e){}
- const url='https://coolyash210.github.io/gravity-bloom/games/?chromeauth=1&v=27&lang='+getLang()+'&state='+encodeURIComponent(state);
- window.location.href='intent://coolyash210.github.io/gravity-bloom/games/?chromeauth=1&v=27&lang='+getLang()+'&state='+encodeURIComponent(state)
+ const url='https://coolyash210.github.io/gravity-bloom/games/?chromeauth=1&v=30&lang='+getLang()+'&state='+encodeURIComponent(state);
+ window.location.href='intent://coolyash210.github.io/gravity-bloom/games/?chromeauth=1&v=30&lang='+getLang()+'&state='+encodeURIComponent(state)
   +'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
  setTimeout(()=>{if(!document.hidden&&!window._chromeAuthHidden&&st&&!cloudUser)st.textContent=T('signInFailed')+T('pleaseRetry');},2500);
 }
