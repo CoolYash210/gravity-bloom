@@ -42,6 +42,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="setrow"><span>Sound</span><button class="switch" id="setSound" aria-label="Sound"></button></div>
 <div class="setrow"><span>Music</span><button class="switch" id="setMusic" aria-label="Music"></button></div>
 <div class="setrow"><span>Fullscreen</span><button id="fsBtn" style="padding:9px 16px">⛶ Enter</button></div>
+<div class="setrow"><span>☁️ Google cloud save<br><small id="cloudStatus" style="opacity:.75">Not connected</small></span><button id="googleBtn" style="padding:10px 16px;background:#fff;color:#222">G Sign in</button></div>
 <div class="setrow"><span>Reset scores & favourites</span><button id="resetBtn" style="padding:9px 16px;background:#ff5a6e;color:#fff">Reset</button></div></div>
 <div class="stats"><div class="stat"><b id="stGames">5</b><span>Games</span></div><div class="stat"><b id="stPlays">0</b><span>Your plays</span></div><div class="stat"><b id="stBest">0</b><span>Total best score</span></div></div>
 <div class="row"><input id="q" type="search" placeholder="🔍 Search games…"><button id="randomBtn">🎲 Random</button></div>
@@ -136,6 +137,102 @@ document.getElementById('fsBtn').onclick=()=>{if(document.fullscreenElement)docu
 document.getElementById('resetBtn').onclick=()=>{if(confirm('Reset best scores, favourites and play counts?')){
  GAMES.forEach(g=>{try{localStorage.removeItem(g.bestKey)}catch(e){}});
  favs=[];plays={};last=null;store.set('yashGamesFavs',favs);store.set('yashGamesPlays',plays);store.set('yashGamesLast',null);
- window._sReady=true;render();applySettings();}};
-window._sReady=true;render();applySettings();
+ 
+/* ---- Google cloud save (Firebase Auth + Firestore) ---- */
+const FIREBASE_CONFIG=null; // filled after Firebase project setup
+let cloudUser=null,cloudTimer=null;
+function cloudData(){const d={settings:S,favs:favs,plays:plays,last:last,bests:{},updatedAt:Date.now()};
+ GAMES.forEach(g=>{try{d.bests[g.bestKey]=localStorage.getItem(g.bestKey)}catch(e){}});return d;}
+function applyCloudData(d){if(!d)return;
+ if(d.settings){S=Object.assign({},DEF,d.settings);saveS();}
+ if(Array.isArray(d.favs)){favs=d.favs;store.set('yashGamesFavs',favs);}
+ if(d.plays){plays=d.plays;store.set('yashGamesPlays',plays);}
+ if(d.last){last=d.last;store.set('yashGamesLast',last);}
+ if(d.bests)Object.entries(d.bests).forEach(([k,v])=>{if(v!=null)try{
+   const cur=parseInt(localStorage.getItem(k)||'0',10)||0;
+   if((parseInt(v,10)||0)>cur)localStorage.setItem(k,v);}catch(e){}});
+ render();applySettings();}
+async function cloudSave(){if(!cloudUser||!window.firebase)return;
+ try{await firebase.firestore().collection('arcadehub').doc(cloudUser.uid).set(cloudData());
+ document.getElementById('cloudStatus').textContent='Saved to Google ✓ '+new Date().toLocaleTimeString();}
+ catch(e){document.getElementById('cloudStatus').textContent='Cloud save failed — data safe on phone';}}
+function queueCloudSave(){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,1200);}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+async function initCloud(){
+ const btn=document.getElementById('googleBtn'),st=document.getElementById('cloudStatus');
+ if(!FIREBASE_CONFIG){btn.onclick=()=>{st.textContent='Setup pending — ask Muse to connect Firebase';};return;}
+ try{
+  await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+  await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+  await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+  firebase.initializeApp(FIREBASE_CONFIG);
+  firebase.auth().onAuthStateChanged(async u=>{
+    cloudUser=u;
+    if(u){btn.textContent='Sign out';st.textContent='Connected: '+(u.displayName||u.email);
+      try{const snap=await firebase.firestore().collection('arcadehub').doc(u.uid).get();
+        if(snap.exists)applyCloudData(snap.data());else cloudSave();}catch(e){}
+    }else{btn.textContent='G Sign in';st.textContent='Not connected';}
+  });
+  btn.onclick=async()=>{
+    if(cloudUser){await firebase.auth().signOut();return;}
+    const provider=new firebase.auth.GoogleAuthProvider();
+    try{await firebase.auth().signInWithPopup(provider);}
+    catch(e){try{await firebase.auth().signInWithRedirect(provider);}catch(e2){st.textContent='Sign-in failed';}}
+  };
+ }catch(e){st.textContent='Cloud unavailable right now';}
+}
+/* auto-save on changes */
+const _saveS=saveS;
+
+window._sReady=true;render();applySettings();initCloud();
+setInterval(()=>{if(cloudUser)queueCloudSave();},30000);}};
+
+/* ---- Google cloud save (Firebase Auth + Firestore) ---- */
+const FIREBASE_CONFIG=null; // filled after Firebase project setup
+let cloudUser=null,cloudTimer=null;
+function cloudData(){const d={settings:S,favs:favs,plays:plays,last:last,bests:{},updatedAt:Date.now()};
+ GAMES.forEach(g=>{try{d.bests[g.bestKey]=localStorage.getItem(g.bestKey)}catch(e){}});return d;}
+function applyCloudData(d){if(!d)return;
+ if(d.settings){S=Object.assign({},DEF,d.settings);saveS();}
+ if(Array.isArray(d.favs)){favs=d.favs;store.set('yashGamesFavs',favs);}
+ if(d.plays){plays=d.plays;store.set('yashGamesPlays',plays);}
+ if(d.last){last=d.last;store.set('yashGamesLast',last);}
+ if(d.bests)Object.entries(d.bests).forEach(([k,v])=>{if(v!=null)try{
+   const cur=parseInt(localStorage.getItem(k)||'0',10)||0;
+   if((parseInt(v,10)||0)>cur)localStorage.setItem(k,v);}catch(e){}});
+ render();applySettings();}
+async function cloudSave(){if(!cloudUser||!window.firebase)return;
+ try{await firebase.firestore().collection('arcadehub').doc(cloudUser.uid).set(cloudData());
+ document.getElementById('cloudStatus').textContent='Saved to Google ✓ '+new Date().toLocaleTimeString();}
+ catch(e){document.getElementById('cloudStatus').textContent='Cloud save failed — data safe on phone';}}
+function queueCloudSave(){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,1200);}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+async function initCloud(){
+ const btn=document.getElementById('googleBtn'),st=document.getElementById('cloudStatus');
+ if(!FIREBASE_CONFIG){btn.onclick=()=>{st.textContent='Setup pending — ask Muse to connect Firebase';};return;}
+ try{
+  await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+  await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+  await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+  firebase.initializeApp(FIREBASE_CONFIG);
+  firebase.auth().onAuthStateChanged(async u=>{
+    cloudUser=u;
+    if(u){btn.textContent='Sign out';st.textContent='Connected: '+(u.displayName||u.email);
+      try{const snap=await firebase.firestore().collection('arcadehub').doc(u.uid).get();
+        if(snap.exists)applyCloudData(snap.data());else cloudSave();}catch(e){}
+    }else{btn.textContent='G Sign in';st.textContent='Not connected';}
+  });
+  btn.onclick=async()=>{
+    if(cloudUser){await firebase.auth().signOut();return;}
+    const provider=new firebase.auth.GoogleAuthProvider();
+    try{await firebase.auth().signInWithPopup(provider);}
+    catch(e){try{await firebase.auth().signInWithRedirect(provider);}catch(e2){st.textContent='Sign-in failed';}}
+  };
+ }catch(e){st.textContent='Cloud unavailable right now';}
+}
+/* auto-save on changes */
+const _saveS=saveS;
+
+window._sReady=true;render();applySettings();initCloud();
+setInterval(()=>{if(cloudUser)queueCloudSave();},30000);
 </script></body></html>
