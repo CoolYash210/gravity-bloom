@@ -39,9 +39,9 @@
   #swingBtn small{display:block;font-size:11px;font-weight:900;letter-spacing:.05em}
   body.touch #swingBtn{display:block}
   #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;z-index:6;background:rgba(10,18,32,.75);border:1px solid rgba(255,255,255,.25);padding:8px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
-  #joystick{position:fixed;left:22px;bottom:26px;z-index:7;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,18,32,.45);display:none;touch-action:none}
+  #joystick{position:fixed;left:0;bottom:auto;top:0;pointer-events:none;z-index:7;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,18,32,.45);display:none;touch-action:none}
   #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(255,220,160,.95),rgba(255,140,40,.9));transform:translate(-50%,-50%);box-shadow:0 6px 18px rgba(0,0,0,.45)}
-  body.touch #joystick{display:block}
+  body.touch #joystick{display:none}
   @media(max-width:560px){#topLeft{min-width:150px;padding:8px 10px}#night{font-size:17px}#cornerBtns{top:104px}}
   @media(orientation:portrait){
     #topLeft{min-width:44vw;max-width:52vw}
@@ -88,7 +88,7 @@
   <h1>🔥 Emberfall Survival</h1>
   <p>The snow is falling and the wolves are circling. Chop glowing trees for wood, feed your campfire, stay warm — and scare off anything with glowing eyes. <b>Survive as many nights as you can.</b></p>
   <div class="keys">
-    <span class="key">🕹️ Joystick (portrait) / WASD — Move</span>
+    <span class="key">👆 Touch & drag finger anywhere — Move</span>
     <span class="key">🪓 Stand by a glowing tree — Chop</span>
     <span class="key">🔥 Space / Tap TORCH — Swing torch</span>
     <span class="key">🪵 Carry up to 5 wood to the fire</span>
@@ -304,23 +304,34 @@ window.addEventListener('mouseup',()=>touchTarget=null);
 canvas.addEventListener('touchstart',e=>{e.preventDefault();document.body.classList.add('touch');ensureAudio();},{passive:false});
 canvas.addEventListener('touchmove',e=>{e.preventDefault();},{passive:false});
 canvas.addEventListener('touchend',e=>{e.preventDefault();},{passive:false});
-/* Virtual joystick (bottom-left, made for portrait phone play) */
-let joyVec=null,joyId=null;
+/* Floating finger joystick: touch anywhere, drag to move. No fixed circle to hold. */
+let joyVec=null,joyId=null,joyBase=null;
 const joyEl=$('joystick'),knobEl=$('joyKnob');
-function joyUpdate(e){
-  const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  let dx=e.clientX-cx,dy=e.clientY-cy;
-  const d=Math.hypot(dx,dy),max=r.width/2-8;
+function joyShow(x,y){
+  joyEl.style.display='block';
+  joyEl.style.left=(x-70)+'px'; joyEl.style.top=(y-70)+'px';
+  knobEl.style.transform='translate(-50%,-50%)';
+}
+function joyUpdate(x,y){
+  let dx=x-joyBase.x,dy=y-joyBase.y;
+  const d=Math.hypot(dx,dy),max=62;
   if(d>max){dx=dx/d*max;dy=dy/d*max;}
   knobEl.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
-  const dead=8;
-  joyVec=d>dead?{x:dx/max,y:dy/max}:null;
+  joyVec=d>8?{x:dx/max,y:dy/max}:null;
 }
-function joyEnd(){joyId=null;joyVec=null;knobEl.style.transform='translate(-50%,-50%)';}
-joyEl.addEventListener('pointerdown',e=>{e.preventDefault();document.body.classList.add('touch');ensureAudio();joyId=e.pointerId;joyEl.setPointerCapture(e.pointerId);joyUpdate(e);});
-joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyUpdate(e);});
-joyEl.addEventListener('pointerup',joyEnd);
-joyEl.addEventListener('pointercancel',joyEnd);
+function joyEnd(){joyId=null;joyVec=null;joyBase=null;joyEl.style.display='none';}
+canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse')return;
+  document.body.classList.add('touch');ensureAudio();
+  if(state!=='playing')return;
+  joyId=e.pointerId;joyBase={x:e.clientX,y:e.clientY};
+  joyShow(e.clientX,e.clientY);
+});
+window.addEventListener('pointermove',e=>{
+  if(e.pointerId===joyId&&joyBase)joyUpdate(e.clientX,e.clientY);
+});
+window.addEventListener('pointerup',e=>{if(e.pointerId===joyId)joyEnd();});
+window.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)joyEnd();});
 
 function togglePause(){
   if(state==='playing'){state='paused';$('pauseMenu').classList.remove('hidden');sdkGame('gameplayStop');}
