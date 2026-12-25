@@ -47,6 +47,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="stats"><div class="stat"><b id="stGames">5</b><span>Games</span></div><div class="stat"><b id="stPlays">0</b><span>Your plays</span></div><div class="stat"><b id="stBest">0</b><span>Total best score</span></div></div>
 <div class="row"><input id="q" type="search" placeholder="🔍 Search games…"><button id="randomBtn">🎲 Random</button></div>
 <div class="chips" id="chips"></div>
+<div id="lastPlayed"></div>
 <div class="grid" id="grid"></div>
 <p class="foot">Made by <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button></p>
 </div>
@@ -67,6 +68,8 @@ function renderChips(){chipsEl.innerHTML=cats.map(c=>'<button class="chip'+(filt
  chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.cat;render()});}
 function render(){
  renderChips();
+ const lp=GAMES.find(g=>g.id===last);
+ document.getElementById('lastPlayed').innerHTML=lp?'<a class="card" href="'+lp.url+'" style="margin-bottom:13px;border-color:#ffd98a"><b>▶ Continue: '+lp.icon+' '+lp.name+'</b><span class="desc">Last played — tap to jump back in</span></a>':'';
  const term=q.value.trim().toLowerCase();
  let list=GAMES.filter(g=>(filter==='All'||(filter==='⭐ Favourites'?favs.includes(g.id):g.cat===filter))&&(!term||(g.name+' '+g.desc+' '+g.cat).toLowerCase().includes(term)));
  list.sort((a,b)=>(favs.includes(b.id)-favs.includes(a.id))||((plays[b.id]||0)-(plays[a.id]||0)));
