@@ -13,9 +13,36 @@ button{cursor:pointer;border:none;border-radius:999px;font-weight:800;padding:0 
 .meta{margin-top:9px;font-size:13px;font-weight:700;color:#ffd98a}.meta span{margin-right:12px}
 .fav{position:absolute;top:12px;right:12px;width:38px;height:38px;padding:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:18px}.fav.on{background:#ffd98a;color:#2a1400}
 .badge{display:inline-block;background:rgba(255,217,138,.18);border:1px solid rgba(255,217,138,.5);color:#ffd98a;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;margin-left:8px;vertical-align:2px}
-.empty{text-align:center;opacity:.75;padding:26px}.foot{text-align:center;opacity:.65;font-size:13px;margin-top:22px}.foot a{color:#ffd98a}
+.empty{text-align:center;opacity:.75;padding:26px}.panel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px;margin-bottom:16px;display:none}
+.panel.open{display:block}.panel h3{margin:0 0 12px;font-size:17px}
+.avatars{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}.av{width:52px;height:52px;border-radius:50%;font-size:26px;background:rgba(255,255,255,.1);border:2px solid transparent;padding:0}.av.on{border-color:#ffd98a;background:rgba(255,217,138,.22)}
+.swatches{display:flex;gap:10px;margin-bottom:12px}.sw{width:42px;height:42px;border-radius:50%;border:3px solid transparent;padding:0}.sw.on{border-color:#fff}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(255,255,255,.1);font-size:15px}
+.setrow select,.setrow input[type=text]{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 10px;font-size:15px}
+.switch{width:54px;height:30px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;padding:0;flex:none}.switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.switch.on{background:#ffb03a}.switch.on::after{left:27px}
+input[type=range]{accent-color:#ffb03a;width:150px}
+.profile{display:flex;align-items:center;gap:13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:13px 16px;margin-bottom:14px}
+.profile .face{font-size:40px}.profile b{font-size:19px;display:block}.profile span{opacity:.8;font-size:13px}
+.iconrow{display:flex;gap:9px;margin-bottom:14px}.iconrow button{flex:1;padding:12px 6px;background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.foot{text-align:center;opacity:.65;font-size:13px;margin-top:22px}.foot a{color:#ffd98a}
 </style></head><body><div class="wrap">
 <h1>🎮 Yash Games</h1><p class="tag">Free browser games. No download. Tap and play.</p>
+<div class="profile"><div class="face" id="pFace">🦊</div><div style="flex:1"><b id="pName">Player</b><span id="pLevel">Level 1 · Beginner</span></div><button id="editProfileBtn" style="padding:9px 14px">✏️ Edit</button></div>
+<div class="iconrow"><button id="charBtn">🧑 Character</button><button id="colorBtn">🎨 Colour</button><button id="controlBtn">🕹️ Controls</button><button id="settingsBtn">⚙️ Settings</button></div>
+<div class="panel" id="panel-char"><h3>🧑 Choose your character</h3><div class="avatars" id="avatars"></div>
+<div class="setrow"><span>Player name</span><input type="text" id="nameInput" maxlength="18" placeholder="Your name"></div></div>
+<div class="panel" id="panel-color"><h3>🎨 Menu colour theme</h3><div class="swatches" id="swatches"></div>
+<div class="setrow"><span>Card style</span><select id="cardStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="neon">Neon glow</option></select></div></div>
+<div class="panel" id="panel-control"><h3>🕹️ Control settings</h3>
+<div class="setrow"><span>Touch control</span><select id="ctlType"><option value="floating">Floating finger joystick</option><option value="fixed">Fixed joystick</option><option value="drag">Drag to move</option></select></div>
+<div class="setrow"><span>Joystick sensitivity</span><input type="range" id="ctlSens" min="1" max="10" value="5"></div>
+<div class="setrow"><span>Vibration on hit</span><button class="switch" id="ctlVibe" aria-label="Vibration"></button></div>
+<div class="setrow"><span>Left-hand mode</span><button class="switch" id="ctlLeft" aria-label="Left hand"></button></div></div>
+<div class="panel" id="panel-settings"><h3>⚙️ Settings</h3>
+<div class="setrow"><span>Sound</span><button class="switch" id="setSound" aria-label="Sound"></button></div>
+<div class="setrow"><span>Music</span><button class="switch" id="setMusic" aria-label="Music"></button></div>
+<div class="setrow"><span>Fullscreen</span><button id="fsBtn" style="padding:9px 16px">⛶ Enter</button></div>
+<div class="setrow"><span>Reset scores & favourites</span><button id="resetBtn" style="padding:9px 16px;background:#ff5a6e;color:#fff">Reset</button></div></div>
 <div class="stats"><div class="stat"><b id="stGames">5</b><span>Games</span></div><div class="stat"><b id="stPlays">0</b><span>Your plays</span></div><div class="stat"><b id="stBest">0</b><span>Total best score</span></div></div>
 <div class="row"><input id="q" type="search" placeholder="🔍 Search games…"><button id="randomBtn">🎲 Random</button></div>
 <div class="chips" id="chips"></div>
@@ -58,11 +85,57 @@ function render(){
    store.set('yashGamesFavs',favs);render();});
  document.getElementById('stPlays').textContent=Object.values(plays).reduce((a,b)=>a+b,0);
  document.getElementById('stBest').textContent=GAMES.reduce((a,g)=>a+best(g),0).toLocaleString('en-IN');
+ if(typeof applySettings==='function'&&window._sReady)applySettings();
 }
 q.addEventListener('input',render);
 document.getElementById('randomBtn').onclick=()=>{const g=GAMES[Math.floor(Math.random()*GAMES.length)];
  plays[g.id]=(plays[g.id]||0)+1;last=g.id;store.set('yashGamesPlays',plays);store.set('yashGamesLast',last);location.href=g.url;};
 document.getElementById('shareBtn').onclick=async()=>{const data={title:'Yash Games',text:'Play my free browser games!',url:location.href};
  if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);alert('Link copied!')}catch(e){prompt('Copy link:',location.href)}}};
-render();
+/* ---- Character / Colour / Controls / Settings ---- */
+const DEF={name:'Player',avatar:'🦊',theme:'#2b3677',card:'glass',ctl:'floating',sens:5,vibe:true,left:false,sound:true,music:true};
+let S=Object.assign({},DEF,store.get('yashGamesSettings',{}));
+const saveS=()=>store.set('yashGamesSettings',S);
+const AVATARS=['🦊','🐺','🦁','🐯','🤖','👾','🚀','🔥','💎','🐍','🦸','🧙'];
+const THEMES=[['#2b3677','Midnight'],['#5b2a86','Purple'],['#0f5e4d','Emerald'],['#7a1f2b','Crimson'],['#8a5a00','Gold'],['#123a5e','Ocean'],['#3a3a3a','Graphite']];
+function applySettings(){
+ document.getElementById('pFace').textContent=S.avatar;
+ document.getElementById('pName').textContent=S.name||'Player';
+ const totalPlays=Object.values(plays).reduce((a,b)=>a+b,0);
+ const lvl=1+Math.floor(totalPlays/5);
+ document.getElementById('pLevel').textContent='Level '+lvl+' · '+(lvl<3?'Beginner':lvl<6?'Player':lvl<10?'Pro':'Legend')+' · '+totalPlays+' plays';
+ document.body.style.background='radial-gradient(1000px 500px at 50% -10%,'+S.theme+',#0b1026 60%)';
+ document.querySelectorAll('.card').forEach(c=>{
+   c.style.boxShadow=S.card==='neon'?'0 0 18px rgba(255,176,58,.45)':'none';
+   c.style.background=S.card==='solid'?'#1a224d':'linear-gradient(135deg,rgba(53,66,140,.9),rgba(20,27,61,.95))';});
+ document.getElementById('nameInput').value=S.name;
+ document.getElementById('cardStyle').value=S.card;
+ document.getElementById('ctlType').value=S.ctl;
+ document.getElementById('ctlSens').value=S.sens;
+ [['ctlVibe',S.vibe],['ctlLeft',S.left],['setSound',S.sound],['setMusic',S.music]].forEach(([id,v])=>document.getElementById(id).classList.toggle('on',!!v));
+ document.getElementById('avatars').innerHTML=AVATARS.map(a=>'<button class="av'+(S.avatar===a?' on':'')+'" data-av="'+a+'">'+a+'</button>').join('');
+ document.querySelectorAll('.av').forEach(b=>b.onclick=()=>{S.avatar=b.dataset.av;saveS();applySettings();if(S.vibe&&navigator.vibrate)navigator.vibrate(25);});
+ document.getElementById('swatches').innerHTML=THEMES.map(([c,n])=>'<button class="sw'+(S.theme===c?' on':'')+'" data-theme="'+c+'" title="'+n+'" style="background:'+c+'"></button>').join('');
+ document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{S.theme=b.dataset.theme;saveS();applySettings();});
+}
+function togglePanel(id){document.querySelectorAll('.panel').forEach(p=>{if(p.id!==id)p.classList.remove('open')});
+ document.getElementById(id).classList.toggle('open');}
+document.getElementById('charBtn').onclick=()=>togglePanel('panel-char');
+document.getElementById('editProfileBtn').onclick=()=>togglePanel('panel-char');
+document.getElementById('colorBtn').onclick=()=>togglePanel('panel-color');
+document.getElementById('controlBtn').onclick=()=>togglePanel('panel-control');
+document.getElementById('settingsBtn').onclick=()=>togglePanel('panel-settings');
+document.getElementById('nameInput').addEventListener('input',e=>{S.name=e.target.value;saveS();applySettings();});
+document.getElementById('cardStyle').onchange=e=>{S.card=e.target.value;saveS();applySettings();};
+document.getElementById('ctlType').onchange=e=>{S.ctl=e.target.value;saveS();};
+document.getElementById('ctlSens').oninput=e=>{S.sens=+e.target.value;saveS();};
+[['ctlVibe','vibe'],['ctlLeft','left'],['setSound','sound'],['setMusic','music']].forEach(([id,key])=>{
+ document.getElementById(id).onclick=()=>{S[key]=!S[key];saveS();applySettings();};});
+document.getElementById('fsBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();
+ else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();};
+document.getElementById('resetBtn').onclick=()=>{if(confirm('Reset best scores, favourites and play counts?')){
+ GAMES.forEach(g=>{try{localStorage.removeItem(g.bestKey)}catch(e){}});
+ favs=[];plays={};last=null;store.set('yashGamesFavs',favs);store.set('yashGamesPlays',plays);store.set('yashGamesLast',null);
+ window._sReady=true;render();applySettings();}};
+window._sReady=true;render();applySettings();
 </script></body></html>
