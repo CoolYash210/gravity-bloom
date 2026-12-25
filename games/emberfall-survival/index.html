@@ -38,7 +38,7 @@
   #swingBtn{position:fixed;right:20px;bottom:74px;z-index:7;width:86px;height:86px;border-radius:50%;border:2px solid rgba(255,200,120,.7);background:radial-gradient(circle at 50% 35%,rgba(255,190,90,.85),rgba(200,80,10,.85));color:#fff;font-size:30px;cursor:pointer;display:none;box-shadow:0 8px 26px rgba(255,130,20,.5)}
   #swingBtn small{display:block;font-size:11px;font-weight:900;letter-spacing:.05em}
   body.touch #swingBtn{display:block}
-  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;z-index:6;background:rgba(10,18,32,.75);border:1px solid rgba(255,255,255,.25);padding:8px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);top:126px;z-index:6;background:rgba(10,18,32,.68);border:1px solid rgba(255,255,255,.22);padding:6px 12px;border-radius:999px;font-weight:700;font-size:13px;line-height:1.3;opacity:0;transition:opacity .25s;pointer-events:none;max-width:min(92vw,420px);white-space:normal;text-align:center}
   #joystick{position:fixed;left:0;bottom:auto;top:0;pointer-events:none;z-index:7;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,18,32,.45);display:none;touch-action:none}
   #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(255,220,160,.95),rgba(255,140,40,.9));transform:translate(-50%,-50%);box-shadow:0 6px 18px rgba(0,0,0,.45)}
   body.touch #joystick{display:none}
@@ -47,11 +47,26 @@
     #topLeft{min-width:44vw;max-width:52vw}
     #topRight{max-width:42vw}
     #carry{bottom:172px}
-    #toast{bottom:218px;max-width:92vw;white-space:normal;text-align:center}
+    #toast{top:128px;max-width:88vw}
     #swingBtn{right:22px;bottom:36px;width:96px;height:96px}
     #joystick{left:22px;bottom:26px;width:140px;height:140px}
     .overlay h1{font-size:clamp(34px,11vw,54px)}
   }
+  /* Short visual tutorial */
+  #tutorial{z-index:12;background:radial-gradient(ellipse at 50% 65%,rgba(255,120,30,.22),rgba(5,10,22,.88) 68%)}
+  #tutorial h2{font-size:clamp(26px,7vw,40px)}
+  #tutorial p{margin:6px 0 12px;font-size:14px}
+  .tutGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(94vw,520px);margin:0 auto 16px}
+  .tutCard{background:rgba(255,255,255,.08);border:1px solid rgba(255,180,90,.32);border-radius:16px;padding:13px 10px 11px}
+  .tutIcon{font-size:36px;line-height:1.15}
+  .tutCard b{display:block;margin:5px 0 3px;font-size:16px;color:#ffe6b3}
+  .tutCard span{display:block;font-size:13px;line-height:1.4;color:#e8f2ff}
+  .tutBtns{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .btnGhost{pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.4);border-radius:999px;font-weight:800;color:#fff;background:rgba(255,255,255,.10);padding:12px 24px;font-size:16px}
+  .btnGhost:active{transform:scale(.97)}
+  .howBtn{margin-top:12px;font-size:15px;padding:10px 22px}
+  @media(min-width:720px){.tutGrid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(94vw,780px)}}
+  @media(max-width:560px){.tutIcon{font-size:31px}.tutCard{padding:10px 8px 9px}.tutCard span{font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -95,6 +110,7 @@
     <span class="key">⏸ P — Pause &nbsp; 🔊 M — Mute</span>
   </div>
   <button class="btn" id="playBtn">▶ PLAY</button>
+  <div><button class="btnGhost howBtn" id="howBtn">❓ How to play</button></div>
   <p class="sub" id="menuBest"></p>
 </div>
 
@@ -103,12 +119,28 @@
   <p>The fire waits for you.</p>
   <button class="btn" id="resumeBtn">▶ RESUME</button>
   <p><button class="btn" id="restartBtn1" style="font-size:16px;padding:10px 26px">↻ RESTART</button></p>
+  <div><button class="btnGhost howBtn" id="howBtn2">❓ How to play</button></div>
 </div>
 
 <div class="overlay hidden" id="gameOver">
   <h2 id="goTitle">❄️ The fire went out…</h2>
   <p id="goStats"></p>
   <button class="btn" id="restartBtn2">▶ SURVIVE AGAIN</button>
+</div>
+
+<div class="overlay hidden" id="tutorial" role="dialog" aria-label="How to play">
+  <h2>🔥 How to play</h2>
+  <p>Survive the night — keep the fire alive.</p>
+  <div class="tutGrid">
+    <div class="tutCard"><div class="tutIcon">👆🕹️</div><b>1. Move</b><span>Drag your finger anywhere — the joystick follows you.</span></div>
+    <div class="tutCard"><div class="tutIcon">🪓🌲</div><b>2. Chop wood</b><span>Stand by a glowing tree to chop. Carry up to 5 🪵.</span></div>
+    <div class="tutCard"><div class="tutIcon">🔥🧣</div><b>3. Feed &amp; stay warm</b><span>Take wood to the campfire, then stay in its light.</span></div>
+    <div class="tutCard"><div class="tutIcon">🐺🔥</div><b>4. Scare wolves</b><span>Tap <b style="display:inline;margin:0;font-size:13px">TORCH</b> (bottom-right) to scare them off.</span></div>
+  </div>
+  <div class="tutBtns">
+    <button class="btnGhost" id="tutSkipBtn">Skip</button>
+    <button class="btn" id="tutGotBtn" style="font-size:18px;padding:12px 32px">Got it ▶</button>
+  </div>
 </div>
 
 <script>
@@ -232,7 +264,7 @@ function startGame(){
   night=1;phase='night';phaseTimer=nightLength();
   fire=100;warmth=100;health=100;carry=0;woodTotal=0;scared=0;score=0;
   player.x=FIRE.x+70;player.y=FIRE.y+40;player.chopping=0;
-  swingCd=0;hurtCd=0;spawnTimer=4;shake=0;
+  swingCd=0;hurtCd=0;spawnTimer=4;shake=0;hintCounts={};hintCooldowns={};
   resetWorld();
   state='playing';
   $('menu').classList.add('hidden');$('gameOver').classList.add('hidden');$('pauseMenu').classList.add('hidden');
@@ -252,9 +284,21 @@ function banner(text,sub){
   clearTimeout(banner._t);
   banner._t=setTimeout(()=>{b.style.opacity=0;s.style.opacity=0;},2400);
 }
-function toast(text){
-  const t=$('toast'); t.textContent=text; t.style.opacity=1; toastTimer=2.2;
+function toast(text,dur){
+  const t=$('toast'); t.textContent=text; t.style.opacity=1; toastTimer=dur||1.8;
 }
+/* Repeating mid-game hints: each key shows at most `limit` times per run
+   (reset in startGame), as a small brief pill near the top — never centre. */
+let hintCounts={},hintCooldowns={};
+function hint(key,text,limit,cooldown){
+  if((hintCounts[key]||0)>=(limit||1))return false;
+  if(cooldown&&time<(hintCooldowns[key]||0))return false;
+  hintCounts[key]=(hintCounts[key]||0)+1;
+  if(cooldown)hintCooldowns[key]=time+cooldown;
+  toast(text,1.8);
+  return true;
+}
+function isTouch(){return document.body.classList.contains('touch')||('ontouchstart' in window);}
 function floater(x,y,text,color){
   floaters.push({x,y,text,color:color||'#ffe6b3',life:1.4});
 }
@@ -283,6 +327,10 @@ function updateHUD(){
 /* ---------- Input ---------- */
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(!$('tutorial').classList.contains('hidden')){
+    if(k===' '||k==='enter'||k==='escape'){e.preventDefault();hideTutorial();}
+    return;
+  }
   keys[k]=true; keys[e.key]=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
   if(k===' '||k==='enter'){
@@ -347,6 +395,17 @@ $('muteBtn').onclick=()=>{ensureAudio();toggleMute();};
 $('swingBtn').addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();ensureAudio();if(state==='playing')swingTorch();},{passive:false});
 $('swingBtn').addEventListener('mousedown',e=>{e.preventDefault();ensureAudio();if(state==='playing')swingTorch();});
 if('ontouchstart' in window)document.body.classList.add('touch');
+/* Short visual tutorial: first visit only, skippable, reopenable anytime. */
+function showTutorial(){$('tutorial').classList.remove('hidden');}
+function hideTutorial(){
+  $('tutorial').classList.add('hidden');
+  try{localStorage.setItem('emberfallTutorialSeen','1');}catch(e){}
+}
+$('howBtn').onclick=()=>{ensureAudio();showTutorial();};
+$('howBtn2').onclick=()=>{ensureAudio();showTutorial();};
+$('tutSkipBtn').onclick=hideTutorial;
+$('tutGotBtn').onclick=hideTutorial;
+try{if(!localStorage.getItem('emberfallTutorialSeen'))showTutorial();}catch(e){}
 $('menuBest').textContent=best>0?('🏆 Best score: '+best):'';
 
 /* ---------- Actions ---------- */
@@ -473,7 +532,7 @@ function update(dt){
     }
   }else{
     chopTimer=0;
-    if(nearTree&&nearD<58&&carry>=5)toast('🎒 Hands full! Take wood to the fire 🔥');
+    if(nearTree&&nearD<58&&carry>=5)hint('full','🎒 Hands full — back to the fire 🔥',1);
   }
   for(const t of trees)t.shake=Math.max(0,t.shake-dt);
 
@@ -499,7 +558,7 @@ function update(dt){
     warmth=clamp(warmth+26*dt,0,100);
   }else{
     warmth-=coldRate()*dt*(phase==='dawn'?0.4:1);
-    if(warmth<35&&Math.random()<dt*0.5)toast('🥶 Freezing! Get back to the fire!');
+    if(warmth<35)hint('freezing','🥶 Freezing — back to the fire!',2,25);
   }
   if(warmth<=0){warmth=0;health-=4.5*dt;}
   if(fire<=0){fire=0;gameOver('❄️ The fire went out…');return;}
@@ -525,7 +584,7 @@ function update(dt){
     }
     // stalk the player, but hesitate at the edge of firelight
     const dP=dist(w,player), dF=dist(w,FIRE);
-    if(!w.growled&&dP<320){w.growled=true;sfx.growl();toast('🐺 Something is circling… torch ready! [Space]');}
+    if(!w.growled&&dP<320){w.growled=true;sfx.growl();hint('wolf',isTouch()?'🐺 Wolf circling — tap TORCH 🔥':'🐺 Wolf circling — Space for torch 🔥',1);}
     let tx=player.x,ty=player.y,sp=w.speed;
     if(dF<fireRadius*0.82&&dP>90){ // circle the light instead of entering it
       const ang=Math.atan2(w.y-FIRE.y,w.x-FIRE.x)+dt*0.55;

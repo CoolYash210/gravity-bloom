@@ -23,10 +23,12 @@
   #rightHud{top:12px;right:12px;display:flex;gap:8px;pointer-events:auto}
   .iconBtn{width:44px;height:44px;border-radius:12px;border:1px solid rgba(140,160,255,.4);background:rgba(10,12,32,.6);color:#fff;font-size:19px;cursor:pointer}
   .iconBtn:hover{background:rgba(50,60,130,.7)}
-  #banner{position:fixed;top:20%;left:0;right:0;text-align:center;font-size:clamp(28px,6vw,54px);font-weight:900;color:#ffd9a8;text-shadow:0 0 26px rgba(255,150,60,.65);z-index:6;pointer-events:none;opacity:0;transition:opacity .3s}
+  #banner{position:fixed;top:15%;left:0;right:0;text-align:center;font-size:clamp(20px,4.5vw,34px);font-weight:900;letter-spacing:1px;color:#ffd9a8;text-shadow:0 0 18px rgba(255,150,60,.65);z-index:6;pointer-events:none;opacity:0;transition:opacity .25s}
+  #hint{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:6;pointer-events:none;max-width:min(88vw,460px);text-align:center;font-size:13px;font-weight:700;line-height:1.35;color:#dbe4ff;background:rgba(10,12,32,.72);border:1px solid rgba(140,160,255,.35);border-radius:999px;padding:8px 16px;opacity:0;transition:opacity .3s,transform .3s}
+  #hint.show{opacity:1;transform:translate(-50%,0)}
   .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(20,16,60,.55),rgba(4,4,16,.88));padding:16px}
   .hidden{display:none!important}
-  .panel{text-align:center;max-width:620px;width:100%;background:rgba(12,14,40,.82);border:1px solid rgba(140,160,255,.4);border-radius:24px;padding:clamp(20px,4vw,40px);box-shadow:0 24px 70px rgba(0,0,0,.6)}
+  .panel{text-align:center;max-width:620px;width:100%;max-height:94dvh;overflow-y:auto;background:rgba(12,14,40,.82);border:1px solid rgba(140,160,255,.4);border-radius:24px;padding:clamp(20px,4vw,40px);box-shadow:0 24px 70px rgba(0,0,0,.6)}
   h1{font-size:clamp(38px,8vw,68px);font-weight:900;letter-spacing:1px;background:linear-gradient(90deg,#8ff5e2,#5aa2ff,#c792ff);-webkit-background-clip:text;background-clip:text;color:transparent}
   .tag{font-size:clamp(14px,2.8vw,18px);color:#c6d2ff;margin:10px 0 16px;line-height:1.5}
   .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
@@ -34,6 +36,18 @@
   .bigBtn{pointer-events:auto;background:linear-gradient(90deg,#37e6c8,#5aa2ff);color:#04121f;border:none;border-radius:999px;padding:16px 52px;font-size:clamp(18px,3.4vw,24px);font-weight:900;cursor:pointer;box-shadow:0 10px 34px rgba(70,190,255,.45);margin-top:10px}
   .bigBtn:hover{transform:scale(1.04)}
   .best{margin-top:14px;color:#93a5e8;font-weight:700;font-size:14px}
+  .ghostBtn{pointer-events:auto;background:rgba(90,110,220,.16);color:#dbe4ff;border:1px solid rgba(140,160,255,.45);border-radius:999px;padding:11px 26px;font-size:15px;font-weight:800;cursor:pointer;margin-top:12px;font-family:inherit}
+  .ghostBtn:hover{background:rgba(90,110,220,.32)}
+  #tutorialScreen{z-index:12}
+  .tutGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px;text-align:center}
+  .step{position:relative;background:rgba(30,36,90,.6);border:1px solid rgba(140,160,255,.35);border-radius:18px;padding:18px 12px 14px}
+  .step .num{position:absolute;top:8px;left:10px;width:22px;height:22px;border-radius:50%;background:linear-gradient(90deg,#37e6c8,#5aa2ff);color:#04121f;font-size:13px;font-weight:900;line-height:22px}
+  .step .ico{font-size:clamp(34px,9vw,46px);line-height:1.15}
+  .step .name{font-size:16px;font-weight:900;margin:6px 0 4px;color:#fff}
+  .step .desc{font-size:13px;color:#b9c6ff;line-height:1.45}
+  .tutSkip{position:absolute;top:10px;right:14px;background:none;border:none;color:#93a5e8;font-size:14px;font-weight:800;cursor:pointer;padding:8px;font-family:inherit}
+  .tutPanel{position:relative}
+  @media(max-width:560px){.tutGrid{gap:9px}.step{padding:14px 8px 11px}.step .name{font-size:14px}.step .desc{font-size:12px}}
   #upgradeRow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
   .card{flex:1 1 150px;max-width:180px;background:rgba(30,36,90,.75);border:2px solid rgba(140,160,255,.45);border-radius:18px;padding:18px 12px;cursor:pointer;color:#eef2ff;font-family:inherit}
   .card:hover{border-color:#37e6c8;transform:translateY(-3px)}
@@ -65,6 +79,7 @@
   <button class="iconBtn" id="muteBtn" title="Mute (M)">🔊</button>
 </div>
 <div id="banner"></div>
+<div id="hint" role="status" aria-live="polite"></div>
 <div id="joyBase"><div id="joyKnob"></div></div>
 
 <div class="overlay" id="startScreen">
@@ -79,8 +94,24 @@
       <span class="chip">⬆️ Pick 1 of 3 upgrades</span>
       <span class="chip">P pause · M mute</span>
     </div>
-    <button class="bigBtn" id="playBtn">▶ PLAY</button>
+    <button class="bigBtn" id="playBtn">▶ PLAY</button><br>
+    <button class="ghostBtn" id="howBtn">❓ How to play</button>
     <div class="best" id="bestStart"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="tutorialScreen">
+  <div class="panel tutPanel">
+    <button class="tutSkip" id="tutSkipBtn">Skip ✕</button>
+    <h1 style="font-size:clamp(28px,6.5vw,44px)">HOW TO PLAY</h1>
+    <p class="tag" style="margin-bottom:0">Survive the void in 4 easy steps:</p>
+    <div class="tutGrid">
+      <div class="step"><div class="num">1</div><div class="ico">🕹️</div><div class="name">Move</div><div class="desc">WASD / arrow keys, or drag for the joystick. Keep moving!</div></div>
+      <div class="step"><div class="num">2</div><div class="ico">🔫</div><div class="name">Auto-fire</div><div class="desc">Your blaster aims &amp; shoots by itself — you just dodge.</div></div>
+      <div class="step"><div class="num">3</div><div class="ico">💎⬆️</div><div class="name">Collect &amp; upgrade</div><div class="desc">Grab XP gems, level up, then pick 1 of 3 upgrades.</div></div>
+      <div class="step"><div class="num">4</div><div class="ico">🏆</div><div class="name">Survive</div><div class="desc">The horde grows — beware the Void Brute. Beat your best time!</div></div>
+    </div>
+    <button class="bigBtn" id="tutCloseBtn">✓ GOT IT!</button>
   </div>
 </div>
 
@@ -96,7 +127,8 @@
   <div class="panel">
     <h1 style="font-size:clamp(30px,6vw,48px)">PAUSED</h1>
     <p class="tag">The void waits for no one… except now.</p>
-    <button class="bigBtn" id="resumeBtn">▶ RESUME</button>
+    <button class="bigBtn" id="resumeBtn">▶ RESUME</button><br>
+    <button class="ghostBtn" id="howBtnPause">❓ How to play</button>
   </div>
 </div>
 
@@ -174,7 +206,8 @@ const sfx={
 /* ---------- State ---------- */
 let state='menu'; // menu | playing | levelup | paused | over
 let player,enemies,bullets,gems,particles,floaters,stars;
-let time,kills,spawnTimer,bruteTimer,shake,lastTs=0,bannerTimer=0;
+let time,kills,spawnTimer,bruteTimer,shake,lastTs=0,bannerTimer=0,hintTimer=0;
+let hintSeen={},floaterSeen={},lowHullWarned=false; // per-run hint throttling
 let best=0;
 try{ best=parseFloat(localStorage.getItem('voidSurvivorBest')||'0')||0; }catch(e){}
 
@@ -193,6 +226,8 @@ function reset(){
   stars=[];
   for(let i=0;i<160;i++) stars.push({x:Math.random()*ARENA,y:Math.random()*ARENA,r:rand(0.6,2.2),tw:rand(0,6.28)});
   time=0; kills=0; spawnTimer=0.6; bruteTimer=55; shake=0;
+  hintSeen={}; floaterSeen={}; lowHullWarned=false; hintTimer=0; bannerTimer=0;
+  $('hint').classList.remove('show'); $('banner').style.opacity=0;
   updateHUD();
 }
 
@@ -236,7 +271,7 @@ function spawnLogic(dt){
   if(bruteTimer<=0){
     bruteTimer=Math.max(38,75-time*0.08);
     spawnEnemy('brute');
-    banner('⚠ VOID BRUTE ⚠'); sfx.brute();
+    banner('⚠ VOID BRUTE ⚠',1.2); sfx.brute();
   }
   if(enemies.length>260) enemies.splice(0,enemies.length-260);
 }
@@ -297,11 +332,22 @@ function burst(x,y,color,n){
   }
   if(particles.length>420) particles.splice(0,particles.length-420);
 }
-function floater(x,y,text,color){
+function floater(x,y,text,color,key,maxPerRun){
+  // Non-essential floaters: capped per run (default 2) and never stacked duplicates.
+  if(key){
+    if((floaterSeen[key]||0)>=(maxPerRun||2)) return;
+    floaterSeen[key]=(floaterSeen[key]||0)+1;
+  }
+  if(floaters.some(f=>f.text===text)) return;
   floaters.push({x:x,y:y,text:text,color:color||'#fff',t:0});
 }
-function banner(text){
-  const b=$('banner'); b.textContent=text; b.style.opacity=1; bannerTimer=1.8;
+function banner(text,dur){ // essential warnings only (boss / low hull), brief
+  const b=$('banner'); b.textContent=text; b.style.opacity=1; bannerTimer=dur||1.2;
+}
+function hint(key,text){ // small bottom pill, each hint at most once per run
+  if(hintSeen[key]) return;
+  hintSeen[key]=true;
+  const h=$('hint'); h.textContent=text; h.classList.add('show'); hintTimer=2.8;
 }
 
 /* ---------- HUD ---------- */
@@ -320,6 +366,10 @@ function showBest(){
 /* ---------- Input ---------- */
 const keys={};
 window.addEventListener('keydown',e=>{
+  if(!$('tutorialScreen').classList.contains('hidden')){
+    if(e.key==='Escape'||e.key==='Enter'||e.key===' '){ e.preventDefault(); closeTutorial(); }
+    return;
+  }
   keys[e.key]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   if(e.key==='p'||e.key==='P'||e.key==='Escape') togglePause();
@@ -409,11 +459,12 @@ function hurtPlayer(dmg){
   if(player.shield>0){
     player.shield--; player.hurtCd=0.9; player.shieldCd=9;
     burst(player.x,player.y,'#5aa2ff',22);
-    floater(player.x,player.y-34,'SHIELD BLOCK!','#8fc2ff');
+    floater(player.x,player.y-34,'SHIELD BLOCK!','#8fc2ff','shieldBlock',2);
     tone(700,0.18,'sine',0.08,-300);
     updateHUD(); return;
   }
   player.hp-=dmg; player.hurtCd=0.55; shake=Math.max(shake,8);
+  if(player.hp>0&&player.hp<player.maxHp*0.3&&!lowHullWarned){ lowHullWarned=true; banner('⚠ LOW HULL ⚠',1.1); }
   burst(player.x,player.y,'#ff5470',18);
   sfx.hurt(); updateHUD();
   if(player.hp<=0){ player.hp=0; gameOver(); }
@@ -428,10 +479,12 @@ function update(dt){
   player.y=Math.max(player.r,Math.min(ARENA-player.r,player.y+mv.y*player.speed*dt));
   if(mv.x||mv.y) player.moveAngle=Math.atan2(mv.y,mv.x);
   if(player.regen>0) player.hp=Math.min(player.maxHp,player.hp+player.regen*dt);
+  if(player.hp>player.maxHp*0.45) lowHullWarned=false;
+  if(kills>=1&&time>7) hint('gem','💎 Fly over XP gems to level up');
   if(player.hurtCd>0) player.hurtCd-=dt;
   if(player.shieldMax>0&&player.shield<player.shieldMax){
     player.shieldCd-=dt;
-    if(player.shieldCd<=0){ player.shield++; player.shieldCd=9; floater(player.x,player.y-34,'🛡️ Shield ready','#8fc2ff'); updateHUD(); }
+    if(player.shieldCd<=0){ player.shield++; player.shieldCd=9; floater(player.x,player.y-34,'🛡️ Shield ready','#8fc2ff','shieldReady',1); updateHUD(); }
   }
   spawnLogic(dt);
   fire(dt);
@@ -592,7 +645,7 @@ function draw(){
   ctx.beginPath(); ctx.arc(5,0,3,0,6.283); ctx.fill();
   ctx.restore();
   // floaters
-  ctx.textAlign='center'; ctx.font='900 17px Segoe UI, Arial';
+  ctx.textAlign='center'; ctx.font='900 14px Segoe UI, Arial';
   for(const f of floaters){
     ctx.globalAlpha=1-f.t/1.25; ctx.fillStyle=f.color;
     ctx.fillText(f.text,f.x,f.y);
@@ -609,8 +662,17 @@ function draw(){
 }
 
 /* ---------- Flow ---------- */
+let tutorialSeen=false;
+try{ tutorialSeen=localStorage.getItem('voidSurvivorTutorialSeen')==='1'; }catch(e){}
+function openTutorial(){ $('tutorialScreen').classList.remove('hidden'); }
+function closeTutorial(){
+  $('tutorialScreen').classList.add('hidden');
+  tutorialSeen=true;
+  try{ localStorage.setItem('voidSurvivorTutorialSeen','1'); }catch(e){}
+}
 function startGame(){
   ensureAudio();
+  closeTutorial();
   for(const k in upgradeLevels) delete upgradeLevels[k];
   pendingLevels=0;
   reset();
@@ -619,7 +681,7 @@ function startGame(){
   $('pauseScreen').classList.add('hidden');
   $('levelScreen').classList.add('hidden');
   state='playing'; sdkStart();
-  banner('SURVIVE!');
+  hint('move','🕹️ Keep moving — your blaster fires on its own!');
 }
 function gameOver(){
   state='over'; sdkStop(); sfx.over();
@@ -647,15 +709,21 @@ $('againBtn').onclick=startGame;
 $('resumeBtn').onclick=togglePause;
 $('pauseBtn').onclick=()=>{ ensureAudio(); togglePause(); };
 $('muteBtn').onclick=()=>{ ensureAudio(); toggleMute(); };
+$('howBtn').onclick=openTutorial;
+$('howBtnPause').onclick=openTutorial;
+$('tutCloseBtn').onclick=closeTutorial;
+$('tutSkipBtn').onclick=closeTutorial;
 
 /* ---------- Loop ---------- */
 reset(); showBest();
+if(!tutorialSeen) openTutorial(); // first play only; reopen anytime via How to play
 function loop(ts){
   requestAnimationFrame(loop);
   const dt=Math.min(0.033,(ts-lastTs)/1000||0.016);
   lastTs=ts;
   if(state==='playing') update(dt);
   else if(bannerTimer>0){ bannerTimer-=dt; if(bannerTimer<=0) $('banner').style.opacity=0; }
+  if(hintTimer>0){ hintTimer-=dt; if(hintTimer<=0) $('hint').classList.remove('show'); }
   draw();
 }
 requestAnimationFrame(loop);
