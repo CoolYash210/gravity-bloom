@@ -167,6 +167,7 @@ function queueCloudSave(){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSa
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 async function initCloud(){
  const btn=document.getElementById('googleBtn'),st=document.getElementById('cloudStatus');
+ if(location.protocol==='file:'){btn.textContent='G Sign in';st.textContent='Opens web version to sign in';btn.onclick=()=>{window.location.href='https://coolyash210.github.io/gravity-bloom/games/?v=7';};return;}
  if(!FIREBASE_CONFIG){btn.onclick=()=>{st.textContent='Setup pending — ask Muse to connect Firebase';};return;}
  try{
   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
