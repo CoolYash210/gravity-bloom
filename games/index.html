@@ -146,7 +146,7 @@ document.getElementById('resetBtn').onclick=()=>{if(confirm('Reset best scores, 
  favs=[];plays={};last=null;store.set('yashGamesFavs',favs);store.set('yashGamesPlays',plays);store.set('yashGamesLast',null);
  render();applySettings();}};
 /* ---- Google cloud save (Firebase Auth + Firestore) ---- */
-const FIREBASE_CONFIG=null; // filled after Firebase project setup
+const FIREBASE_CONFIG={"apiKey": "AIzaSyBAXSnD4jjwUgqcyqkJ65aKs2ktxeO00-Y", "authDomain": "arcadehub-c65c3.firebaseapp.com", "projectId": "arcadehub-c65c3", "storageBucket": "arcadehub-c65c3.firebasestorage.app", "messagingSenderId": "206210471423", "appId": "1:206210471423:web:a6ecc6d695bc333b6103ca"};
 let cloudUser=null,cloudTimer=null;
 function cloudData(){const d={settings:S,favs:favs,plays:plays,last:last,bests:{},updatedAt:Date.now()};
  GAMES.forEach(g=>{try{d.bests[g.bestKey]=localStorage.getItem(g.bestKey)}catch(e){}});return d;}
