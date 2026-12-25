@@ -1,9 +1,68 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Yash Games — Play Free</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b1026;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px;box-sizing:border-box}h1{margin:0 0 6px;font-size:34px}p{opacity:.8;margin:0 0 24px;text-align:center}.grid{display:grid;gap:14px;width:min(520px,100%)}a{display:block;text-decoration:none;color:#fff;background:linear-gradient(135deg,#25306b,#141b3d);border:1px solid #3d4a9e;border-radius:18px;padding:18px 20px}a:active{transform:scale(.98)}b{font-size:21px;display:block}span{opacity:.85;font-size:14px}</style></head>
-<body><h1>🎮 Yash Games</h1><p>Tap a game to play. Free, no download.</p><div class="grid">
-<a href="../"><b>🌱 Gravity Bloom</b><span>Catch space seeds, block meteors, grow a planet</span></a>
-<a href="void-survivor/"><b>🛸 Void Survivor</b><span>Arena survival — waves, upgrades, boss fights</span></a>
-<a href="emberfall-survival/"><b>🔥 Emberfall Survival</b><span>Guard the campfire, chop wood, scare wolves</span></a>
-<a href="prism-dash/"><b>💎 Prism Dash</b><span>Neon runner — dodge, jump, slide, go faster</span></a>
-</div></body></html>
+<meta name="description" content="Play Yash's free browser games: Gravity Bloom, Void Survivor, Emberfall Survival, Prism Dash and Neon Snake.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#2b3677,#0b1026 60%);color:#fff;min-height:100vh;padding:26px 16px 40px}
+.wrap{max-width:640px;margin:0 auto}h1{margin:0;font-size:38px;text-align:center}.tag{text-align:center;opacity:.85;margin:6px 0 18px}
+.stats{display:flex;gap:10px;margin-bottom:16px}.stat{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px;text-align:center}.stat b{font-size:20px;display:block}.stat span{font-size:12px;opacity:.8}
+.row{display:flex;gap:10px;margin-bottom:12px}input{flex:1;padding:13px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px;outline:none}input::placeholder{color:rgba(255,255,255,.55)}
+button{cursor:pointer;border:none;border-radius:999px;font-weight:800;padding:0 18px;background:linear-gradient(180deg,#ffd98a,#ff9d2e);color:#2a1400;font-size:15px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.chip{background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.2);padding:8px 14px;font-size:14px}.chip.on{background:#ffd98a;color:#2a1400}
+.grid{display:grid;gap:13px}.card{position:relative;display:block;text-decoration:none;color:#fff;background:linear-gradient(135deg,rgba(53,66,140,.9),rgba(20,27,61,.95));border:1px solid #3d4a9e;border-radius:18px;padding:18px 52px 18px 20px}.card:active{transform:scale(.985)}
+.card b{font-size:21px;display:block;margin-bottom:3px}.card .desc{opacity:.85;font-size:14px;display:block}
+.meta{margin-top:9px;font-size:13px;font-weight:700;color:#ffd98a}.meta span{margin-right:12px}
+.fav{position:absolute;top:12px;right:12px;width:38px;height:38px;padding:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:18px}.fav.on{background:#ffd98a;color:#2a1400}
+.badge{display:inline-block;background:rgba(255,217,138,.18);border:1px solid rgba(255,217,138,.5);color:#ffd98a;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;margin-left:8px;vertical-align:2px}
+.empty{text-align:center;opacity:.75;padding:26px}.foot{text-align:center;opacity:.65;font-size:13px;margin-top:22px}.foot a{color:#ffd98a}
+</style></head><body><div class="wrap">
+<h1>🎮 Yash Games</h1><p class="tag">Free browser games. No download. Tap and play.</p>
+<div class="stats"><div class="stat"><b id="stGames">5</b><span>Games</span></div><div class="stat"><b id="stPlays">0</b><span>Your plays</span></div><div class="stat"><b id="stBest">0</b><span>Total best score</span></div></div>
+<div class="row"><input id="q" type="search" placeholder="🔍 Search games…"><button id="randomBtn">🎲 Random</button></div>
+<div class="chips" id="chips"></div>
+<div class="grid" id="grid"></div>
+<p class="foot">Made by <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button></p>
+</div>
+<script>
+const GAMES=[
+ {id:'gravity',icon:'🌱',name:'Gravity Bloom',desc:'Catch space seeds, block meteors, grow a planet',cat:'Arcade',url:'../',bestKey:'gravityBloomBest'},
+ {id:'void',icon:'🛸',name:'Void Survivor',desc:'Arena survival — waves, upgrades, boss fights',cat:'Survival',url:'void-survivor/',bestKey:'voidSurvivorBest',bestSuffix:'s'},
+ {id:'ember',icon:'🔥',name:'Emberfall Survival',desc:'Guard the campfire, chop wood, scare wolves',cat:'Survival',url:'emberfall-survival/',bestKey:'emberfallBest'},
+ {id:'prism',icon:'💎',name:'Prism Dash',desc:'Neon runner — dodge, jump, slide, go faster',cat:'Arcade',url:'prism-dash/',bestKey:'prismDashBest'},
+ {id:'snake',icon:'🐍',name:'Neon Snake',desc:'Classic snake, neon style, touch controls',cat:'Arcade',url:'https://coolyash210.github.io/snake-game/',bestKey:'neonSnakeBest'}
+];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let favs=store.get('yashGamesFavs',[]),plays=store.get('yashGamesPlays',{}),last=store.get('yashGamesLast',null),filter='All';
+const cats=['All','⭐ Favourites','Survival','Arcade'];
+const chipsEl=document.getElementById('chips'),grid=document.getElementById('grid'),q=document.getElementById('q');
+function best(g){try{return parseInt(localStorage.getItem(g.bestKey)||'0',10)||0}catch(e){return 0}}
+function renderChips(){chipsEl.innerHTML=cats.map(c=>'<button class="chip'+(filter===c?' on':'')+'" data-cat="'+c+'">'+c+'</button>').join('');
+ chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.cat;render()});}
+function render(){
+ renderChips();
+ const term=q.value.trim().toLowerCase();
+ let list=GAMES.filter(g=>(filter==='All'||(filter==='⭐ Favourites'?favs.includes(g.id):g.cat===filter))&&(!term||(g.name+' '+g.desc+' '+g.cat).toLowerCase().includes(term)));
+ list.sort((a,b)=>(favs.includes(b.id)-favs.includes(a.id))||((plays[b.id]||0)-(plays[a.id]||0)));
+ grid.innerHTML=list.length?list.map(g=>{
+   const b=best(g),p=plays[g.id]||0;
+   return '<a class="card" href="'+g.url+'" data-id="'+g.id+'"><b>'+g.icon+' '+g.name+(last===g.id?'<span class="badge">LAST PLAYED</span>':'')+'</b><span class="desc">'+g.desc+'</span>'+
+   '<span class="meta"><span>🏆 Best: '+(b?b+(g.bestSuffix||''):'—')+'</span><span>▶ Played: '+p+'</span><span>'+g.cat+'</span></span>'+
+   '<button class="fav'+(favs.includes(g.id)?' on':'')+'" data-fav="'+g.id+'" aria-label="Favourite">'+(favs.includes(g.id)?'★':'☆')+'</button></a>'}).join('')
+  :'<div class="empty">No games found. Try another search.</div>';
+ grid.querySelectorAll('.card').forEach(c=>c.addEventListener('click',e=>{
+   if(e.target.dataset.fav)return;
+   plays[c.dataset.id]=(plays[c.dataset.id]||0)+1;last=c.dataset.id;
+   store.set('yashGamesPlays',plays);store.set('yashGamesLast',last);
+ }));
+ grid.querySelectorAll('.fav').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();
+   const id=b.dataset.fav;favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];
+   store.set('yashGamesFavs',favs);render();});
+ document.getElementById('stPlays').textContent=Object.values(plays).reduce((a,b)=>a+b,0);
+ document.getElementById('stBest').textContent=GAMES.reduce((a,g)=>a+best(g),0).toLocaleString('en-IN');
+}
+q.addEventListener('input',render);
+document.getElementById('randomBtn').onclick=()=>{const g=GAMES[Math.floor(Math.random()*GAMES.length)];
+ plays[g.id]=(plays[g.id]||0)+1;last=g.id;store.set('yashGamesPlays',plays);store.set('yashGamesLast',last);location.href=g.url;};
+document.getElementById('shareBtn').onclick=async()=>{const data={title:'Yash Games',text:'Play my free browser games!',url:location.href};
+ if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);alert('Link copied!')}catch(e){prompt('Copy link:',location.href)}}};
+render();
+</script></body></html>
