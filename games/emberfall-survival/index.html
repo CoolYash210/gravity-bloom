@@ -67,6 +67,7 @@
   .howBtn{margin-top:12px;font-size:15px;padding:10px 22px}
   @media(min-width:720px){.tutGrid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(94vw,780px)}}
   @media(max-width:560px){.tutIcon{font-size:31px}.tutCard{padding:10px 8px 9px}.tutCard span{font-size:12.5px}}
+#pauseMenu{backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75);background:rgba(5,10,22,.78)}
 </style>
 </head>
 <body>
@@ -115,11 +116,12 @@
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
-  <h2>⏸ Paused</h2>
+  <h2 data-pause-title>⏸ Paused</h2>
   <p>The fire waits for you.</p>
-  <button class="btn" id="resumeBtn">▶ RESUME</button>
-  <p><button class="btn" id="restartBtn1" style="font-size:16px;padding:10px 26px">↻ RESTART</button></p>
-  <div><button class="btnGhost howBtn" id="howBtn2">❓ How to play</button></div>
+  <button class="btn" id="resumeBtn" data-pause="resume">▶ RESUME</button>
+  <p><button class="btn" id="restartBtn1" data-pause="restart" style="font-size:16px;padding:10px 26px">↻ RESTART</button></p>
+  <div><button class="btnGhost" id="pauseMenuBtn" data-pause="menu">🏠 MENU</button></div>
+  <div><button class="btnGhost howBtn" id="howBtn2" data-pause="how">❓ How to play</button></div>
 </div>
 
 <div class="overlay hidden" id="gameOver">
@@ -138,7 +140,6 @@
     <div class="tutCard"><div class="tutIcon">🐺🔥</div><b>4. Scare wolves</b><span>Tap <b style="display:inline;margin:0;font-size:13px">TORCH</b> (bottom-right) to scare them off.</span></div>
   </div>
   <div class="tutBtns">
-    <button class="btnGhost" id="tutSkipBtn">Skip</button>
     <button class="btn" id="tutGotBtn" style="font-size:18px;padding:12px 32px">Got it ▶</button>
   </div>
 </div>
@@ -387,6 +388,12 @@ function togglePause(){
 }
 function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';}
 $('playBtn').onclick=startGame;
+function goHub(){var p=location.pathname;
+ if(location.protocol==='file:')location.href='index.html';
+ else if(p.indexOf('/games/')>=0)location.href='../';
+ else if(p.indexOf('snake-game')>=0)location.href='https://coolyash210.github.io/gravity-bloom/games/';
+ else location.href='games/';}
+$('pauseMenuBtn').onclick=goHub;
 $('resumeBtn').onclick=togglePause;
 $('restartBtn1').onclick=startGame;
 $('restartBtn2').onclick=startGame;
@@ -395,7 +402,7 @@ $('muteBtn').onclick=()=>{ensureAudio();toggleMute();};
 $('swingBtn').addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();ensureAudio();if(state==='playing')swingTorch();},{passive:false});
 $('swingBtn').addEventListener('mousedown',e=>{e.preventDefault();ensureAudio();if(state==='playing')swingTorch();});
 if('ontouchstart' in window)document.body.classList.add('touch');
-/* Short visual tutorial: first visit only, skippable, reopenable anytime. */
+/* Short visual tutorial: first visit only, reopenable anytime. */
 function showTutorial(){$('tutorial').classList.remove('hidden');}
 function hideTutorial(){
   $('tutorial').classList.add('hidden');
@@ -403,7 +410,6 @@ function hideTutorial(){
 }
 $('howBtn').onclick=()=>{ensureAudio();showTutorial();};
 $('howBtn2').onclick=()=>{ensureAudio();showTutorial();};
-$('tutSkipBtn').onclick=hideTutorial;
 $('tutGotBtn').onclick=hideTutorial;
 try{if(!localStorage.getItem('emberfallTutorialSeen'))showTutorial();}catch(e){}
 $('menuBest').textContent=best>0?('🏆 Best score: '+best):'';
@@ -908,6 +914,13 @@ function flush(){if(pending<=0)return;try{var cur=parseInt(localStorage.getItem(
 setInterval(function(){if(document.visibilityState==='visible'&&active()){pending+=5;flush();}},5000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flush();});
 window.addEventListener('beforeunload',flush);window.addEventListener('pagehide',flush);})();
+</script>
+<script>
+/* ArcadeHub pause-menu language (follows menu arcadeLang) */
+(function(){try{if(localStorage.getItem('arcadeLang')!=='hi')return;}catch(e){return;}
+ var m={resume:'▶ Wapas khelo',restart:'↻ Dobara shuru',menu:'🏠 Menu',how:'❓ Kaise khelein'};
+ document.querySelectorAll('[data-pause]').forEach(function(b){var k=b.getAttribute('data-pause');if(m[k])b.textContent=m[k];});
+ document.querySelectorAll('[data-pause-title]').forEach(function(h){h.textContent='⏸ Ruka hua';});})();
 </script>
 </body>
 </html>

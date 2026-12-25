@@ -46,7 +46,6 @@
   .step .ico{font-size:clamp(34px,9vw,46px);line-height:1.15}
   .step .name{font-size:16px;font-weight:900;margin:6px 0 4px;color:#fff}
   .step .desc{font-size:13px;color:#b9c6ff;line-height:1.45}
-  .tutSkip{position:absolute;top:10px;right:14px;background:none;border:none;color:#93a5e8;font-size:14px;font-weight:800;cursor:pointer;padding:8px;font-family:inherit}
   .tutPanel{position:relative}
   @media(max-width:560px){.tutGrid{gap:9px}.step{padding:14px 8px 11px}.step .name{font-size:14px}.step .desc{font-size:12px}}
   #upgradeRow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
@@ -60,6 +59,7 @@
   #joyBase{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid rgba(160,180,255,.4);background:rgba(20,24,60,.3);z-index:7;pointer-events:none;display:none}
   #joyKnob{position:absolute;width:52px;height:52px;border-radius:50%;background:rgba(140,170,255,.65);left:34px;top:34px}
   @media(max-width:560px){#leftHud{min-width:132px;padding:8px 10px}#hpWrap,#xpWrap{width:118px}}
+#pauseScreen{backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75)}
 </style>
 </head>
 <body>
@@ -103,7 +103,6 @@
 
 <div class="overlay hidden" id="tutorialScreen">
   <div class="panel tutPanel">
-    <button class="tutSkip" id="tutSkipBtn">Skip ✕</button>
     <h1 style="font-size:clamp(28px,6.5vw,44px)">HOW TO PLAY</h1>
     <p class="tag" style="margin-bottom:0">Survive the void in 4 easy steps:</p>
     <div class="tutGrid">
@@ -126,10 +125,12 @@
 
 <div class="overlay hidden" id="pauseScreen">
   <div class="panel">
-    <h1 style="font-size:clamp(30px,6vw,48px)">PAUSED</h1>
+    <h1 data-pause-title style="font-size:clamp(30px,6vw,48px)">PAUSED</h1>
     <p class="tag">The void waits for no one… except now.</p>
-    <button class="bigBtn" id="resumeBtn">▶ RESUME</button><br>
-    <button class="ghostBtn" id="howBtnPause">❓ How to play</button>
+    <button class="bigBtn" id="resumeBtn" data-pause="resume">▶ RESUME</button><br>
+    <button class="ghostBtn" id="pauseRestartBtn" data-pause="restart">↻ RESTART</button><br>
+    <button class="ghostBtn" id="pauseMenuBtn" data-pause="menu">🏠 MENU</button><br>
+    <button class="ghostBtn" id="howBtnPause" data-pause="how">❓ How to play</button>
   </div>
 </div>
 
@@ -707,13 +708,19 @@ function toggleMute(){
 }
 $('playBtn').onclick=startGame;
 $('againBtn').onclick=startGame;
+function goHub(){var p=location.pathname;
+ if(location.protocol==='file:')location.href='index.html';
+ else if(p.indexOf('/games/')>=0)location.href='../';
+ else if(p.indexOf('snake-game')>=0)location.href='https://coolyash210.github.io/gravity-bloom/games/';
+ else location.href='games/';}
+$('pauseRestartBtn').onclick=startGame;
+$('pauseMenuBtn').onclick=goHub;
 $('resumeBtn').onclick=togglePause;
 $('pauseBtn').onclick=()=>{ ensureAudio(); togglePause(); };
 $('muteBtn').onclick=()=>{ ensureAudio(); toggleMute(); };
 $('howBtn').onclick=openTutorial;
 $('howBtnPause').onclick=openTutorial;
 $('tutCloseBtn').onclick=closeTutorial;
-$('tutSkipBtn').onclick=closeTutorial;
 
 /* ---------- Loop ---------- */
 reset(); showBest();
@@ -737,6 +744,13 @@ function flush(){if(pending<=0)return;try{var cur=parseInt(localStorage.getItem(
 setInterval(function(){if(document.visibilityState==='visible'&&active()){pending+=5;flush();}},5000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flush();});
 window.addEventListener('beforeunload',flush);window.addEventListener('pagehide',flush);})();
+</script>
+<script>
+/* ArcadeHub pause-menu language (follows menu arcadeLang) */
+(function(){try{if(localStorage.getItem('arcadeLang')!=='hi')return;}catch(e){return;}
+ var m={resume:'▶ Wapas khelo',restart:'↻ Dobara shuru',menu:'🏠 Menu',how:'❓ Kaise khelein'};
+ document.querySelectorAll('[data-pause]').forEach(function(b){var k=b.getAttribute('data-pause');if(m[k])b.textContent=m[k];});
+ document.querySelectorAll('[data-pause-title]').forEach(function(h){h.textContent='⏸ Ruka hua';});})();
 </script>
 </body>
 </html>

@@ -40,7 +40,6 @@
   .step b{display:block;font-size:16px;color:#fff}
   .step span{font-size:13.5px;color:#cfe2ff;line-height:1.35}
   .step .num{flex:0 0 auto;font-size:12px;font-weight:900;color:#8dffb0}
-  #tutSkip{position:absolute;top:10px;right:12px;width:36px;height:36px;border:none;border-radius:50%;background:rgba(140,180,255,.16);color:#dbe9ff;font-size:17px;cursor:pointer}
   .tutCard .play{margin-top:16px;font-size:20px;padding:13px 44px}
   .play{margin-top:20px;font-size:24px;font-weight:900;letter-spacing:1px;color:#06240f;background:linear-gradient(180deg,#8dffb0,#2fd673);border:none;border-radius:999px;padding:16px 54px;cursor:pointer;box-shadow:0 8px 30px rgba(47,214,115,.45);transition:transform .12s}
   .play:hover{transform:scale(1.06)}
@@ -50,6 +49,7 @@
   #comboPop{position:fixed;bottom:11%;left:0;right:0;text-align:center;font-size:clamp(15px,3vw,21px);font-weight:800;color:rgba(141,255,176,.92);z-index:7;pointer-events:none;opacity:0;transition:opacity .2s;text-shadow:0 0 12px rgba(62,224,138,.55)}
   .finalScore{font-size:clamp(44px,9vw,72px);font-weight:900;color:#fff;margin:6px 0}
   @media(max-width:560px){.hud .box{min-width:76px;padding:6px 10px}.hud .value{font-size:20px}#rightHud{margin-right:96px}.how div{font-size:12px;padding:7px 9px}.how .ico{font-size:19px}.tutCard{padding:18px 14px 16px}.step{gap:10px;padding:9px 11px}.step .ico{flex-basis:42px;width:42px;height:42px;font-size:22px}}
+#pauseMenu{backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75);background:rgba(3,5,20,.72)}
 </style>
 </head>
 <body>
@@ -81,15 +81,15 @@
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
-  <h2>PAUSED</h2>
-  <button class="play" id="resumeBtn">▶ RESUME</button>
-  <button class="play" id="restartBtn2" style="background:linear-gradient(180deg,#ffe9a8,#ffb347);font-size:19px;padding:13px 40px">↻ RESTART</button>
-  <button class="secondary" id="howBtnPause">❓ How to play</button>
+  <h2 data-pause-title>PAUSED</h2>
+  <button class="play" id="resumeBtn" data-pause="resume">▶ RESUME</button>
+  <button class="play" id="restartBtn2" data-pause="restart" style="background:linear-gradient(180deg,#ffe9a8,#ffb347);font-size:19px;padding:13px 40px">↻ RESTART</button>
+  <button class="secondary" id="pauseMenuBtn" data-pause="menu">🏠 MENU</button>
+  <button class="secondary" id="howBtnPause" data-pause="how">❓ How to play</button>
 </div>
 
 <div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true" aria-label="How to play Gravity Bloom">
   <div class="tutCard">
-    <button id="tutSkip" title="Skip" aria-label="Skip tutorial">✕</button>
     <h2>How to play 🌍</h2>
     <p class="tag">Protect the planet. Catch the seeds. Survive the waves!</p>
     <div class="steps">
@@ -593,13 +593,18 @@ function closeTutorial(){
 $('howBtn').addEventListener('click',openTutorial);
 $('howBtnPause').addEventListener('click',openTutorial);
 $('tutClose').addEventListener('click',closeTutorial);
-$('tutSkip').addEventListener('click',closeTutorial);
 $('tutorial').addEventListener('click',e=>{ if(e.target===$('tutorial')) closeTutorial(); });
 try{ if(localStorage.getItem('gravityBloomTutorialSeen')!=='1') openTutorial(); }catch(e){ openTutorial(); }
 
 $('playBtn').addEventListener('click',startGame);
 $('restartBtn').addEventListener('click',startGame);
 $('restartBtn2').addEventListener('click',startGame);
+function goHub(){var p=location.pathname;
+ if(location.protocol==='file:')location.href='index.html';
+ else if(p.indexOf('/games/')>=0)location.href='../';
+ else if(p.indexOf('snake-game')>=0)location.href='https://coolyash210.github.io/gravity-bloom/games/';
+ else location.href='games/';}
+$('pauseMenuBtn').addEventListener('click',goHub);
 $('resumeBtn').addEventListener('click',resumeGame);
 $('pauseBtn').addEventListener('click',()=>{ if(state==='playing')pauseGame(); else if(state==='paused')resumeGame(); });
 $('muteBtn').addEventListener('click',()=>{ ensureAudio(); toggleMute(); });
@@ -612,6 +617,13 @@ function flush(){if(pending<=0)return;try{var cur=parseInt(localStorage.getItem(
 setInterval(function(){if(document.visibilityState==='visible'&&active()){pending+=5;flush();}},5000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flush();});
 window.addEventListener('beforeunload',flush);window.addEventListener('pagehide',flush);})();
+</script>
+<script>
+/* ArcadeHub pause-menu language (follows menu arcadeLang) */
+(function(){try{if(localStorage.getItem('arcadeLang')!=='hi')return;}catch(e){return;}
+ var m={resume:'▶ Wapas khelo',restart:'↻ Dobara shuru',menu:'🏠 Menu',how:'❓ Kaise khelein'};
+ document.querySelectorAll('[data-pause]').forEach(function(b){var k=b.getAttribute('data-pause');if(m[k])b.textContent=m[k];});
+ document.querySelectorAll('[data-pause-title]').forEach(function(h){h.textContent='⏸ Ruka hua';});})();
 </script>
 </body>
 </html>

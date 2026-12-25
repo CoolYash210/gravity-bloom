@@ -32,34 +32,35 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 .lbtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.lbtab{background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.2);padding:7px 11px;font-size:13px}.lbtab.on{background:#ffd98a;color:#2a1400}
 .foot{text-align:center;opacity:.65;font-size:13px;margin-top:22px}.foot a{color:#ffd98a}
 </style></head><body><div class="wrap">
-<h1>🎮 ArcadeHub</h1><p class="tag">Free browser games. No download. Tap and play.</p>
+<h1>🎮 ArcadeHub</h1><p class="tag" id="tagline">Free browser games. No download. Tap and play.</p>
 <div class="profile"><div class="face" id="pFace">🦊</div><div style="flex:1"><b id="pName">Player</b><span id="pLevel">Level 1 · Beginner</span></div><button id="editProfileBtn" style="padding:9px 14px">✏️ Edit</button></div>
 <div class="iconrow"><button id="charBtn">🧑 Character</button><button id="colorBtn">🎨 Colour</button><button id="controlBtn">🕹️ Controls</button><button id="settingsBtn">⚙️ Settings</button></div>
-<div class="panel" id="panel-char"><h3>🧑 Choose your character</h3><div class="avatars" id="avatars"></div>
-<div class="setrow"><span>Player name</span><input type="text" id="nameInput" maxlength="18" placeholder="Your name"></div></div>
-<div class="panel" id="panel-color"><h3>🎨 Menu colour theme</h3><div class="swatches" id="swatches"></div>
-<div class="setrow"><span>Card style</span><select id="cardStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="neon">Neon glow</option></select></div></div>
-<div class="panel" id="panel-control"><h3>🕹️ Control settings</h3>
-<div class="setrow"><span>Touch control</span><select id="ctlType"><option value="floating">Floating finger joystick</option><option value="fixed">Fixed joystick</option><option value="drag">Drag to move</option></select></div>
-<div class="setrow"><span>Joystick sensitivity</span><input type="range" id="ctlSens" min="1" max="10" value="5"></div>
-<div class="setrow"><span>Vibration on hit</span><button class="switch" id="ctlVibe" aria-label="Vibration"></button></div>
-<div class="setrow"><span>Left-hand mode</span><button class="switch" id="ctlLeft" aria-label="Left hand"></button></div></div>
-<div class="panel" id="panel-settings"><h3>⚙️ Settings</h3>
-<div class="setrow"><span>Sound</span><button class="switch" id="setSound" aria-label="Sound"></button></div>
-<div class="setrow"><span>Music</span><button class="switch" id="setMusic" aria-label="Music"></button></div>
-<div class="setrow"><span>Fullscreen</span><button id="fsBtn" style="padding:9px 16px">⛶ Enter</button></div>
-<div class="setrow"><span>☁️ Google cloud save<br><small id="cloudStatus" style="opacity:.75">Not connected</small><br><small style="opacity:.75">Log in once, it stays saved</small></span><button id="googleBtn" style="padding:10px 16px;background:#fff;color:#222">G Sign in</button></div>
-<div class="setrow"><span>Reset scores & favourites</span><button id="resetBtn" style="padding:9px 16px;background:#ff5a6e;color:#fff">Reset</button></div></div>
-<div class="stats"><div class="stat"><b id="stGames">13</b><span>Games & Apps</span></div><div class="stat"><b id="stPlays">0</b><span>Your plays</span></div><div class="stat"><b id="stBest">0</b><span>Total best score</span></div></div>
-<div class="panel open" id="panel-leaderboard"><h3>🏆 Leaderboard</h3>
+<div class="panel" id="panel-char"><h3 id="hChar">🧑 Choose your character</h3><div class="avatars" id="avatars"></div>
+<div class="setrow"><span id="lblPlayerName">Player name</span><input type="text" id="nameInput" maxlength="18" placeholder="Your name"></div></div>
+<div class="panel" id="panel-color"><h3 id="hColor">🎨 Menu colour theme</h3><div class="swatches" id="swatches"></div>
+<div class="setrow"><span id="lblCardStyle">Card style</span><select id="cardStyle"><option value="glass">Glass</option><option value="solid">Solid</option><option value="neon">Neon glow</option></select></div></div>
+<div class="panel" id="panel-control"><h3 id="hControl">🕹️ Control settings</h3>
+<div class="setrow"><span id="lblTouch">Touch control</span><select id="ctlType"><option value="floating">Floating finger joystick</option><option value="fixed">Fixed joystick</option><option value="drag">Drag to move</option></select></div>
+<div class="setrow"><span id="lblSens">Joystick sensitivity</span><input type="range" id="ctlSens" min="1" max="10" value="5"></div>
+<div class="setrow"><span id="lblVibe">Vibration on hit</span><button class="switch" id="ctlVibe" aria-label="Vibration"></button></div>
+<div class="setrow"><span id="lblLeft">Left-hand mode</span><button class="switch" id="ctlLeft" aria-label="Left hand"></button></div></div>
+<div class="panel" id="panel-settings"><h3 id="hSettings">⚙️ Settings</h3>
+<div class="setrow"><span id="lblLang">🌐 Language</span><select id="langSelect" aria-label="Language"><option value="en">English</option><option value="hi">Hinglish</option></select></div>
+<div class="setrow"><span id="lblSound">Sound</span><button class="switch" id="setSound" aria-label="Sound"></button></div>
+<div class="setrow"><span id="lblMusic">Music</span><button class="switch" id="setMusic" aria-label="Music"></button></div>
+<div class="setrow"><span id="lblFullscreen">Fullscreen</span><button id="fsBtn" style="padding:9px 16px">⛶ Enter</button></div>
+<div class="setrow"><span><span id="lblCloud">☁️ Google cloud save</span><br><small id="cloudStatus" style="opacity:.75">Not connected</small><br><small id="lblLoginOnce" style="opacity:.75">Log in once, it stays saved</small></span><button id="googleBtn" style="padding:10px 16px;background:#fff;color:#222">G Sign in</button></div>
+<div class="setrow"><span id="lblReset">Reset scores & favourites</span><button id="resetBtn" style="padding:9px 16px;background:#ff5a6e;color:#fff">Reset</button></div></div>
+<div class="stats"><div class="stat"><b id="stGames">13</b><span id="lblStGames">Games & Apps</span></div><div class="stat"><b id="stPlays">0</b><span id="lblStPlays">Your plays</span></div><div class="stat"><b id="stBest">0</b><span id="lblStBest">Total best score</span></div></div>
+<div class="panel open" id="panel-leaderboard"><h3 id="hLeaderboard">🏆 Leaderboard</h3>
 <div class="lbtabs" id="lbTabs"></div>
-<div id="lbBody"><div class="empty">Sign in to join leaderboard</div></div>
+<div id="lbBody"><div class="empty" id="lbEmpty">Sign in to join leaderboard</div></div>
 <div style="text-align:center;margin-top:10px"><button id="lbRefresh" style="padding:8px 16px">↻ Refresh</button></div></div>
 <div class="row"><input id="q" type="search" placeholder="🔍 Search games…"><button id="randomBtn">🎲 Random</button></div>
 <div class="chips" id="chips"></div>
 <div id="lastPlayed"></div>
 <div class="grid" id="grid"></div>
-<p class="foot">Made by <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v2.3</p>
+<p class="foot"><span id="lblMadeBy">Made by</span> <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v2.4</p>
 </div>
 <script>
 const GAMES=[
@@ -78,25 +79,81 @@ const GAMES=[
  {id:'resume',icon:'📄',name:'Resume Analyzer',desc:'Keyword match score',cat:'Apps',url:'https://coolyash210.github.io/resume-analyzer/'}
 ];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* ---- Language: English / Hinglish (persisted arcadeLang, synced in cloud settings) ---- */
+const LANG={
+ en:{tagWeb:'Free browser games. No download. Tap and play.',tagApp:'All games and apps in one place — works offline.',edit:'✏️ Edit',character:'🧑 Character',colour:'🎨 Colour',controls:'🕹️ Controls',settings:'⚙️ Settings',
+ chooseChar:'🧑 Choose your character',playerName:'Player name',yourName:'Your name',menuColour:'🎨 Menu colour theme',cardStyle:'Card style',glass:'Glass',solid:'Solid',neon:'Neon glow',
+ controlSettings:'🕹️ Control settings',touchControl:'Touch control',floating:'Floating finger joystick',fixed:'Fixed joystick',drag:'Drag to move',sens:'Joystick sensitivity',vibe:'Vibration on hit',leftHand:'Left-hand mode',
+ language:'🌐 Language',sound:'Sound',music:'Music',fullscreen:'Fullscreen',enter:'⛶ Enter',cloudSave:'☁️ Google cloud save',notConnected:'Not connected',loginOnce:'Log in once, it stays saved',signIn:'G Sign in',signInAgain:'G Sign in again',signOut:'Sign out',
+ resetScores:'Reset scores & favourites',reset:'Reset',resetConfirm:'Reset best scores, favourites and play counts?',gamesApps:'Games & Apps',yourPlays:'Your plays',totalBest:'Total best score',
+ leaderboard:'🏆 Leaderboard',overall:'🏆 Overall',mostTime:'⏱️ Most Time Played',signInLb:'Sign in to join leaderboard',refresh:'↻ Refresh',search:'🔍 Search games…',searchApps:'🔍 Search games & apps…',random:'🎲 Random',
+ all:'All',favourites:'⭐ Favourites',survival:'Survival',arcade:'Arcade',apps:'Apps',continue:'▶ Continue',lastPlayed:'LAST PLAYED',lastPlayedDesc:'Last played — tap to jump back in',continueHead:'▶ Continue · Last played',opened:'▶ Opened',played:'▶ Played',best:'🏆 Best',noGames:'No games found. Try another search.',tapContinue:'Tap to continue →',
+ level:'Level',beginner:'Beginner',player:'Player',pro:'Pro',legend:'Legend',plays:'plays',you:'(You)',loading:'Loading…',noPlayers:'No players yet — be the first!',lbUnavailable:'Leaderboard unavailable right now — try again soon.',
+ chromeOpening:'Chrome is opening for login…',loginChromeBack:'Login happens in Chrome, then back to the app',setupPending:'Setup pending — ask Muse to connect Firebase',signingIn:'Signing you in…',signedInAs:'Signed in as ',connected:'Connected: ',savedGoogle:'Saved to Google ✓ ',cloudFailed:'Cloud save failed — data safe on phone',cloudUnavailable:'Cloud unavailable right now',signInFailed:'Sign-in failed',pleaseRetry:' — please try again',
+ loginTitle:'ArcadeHub Login',loginOneTap:'Log in with one tap in Chrome,<br>then you will return straight to the app.',loginSuccess:'Login successful, returning to the app…',returnApp:'▶ Return to app',tapReturn:'Tap Return to app to finish signing in.',loginIncomplete:'Login did not complete — please try again.',loginLoadFail:'Google login could not load — check your internet and refresh the page.',
+ share:'📤 Share',madeBy:'Made by',linkCopied:'Link copied!'},
+ hi:{tagWeb:'Muft browser games. Download nahi chahiye. Tap karo aur khelo.',tagApp:'Saare games aur apps ek jagah — offline bhi chalta hai.',edit:'✏️ Badlo',character:'🧑 Character',colour:'🎨 Rang',controls:'🕹️ Controls',settings:'⚙️ Settings',
+ chooseChar:'🧑 Apna character chuno',playerName:'Player ka naam',yourName:'Tumhara naam',menuColour:'🎨 Menu ka rang',cardStyle:'Card style',glass:'Glass',solid:'Solid',neon:'Neon chamak',
+ controlSettings:'🕹️ Control settings',touchControl:'Touch control',floating:'Floating finger joystick',fixed:'Fixed joystick',drag:'Drag karke chalao',sens:'Joystick sensitivity',vibe:'Hit par vibration',leftHand:'Left-hand mode',
+ language:'🌐 Bhasha / Language',sound:'Awaaz',music:'Music',fullscreen:'Fullscreen',enter:'⛶ Chalao',cloudSave:'☁️ Google cloud save',notConnected:'Connect nahi hai',loginOnce:'Ek baar login karo, save rahega',signIn:'G Sign in karo',signInAgain:'G Sign in phir karo',signOut:'Sign out karo',
+ resetScores:'Scores aur favourites reset karo',reset:'Reset karo',resetConfirm:'Best scores, favourites aur play counts reset kar dein?',gamesApps:'Games aur Apps',yourPlays:'Tumhare plays',totalBest:'Kul best score',
+ leaderboard:'🏆 Leaderboard',overall:'🏆 Kul milakar',mostTime:'⏱️ Sabse zyada time khela',signInLb:'Leaderboard ke liye sign in karo',refresh:'↻ Refresh karo',search:'🔍 Games khojo…',searchApps:'🔍 Games aur apps khojo…',random:'🎲 Random',
+ all:'Sab',favourites:'⭐ Pasandeeda',survival:'Survival',arcade:'Arcade',apps:'Apps',continue:'▶ Aage khelo',lastPlayed:'AAKHRI KHELA',lastPlayedDesc:'Aakhri khela tha — tap karke wapas jao',continueHead:'▶ Aage khelo · Aakhri khela',opened:'▶ Khola',played:'▶ Khela',best:'🏆 Best',noGames:'Koi game nahi mila. Kuch aur khojo.',tapContinue:'Aage khelne ke liye tap karo →',
+ level:'Level',beginner:'Shuruaati',player:'Player',pro:'Pro',legend:'Legend',plays:'plays',you:'(Tum)',loading:'Load ho raha hai…',noPlayers:'Abhi koi player nahi — pehle tum bano!',lbUnavailable:'Leaderboard abhi nahi mil raha — thodi der baad try karo.',
+ chromeOpening:'Login ke liye Chrome khul raha hai…',loginChromeBack:'Login Chrome mein hoga, phir wapas app mein',setupPending:'Setup baaki hai — Muse se Firebase connect karwao',signingIn:'Sign in ho raha hai…',signedInAs:'Sign in ho gaya: ',connected:'Connect hai: ',savedGoogle:'Google par save ho gaya ✓ ',cloudFailed:'Cloud save nahi hua — data phone par safe hai',cloudUnavailable:'Cloud abhi nahi mil raha',signInFailed:'Sign-in nahi hua',pleaseRetry:' — phir try karo',
+ loginTitle:'ArcadeHub Login',loginOneTap:'Chrome mein ek tap login karo,<br>phir seedha app mein wapas aa jaoge.',loginSuccess:'Login ho gaya, app mein wapas ja rahe ho…',returnApp:'▶ App mein wapas jao',tapReturn:'Sign in pura karne ke liye App mein wapas jao dabao.',loginIncomplete:'Login pura nahi hua — phir try karo.',loginLoadFail:'Google login load nahi hua — internet check karke page refresh karo.',
+ share:'📤 Share karo',madeBy:'Banaya hai',linkCopied:'Link copy ho gaya!'}
+};
+function getLang(){try{return localStorage.getItem('arcadeLang')==='hi'?'hi':'en';}catch(e){return 'en';}}
+function T(k){const d=LANG[getLang()]||LANG.en;return d[k]!=null?d[k]:(LANG.en[k]||k);}
+function setText(id,k){const e=document.getElementById(id);if(e)e.textContent=T(k);}
+function applyLang(){
+ const hi=getLang()==='hi';
+ document.documentElement.lang=hi?'hi':'en';
+ const tag=document.getElementById('tagline');
+ if(tag)tag.textContent=T(location.protocol==='file:'?'tagApp':'tagWeb');
+ [['editProfileBtn','edit'],['charBtn','character'],['colorBtn','colour'],['controlBtn','controls'],['settingsBtn','settings'],
+  ['hChar','chooseChar'],['lblPlayerName','playerName'],['hColor','menuColour'],['lblCardStyle','cardStyle'],
+  ['hControl','controlSettings'],['lblTouch','touchControl'],['lblSens','sens'],['lblVibe','vibe'],['lblLeft','leftHand'],
+  ['hSettings','settings'],['lblLang','language'],['lblSound','sound'],['lblMusic','music'],['lblFullscreen','fullscreen'],['fsBtn','enter'],
+  ['lblCloud','cloudSave'],['lblLoginOnce','loginOnce'],['lblReset','resetScores'],['resetBtn','reset'],
+  ['lblStGames','gamesApps'],['lblStPlays','yourPlays'],['lblStBest','totalBest'],['hLeaderboard','leaderboard'],['lbRefresh','refresh'],
+  ['randomBtn','random'],['shareBtn','share'],['lblMadeBy','madeBy']].forEach(([id,k])=>setText(id,k));
+ const ni=document.getElementById('nameInput');if(ni)ni.placeholder=T('yourName');
+ const opt=(sel,v,k)=>{const o=document.querySelector(sel+' option[value="'+v+'"]');if(o)o.textContent=T(k);};
+ opt('#cardStyle','glass','glass');opt('#cardStyle','solid','solid');opt('#cardStyle','neon','neon');
+ opt('#ctlType','floating','floating');opt('#ctlType','fixed','fixed');opt('#ctlType','drag','drag');
+ const qEl=document.getElementById('q');if(qEl)qEl.placeholder=T(location.protocol==='file:'?'searchApps':'search');
+ const ls=document.getElementById('langSelect');if(ls)ls.value=getLang();
+ const gb=document.getElementById('googleBtn');
+ if(gb&&typeof cloudUser!=='undefined')gb.textContent=cloudUser?T('signOut'):(window._appTokFailed?T('signInAgain'):T('signIn'));
+ const st=document.getElementById('cloudStatus');
+ if(st&&typeof cloudUser!=='undefined'&&!cloudUser&&!window._appTokFailed)st.textContent=T(location.protocol==='file:'?'loginChromeBack':'notConnected');
+ if(typeof render==='function'&&window._sReady){render();}
+ if(typeof lbTabsRender==='function')lbTabsRender();
+ if(typeof renderLbRows==='function'&&window._sReady)renderLbRows();
+}
+
 let favs=store.get('yashGamesFavs',[]),plays=store.get('yashGamesPlays',{}),last=store.get('yashGamesLast',null),filter='All';
 const cats=['All','⭐ Favourites','Survival','Arcade'];
 const chipsEl=document.getElementById('chips'),grid=document.getElementById('grid'),q=document.getElementById('q');
 function best(g){try{return parseInt(localStorage.getItem(g.bestKey)||'0',10)||0}catch(e){return 0}}
-function renderChips(){chipsEl.innerHTML=cats.map(c=>'<button class="chip'+(filter===c?' on':'')+'" data-cat="'+c+'">'+c+'</button>').join('');
+function renderChips(){const catLabel=c=>c==='All'?T('all'):c==='⭐ Favourites'?T('favourites'):c==='Survival'?T('survival'):c==='Arcade'?T('arcade'):c==='Apps'?T('apps'):c;
+ chipsEl.innerHTML=cats.map(c=>'<button class="chip'+(filter===c?' on':'')+'" data-cat="'+c+'">'+catLabel(c)+'</button>').join('');
  chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.cat;render()});}
 function render(){
  renderChips();
  const lp=GAMES.find(g=>g.id===last);
- document.getElementById('lastPlayed').innerHTML=lp?'<a class="card" href="'+lp.url+'" style="margin-bottom:13px;border-color:#ffd98a"><b>▶ Continue: '+lp.icon+' '+lp.name+'</b><span class="desc">Last played — tap to jump back in</span></a>':'';
+ document.getElementById('lastPlayed').innerHTML=lp?'<a class="card" href="'+lp.url+'" style="margin-bottom:13px;border-color:#ffd98a"><b>▶ Continue: '+lp.icon+' '+lp.name+'</b><span class="desc">'+T('lastPlayedDesc')+'</span></a>':'';
  const term=q.value.trim().toLowerCase();
  let list=GAMES.filter(g=>(filter==='All'||(filter==='⭐ Favourites'?favs.includes(g.id):g.cat===filter))&&(!term||(g.name+' '+g.desc+' '+g.cat).toLowerCase().includes(term)));
  list.sort((a,b)=>(favs.includes(b.id)-favs.includes(a.id))||((plays[b.id]||0)-(plays[a.id]||0)));
  grid.innerHTML=list.length?list.map(g=>{
    const b=best(g),p=plays[g.id]||0;
-   return '<a class="card" href="'+g.url+'" data-id="'+g.id+'"><b>'+g.icon+' '+g.name+(last===g.id?'<span class="badge">LAST PLAYED</span>':'')+'</b><span class="desc">'+g.desc+'</span>'+
-   '<span class="meta"><span>🏆 Best: '+(b?b+(g.bestSuffix||''):'—')+'</span><span>▶ Played: '+p+'</span><span>'+g.cat+'</span></span>'+
+   return '<a class="card" href="'+g.url+'" data-id="'+g.id+'"><b>'+g.icon+' '+g.name+(last===g.id?'<span class="badge">'+T('lastPlayed')+'</span>':'')+'</b><span class="desc">'+g.desc+'</span>'+
+   '<span class="meta"><span>'+T('best')+': '+(b?b+(g.bestSuffix||''):'—')+'</span><span>▶ Played: '+p+'</span><span>'+g.cat+'</span></span>'+
    '<button class="fav'+(favs.includes(g.id)?' on':'')+'" data-fav="'+g.id+'" aria-label="Favourite">'+(favs.includes(g.id)?'★':'☆')+'</button></a>'}).join('')
-  :'<div class="empty">No games found. Try another search.</div>';
+  :'<div class="empty">'+T('noGames')+'</div>';
  grid.querySelectorAll('.card').forEach(c=>c.addEventListener('click',e=>{
    if(e.target.dataset.fav)return;
    plays[c.dataset.id]=(plays[c.dataset.id]||0)+1;last=c.dataset.id;
@@ -113,19 +170,22 @@ q.addEventListener('input',render);
 document.getElementById('randomBtn').onclick=()=>{const g=GAMES[Math.floor(Math.random()*GAMES.length)];
  plays[g.id]=(plays[g.id]||0)+1;last=g.id;store.set('yashGamesPlays',plays);store.set('yashGamesLast',last);location.href=g.url;};
 document.getElementById('shareBtn').onclick=async()=>{const data={title:'ArcadeHub',text:'Play free games on ArcadeHub!',url:location.href};
- if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);alert('Link copied!')}catch(e){prompt('Copy link:',location.href)}}};
+ if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);alert(T('linkCopied'))}catch(e){prompt('Copy link:',location.href)}}};
 /* ---- Character / Colour / Controls / Settings ---- */
-const DEF={name:'Player',avatar:'🦊',theme:'#2b3677',card:'glass',ctl:'floating',sens:5,vibe:true,left:false,sound:true,music:true};
+const DEF={lang:'en',name:'Player',avatar:'🦊',theme:'#2b3677',card:'glass',ctl:'floating',sens:5,vibe:true,left:false,sound:true,music:true};
 let S=Object.assign({},DEF,store.get('yashGamesSettings',{}));
-const saveS=()=>store.set('yashGamesSettings',S);
+if(!S.lang||S.lang==='en'){try{S.lang=localStorage.getItem('arcadeLang')==='hi'?'hi':'en';}catch(e){}}
+const saveS=()=>{store.set('yashGamesSettings',S);try{localStorage.setItem('arcadeLang',S.lang==='hi'?'hi':'en');}catch(e){}};
 const AVATARS=['🦊','🐺','🦁','🐯','🤖','👾','🚀','🔥','💎','🐍','🦸','🧙'];
 const THEMES=[['#2b3677','Midnight'],['#5b2a86','Purple'],['#0f5e4d','Emerald'],['#7a1f2b','Crimson'],['#8a5a00','Gold'],['#123a5e','Ocean'],['#3a3a3a','Graphite']];
+let _applyingLang=false;
 function applySettings(){
+ if(!_applyingLang){_applyingLang=true;try{applyLang();}finally{_applyingLang=false;}}
  document.getElementById('pFace').textContent=S.avatar;
  document.getElementById('pName').textContent=S.name||'Player';
  const totalPlays=Object.values(plays).reduce((a,b)=>a+b,0);
  const lvl=1+Math.floor(totalPlays/5);
- document.getElementById('pLevel').textContent='Level '+lvl+' · '+(lvl<3?'Beginner':lvl<6?'Player':lvl<10?'Pro':'Legend')+' · '+totalPlays+' plays';
+ document.getElementById('pLevel').textContent=T('level')+' '+lvl+' · '+(lvl<3?T('beginner'):lvl<6?T('player'):lvl<10?T('pro'):T('legend'))+' · '+totalPlays+' '+T('plays');
  document.body.style.background='radial-gradient(1000px 500px at 50% -10%,'+S.theme+',#0b1026 60%)';
  document.querySelectorAll('.card').forEach(c=>{
    c.style.boxShadow=S.card==='neon'?'0 0 18px rgba(255,176,58,.45)':'none';
@@ -148,6 +208,7 @@ document.getElementById('colorBtn').onclick=()=>togglePanel('panel-color');
 document.getElementById('controlBtn').onclick=()=>togglePanel('panel-control');
 document.getElementById('settingsBtn').onclick=()=>togglePanel('panel-settings');
 document.getElementById('nameInput').addEventListener('input',e=>{S.name=e.target.value;saveS();applySettings();});
+document.getElementById('langSelect').onchange=e=>{S.lang=e.target.value==='hi'?'hi':'en';saveS();applyLang();applySettings();if(cloudUser)queueCloudSave();};
 document.getElementById('cardStyle').onchange=e=>{S.card=e.target.value;saveS();applySettings();};
 document.getElementById('ctlType').onchange=e=>{S.ctl=e.target.value;saveS();};
 document.getElementById('ctlSens').oninput=e=>{S.sens=+e.target.value;saveS();};
@@ -155,7 +216,7 @@ document.getElementById('ctlSens').oninput=e=>{S.sens=+e.target.value;saveS();};
  document.getElementById(id).onclick=()=>{S[key]=!S[key];saveS();applySettings();};});
 document.getElementById('fsBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();
  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();};
-document.getElementById('resetBtn').onclick=()=>{if(confirm('Reset best scores, favourites and play counts?')){
+document.getElementById('resetBtn').onclick=()=>{if(confirm(T('resetConfirm'))){
  GAMES.forEach(g=>{try{localStorage.removeItem(g.bestKey)}catch(e){}});
  favs=[];plays={};last=null;store.set('yashGamesFavs',favs);store.set('yashGamesPlays',plays);store.set('yashGamesLast',null);
  render();applySettings();}};
@@ -175,8 +236,8 @@ function applyCloudData(d){if(!d)return;
  render();applySettings();}
 async function cloudSave(){if(!cloudUser||!window.firebase)return;
  try{await firebase.firestore().collection('arcadehub').doc(cloudUser.uid).set(cloudData());
- document.getElementById('cloudStatus').textContent='Saved to Google ✓ '+new Date().toLocaleTimeString();updateLeaderboardEntry();}
- catch(e){document.getElementById('cloudStatus').textContent='Cloud save failed — data safe on phone';}}
+ document.getElementById('cloudStatus').textContent=T('savedGoogle')+new Date().toLocaleTimeString();updateLeaderboardEntry();}
+ catch(e){document.getElementById('cloudStatus').textContent=T('cloudFailed');}}
 function queueCloudSave(){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,1200);}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 
@@ -191,28 +252,28 @@ function fmtTime(s){s=+s||0;const h=Math.floor(s/3600),m=Math.floor((s%3600)/60)
  if(h>0)return h+'h '+m+'m';if(m>0)return m+'m';return s+'s';}
 let lbTab='overall',lbCache=null;
 function lbTabsRender(){const el=document.getElementById('lbTabs');if(!el)return;
- const tabs=[{id:'overall',label:'🏆 Overall'},{id:'time',label:'⏱️ Most Time Played'}]
+ const tabs=[{id:'overall',label:T('overall')},{id:'time',label:T('mostTime')}]
   .concat(LB_GAMES.map(g=>({id:g.id,label:g.icon+' '+g.name})));
  el.innerHTML=tabs.map(t=>'<button class="lbtab'+(lbTab===t.id?' on':'')+'" data-lbtab="'+t.id+'">'+t.label+'</button>').join('');
  el.querySelectorAll('[data-lbtab]').forEach(b=>b.onclick=()=>{lbTab=b.dataset.lbtab;lbTabsRender();renderLbRows();});}
 function lbRow(d,rank,main,sub){const medals=['🥇','🥈','🥉'];
- return '<div class="lbrow'+(cloudUser&&d._id===cloudUser.uid?' me':'')+'"><span class="rank">'+(medals[rank-1]||rank)+'</span><span>'+escHtml(d.avatar||'🦊')+'</span><span class="who">'+escHtml(d.name||'Player')+(cloudUser&&d._id===cloudUser.uid?' (You)':'')+'</span><span class="plays">'+sub+'</span><span class="score">'+main+'</span></div>';}
+ return '<div class="lbrow'+(cloudUser&&d._id===cloudUser.uid?' me':'')+'"><span class="rank">'+(medals[rank-1]||rank)+'</span><span>'+escHtml(d.avatar||'🦊')+'</span><span class="who">'+escHtml(d.name||'Player')+(cloudUser&&d._id===cloudUser.uid?' '+T('you'):'')+'</span><span class="plays">'+sub+'</span><span class="score">'+main+'</span></div>';}
 function renderLbRows(){const body=document.getElementById('lbBody');if(!body)return;
- if(!cloudUser||!window.firebase){body.innerHTML='<div class="empty">Sign in to join leaderboard</div>';return;}
- if(!lbCache){body.innerHTML='<div class="empty">Loading…</div>';return;}
+ if(!cloudUser||!window.firebase){body.innerHTML='<div class="empty">'+T('signInLb')+'</div>';return;}
+ if(!lbCache){body.innerHTML='<div class="empty">'+T('loading')+'</div>';return;}
  let rows='';
  if(lbTab==='overall'){
   const list=lbCache.slice().sort((a,b)=>(+b.totalBest||0)-(+a.totalBest||0)).slice(0,20);
-  rows=list.map((d,i)=>lbRow(d,i+1,(+d.totalBest||0).toLocaleString('en-IN'),(+d.plays||0)+' plays · ⏱️ '+fmtTime(d.totalTime))).join('');
+  rows=list.map((d,i)=>lbRow(d,i+1,(+d.totalBest||0).toLocaleString('en-IN'),(+d.plays||0)+' '+T('plays')+' · ⏱️ '+fmtTime(d.totalTime))).join('');
  }else if(lbTab==='time'){
   const list=lbCache.slice().sort((a,b)=>(+b.totalTime||0)-(+a.totalTime||0)).slice(0,20);
-  rows=list.map((d,i)=>lbRow(d,i+1,'⏱️ '+fmtTime(d.totalTime),(+d.plays||0)+' plays')).join('');
+  rows=list.map((d,i)=>lbRow(d,i+1,'⏱️ '+fmtTime(d.totalTime),(+d.plays||0)+' '+T('plays'))).join('');
  }else{
   const g=LB_GAMES.find(x=>x.id===lbTab);
   const list=lbCache.slice().sort((a,b)=>(((b.bestByGame||{})[lbTab])||0)-(((a.bestByGame||{})[lbTab])||0)).slice(0,20);
   rows=list.map((d,i)=>lbRow(d,i+1,(((d.bestByGame||{})[lbTab])||0).toLocaleString('en-IN')+(g&&g.bestSuffix?g.bestSuffix:''),'⏱️ '+fmtTime((d.timeByGame||{})[lbTab]))).join('');
  }
- body.innerHTML=rows||'<div class="empty">No players yet — be the first!</div>';}
+ body.innerHTML=rows||'<div class="empty">'+T('noPlayers')+'</div>';}
 async function updateLeaderboardEntry(){if(!cloudUser||!window.firebase)return;
  const bestByGame={},timeByGame={};let totalTime=0;
  LB_GAMES.forEach(g=>{bestByGame[g.id]=best(g);timeByGame[g.id]=gameTime(g.id);totalTime+=timeByGame[g.id];});
@@ -229,7 +290,7 @@ async function loadLeaderboard(){const body=document.getElementById('lbBody');if
   lbCache=[];snap.forEach(doc=>{const d=doc.data()||{};d._id=doc.id;lbCache.push(d);});
   renderLbRows();}
  catch(e){console.warn('Leaderboard load failed',e);
-  body.innerHTML='<div class="empty">Leaderboard unavailable right now — try again soon.</div>';}}
+  body.innerHTML='<div class="empty">'+T('lbUnavailable')+'</div>';}}
 /* ---- Chrome login -> back to app handoff ---- */
 const GOOGLE_CLIENT_ID='206210471423-3av420cohedfsumql6k30cojr8ehr2ee.apps.googleusercontent.com';
 const _qs=new URLSearchParams(location.search);
@@ -239,7 +300,7 @@ const IN_APP=(()=>{let f=false;try{f=sessionStorage.getItem('arcadeInApp')==='1'
 const CHROME_AUTH=_qs.get('chromeauth')==='1';
 function openChromeAuth(){
  const st=document.getElementById('cloudStatus');
- if(st)st.textContent='Chrome is opening for login…';
+ if(st)st.textContent=T('chromeOpening');
  window.location.href='intent://coolyash210.github.io/gravity-bloom/games/?chromeauth=1#Intent;scheme=https;package=com.android.chrome;end';
  setTimeout(()=>{if(!document.hidden)window.location.href='https://coolyash210.github.io/gravity-bloom/games/?chromeauth=1';},1800);
 }
@@ -247,13 +308,13 @@ function showChromeAuth(){
  const ov=document.createElement('div');
  ov.id='chromeAuth';
  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#0b1026;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:system-ui,sans-serif';
- ov.innerHTML='<div style="font-size:44px">🎮</div><h2 style="margin:0">ArcadeHub Login</h2>'
-  +'<p id="caMsg" style="opacity:.85;margin:0">Log in with one tap in Chrome,<br>then you will return straight to the app.</p>'
+ ov.innerHTML='<div style="font-size:44px">🎮</div><h2 style="margin:0">'+T('loginTitle')+'</h2>'
+  +'<p id="caMsg" style="opacity:.85;margin:0">'+T('loginOneTap')+'</p>'
   +'<div id="caBtn"></div>'
-  +'<a id="caBack" href="#" style="display:none;background:#ffb340;color:#222;font-weight:700;padding:14px 22px;border-radius:14px;text-decoration:none">▶ Return to app</a>';
+  +'<a id="caBack" href="#" style="display:none;background:#ffb340;color:#222;font-weight:700;padding:14px 22px;border-radius:14px;text-decoration:none">'+T('returnApp')+'</a>';
  document.body.appendChild(ov);
  const done=tok=>{
-   document.getElementById('caMsg').textContent='Login successful, returning to the app…';
+   document.getElementById('caMsg').textContent=T('loginSuccess');
    const back=document.getElementById('caBack');
    const ret='intent://auth#Intent;scheme=arcadehub;package=com.yash.gamesapps;S.id_token='+encodeURIComponent(tok)+';end';
    back.href=ret;
@@ -261,26 +322,26 @@ function showChromeAuth(){
    document.getElementById('caBtn').style.display='none';
    window.location.href=ret;
    setTimeout(()=>{if(!document.hidden)window.location.href=ret;},800);
-   setTimeout(()=>{if(!document.hidden)document.getElementById('caMsg').textContent='Tap Return to app to finish signing in.';},2500);
+   setTimeout(()=>{if(!document.hidden)document.getElementById('caMsg').textContent=T('tapReturn');},2500);
  };
  loadScript('https://accounts.google.com/gsi/client').then(()=>{
    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:r=>{
      if(r&&r.credential)done(r.credential);
-     else document.getElementById('caMsg').textContent='Login did not complete — please try again.';
+     else document.getElementById('caMsg').textContent=T('loginIncomplete');
    }});
    google.accounts.id.renderButton(document.getElementById('caBtn'),
      {theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',width:280});
    google.accounts.id.prompt();
  }).catch(()=>{
-   document.getElementById('caMsg').textContent='Google login could not load — check your internet and refresh the page.';
+   document.getElementById('caMsg').textContent=T('loginLoadFail');
  });
 }
 async function initCloud(){
  const btn=document.getElementById('googleBtn'),st=document.getElementById('cloudStatus');
  if(IN_APP&&!CHROME_AUTH){btn.onclick=()=>{if(cloudUser&&window.firebase){firebase.auth().signOut();}else openChromeAuth();};}
  if(CHROME_AUTH){showChromeAuth();return;}
- if(location.protocol==='file:'){btn.textContent='G Sign in';st.textContent='Login happens in Chrome, then back to the app';btn.onclick=()=>openChromeAuth();return;}
- if(!FIREBASE_CONFIG){btn.onclick=()=>{st.textContent='Setup pending — ask Muse to connect Firebase';};return;}
+ if(location.protocol==='file:'){btn.textContent=T('signIn');st.textContent=T('loginChromeBack');btn.onclick=()=>openChromeAuth();return;}
+ if(!FIREBASE_CONFIG){btn.onclick=()=>{st.textContent=T('setupPending');};return;}
  try{
   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
@@ -291,7 +352,7 @@ async function initCloud(){
   const appTok=(location.hash.match(/apptoken=([^&]+)/)||[])[1];
   if(appTok){
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-    st.textContent='Signing you in…';
+    st.textContent=T('signingIn');
     const tok=decodeURIComponent(appTok);
     const waitFb=async()=>{for(let i=0;i<50&&!(window.firebase&&firebase.auth);i++)await new Promise(r=>setTimeout(r,100));};
     let lastErr=null,signed=null;
@@ -299,18 +360,18 @@ async function initCloud(){
       try{await waitFb();signed=await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok));}
       catch(e){lastErr=e;if(attempt===0)await new Promise(r=>setTimeout(r,1000));}
     }
-    if(signed&&signed.user){window._appTokFailed=false;st.textContent='Signed in as '+(signed.user.displayName||signed.user.email||'player');}
+    if(signed&&signed.user){window._appTokFailed=false;st.textContent=T('signedInAs')+(signed.user.displayName||signed.user.email||'player');}
     else{window._appTokFailed=true;
-      st.textContent='Sign-in failed'+(lastErr?': '+((lastErr.code||'')+' '+(lastErr.message||lastErr)).trim():'')+' — please try again';
-      btn.textContent='G Sign in again';btn.onclick=()=>openChromeAuth();}
+      st.textContent=T('signInFailed')+(lastErr?': '+((lastErr.code||'')+' '+(lastErr.message||lastErr)).trim():'') +T('pleaseRetry');
+      btn.textContent=T('signInAgain');btn.onclick=()=>openChromeAuth();}
   }
   firebase.auth().onAuthStateChanged(async u=>{
     cloudUser=u;
-    if(u){btn.textContent='Sign out';st.textContent='Connected: '+(u.displayName||u.email);
+    if(u){btn.textContent=T('signOut');st.textContent=T('connected')+(u.displayName||u.email);
       try{const snap=await firebase.firestore().collection('arcadehub').doc(u.uid).get();
         if(snap.exists)applyCloudData(snap.data());else await cloudSave();}catch(e){}
       await updateLeaderboardEntry();loadLeaderboard();
-    }else{btn.textContent=window._appTokFailed?'G Sign in again':'G Sign in';if(!window._appTokFailed)st.textContent='Not connected';loadLeaderboard();
+    }else{btn.textContent=window._appTokFailed?T('signInAgain'):T('signIn');if(!window._appTokFailed)st.textContent=T('notConnected');loadLeaderboard();
       /* Sign-in only when user taps G Sign in. */}
   });
   btn.onclick=async()=>{
@@ -318,9 +379,9 @@ async function initCloud(){
     if(IN_APP){openChromeAuth();return;} /* in-app: NEVER popup */
     const provider=new firebase.auth.GoogleAuthProvider();
     try{await firebase.auth().signInWithPopup(provider);}
-    catch(e){try{await firebase.auth().signInWithRedirect(provider);}catch(e2){st.textContent='Sign-in failed';}}
+    catch(e){try{await firebase.auth().signInWithRedirect(provider);}catch(e2){st.textContent=T('signInFailed');}}
   };
- }catch(e){st.textContent='Cloud unavailable right now';}
+ }catch(e){st.textContent=T('cloudUnavailable');}
 }
 /* auto-save on changes */
 const _saveS=saveS;
