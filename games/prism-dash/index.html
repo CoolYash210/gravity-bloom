@@ -407,5 +407,14 @@ function loop(now){
 updateHUD();
 requestAnimationFrame(loop);
 </script>
+<script>
+/* ArcadeHub playtime tracking */
+(function(){var KEY='arcadeTime_prism',pending=0;
+function active(){try{return typeof state!=='undefined'&&state==='playing';}catch(e){return false;}}
+function flush(){if(pending<=0)return;try{var cur=parseInt(localStorage.getItem(KEY)||'0',10)||0;localStorage.setItem(KEY,String(cur+pending));}catch(e){}pending=0;}
+setInterval(function(){if(document.visibilityState==='visible'&&active()){pending+=5;flush();}},5000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flush();});
+window.addEventListener('beforeunload',flush);window.addEventListener('pagehide',flush);})();
+</script>
 </body>
 </html>
