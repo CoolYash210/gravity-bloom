@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Yash Games — Play Free</title>
-<meta name="description" content="Play Yash's free browser games: Gravity Bloom, Void Survivor, Emberfall Survival, Prism Dash and Neon Snake.">
+<title>ArcadeHub — Play Free</title>
+<meta name="description" content="Play free browser games on ArcadeHub: Gravity Bloom, Void Survivor, Emberfall Survival, Prism Dash and Neon Snake.">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#2b3677,#0b1026 60%);color:#fff;min-height:100vh;padding:26px 16px 40px}
 .wrap{max-width:640px;margin:0 auto}h1{margin:0;font-size:38px;text-align:center}.tag{text-align:center;opacity:.85;margin:6px 0 18px}
@@ -26,7 +26,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 .iconrow{display:flex;gap:9px;margin-bottom:14px}.iconrow button{flex:1;padding:12px 6px;background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.2)}
 .foot{text-align:center;opacity:.65;font-size:13px;margin-top:22px}.foot a{color:#ffd98a}
 </style></head><body><div class="wrap">
-<h1>🎮 Yash Games</h1><p class="tag">Free browser games. No download. Tap and play.</p>
+<h1>🎮 ArcadeHub</h1><p class="tag">Free browser games. No download. Tap and play.</p>
 <div class="profile"><div class="face" id="pFace">🦊</div><div style="flex:1"><b id="pName">Player</b><span id="pLevel">Level 1 · Beginner</span></div><button id="editProfileBtn" style="padding:9px 14px">✏️ Edit</button></div>
 <div class="iconrow"><button id="charBtn">🧑 Character</button><button id="colorBtn">🎨 Colour</button><button id="controlBtn">🕹️ Controls</button><button id="settingsBtn">⚙️ Settings</button></div>
 <div class="panel" id="panel-char"><h3>🧑 Choose your character</h3><div class="avatars" id="avatars"></div>
@@ -90,7 +90,7 @@ function render(){
 q.addEventListener('input',render);
 document.getElementById('randomBtn').onclick=()=>{const g=GAMES[Math.floor(Math.random()*GAMES.length)];
  plays[g.id]=(plays[g.id]||0)+1;last=g.id;store.set('yashGamesPlays',plays);store.set('yashGamesLast',last);location.href=g.url;};
-document.getElementById('shareBtn').onclick=async()=>{const data={title:'Yash Games',text:'Play my free browser games!',url:location.href};
+document.getElementById('shareBtn').onclick=async()=>{const data={title:'ArcadeHub',text:'Play free games on ArcadeHub!',url:location.href};
  if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);alert('Link copied!')}catch(e){prompt('Copy link:',location.href)}}};
 /* ---- Character / Colour / Controls / Settings ---- */
 const DEF={name:'Player',avatar:'🦊',theme:'#2b3677',card:'glass',ctl:'floating',sens:5,vibe:true,left:false,sound:true,music:true};
