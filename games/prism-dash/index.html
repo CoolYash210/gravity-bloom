@@ -58,7 +58,7 @@ button:active{transform:scale(.97)}
     <p>A prism orb races through a neon tunnel. Dodge the barriers, grab the shards, and survive — the tunnel gets faster every 20 seconds!</p>
     <div class="keys">
       <span>⬅️ ➡️ / A D — switch lane</span><span>⬆️ / W / Space — jump</span>
-      <span>⬇️ / S — slide</span><span>📱 Swipe, or tap left/right side — centre tap does nothing</span>
+      <span>⬇️ / S — slide</span><span>📱 Tap a lane to move there — swipe up to jump, down to slide</span>
       <span>💎 Shards = points</span><span>🔥 Near miss = bonus</span>
     </div>
     <p>Jump <b style="color:#6ee7ff">low bars</b>, slide under <b style="color:#f9a8d4">high bars</b>, switch lanes for <b style="color:#f87171">walls</b>. You have 3 shields.</p>
@@ -81,7 +81,7 @@ button:active{transform:scale(.97)}
   <div class="card">
     <h1 style="font-size:clamp(28px,7vw,42px)">HOW TO PLAY</h1>
     <div class="tutSteps">
-      <div class="tutStep"><div class="tutIcon">👆↔️</div><div><b>Switch lanes</b><span class="tutText">Swipe, tap left/right side, or press ← →. Centre tap does nothing — swipe up to jump</span></div></div>
+      <div class="tutStep"><div class="tutIcon">👆↔️</div><div><b>Switch lanes</b><span class="tutText">Tap a lane to move there (centre tap = centre lane), swipe, or press ← →. Swipe up to jump</span></div></div>
       <div class="tutStep"><div class="tutIcon"><span class="bar low"></span>⬆️</div><div><b>Jump low cyan bars</b><span class="tutText">Swipe up or press Space / ↑</span></div></div>
       <div class="tutStep"><div class="tutIcon"><span class="bar high"></span>⬇️</div><div><b>Slide under high pink bars</b><span class="tutText">Swipe down or press ↓</span></div></div>
       <div class="tutStep"><div class="tutIcon"><span class="bar wall"></span>💎</div><div><b>Dodge red walls, grab shards</b><span class="tutText">Switch lane for walls — shards = points</span></div></div>
@@ -210,6 +210,8 @@ function togglePause(){
 }
 
 function move(dir){if(state!=='playing')return;const nl=Math.max(0,Math.min(2,lane+dir));if(nl!==lane){lane=nl;sfx.lane();}}
+function goToLane(n){if(state!=='playing')return;const nl=Math.max(0,Math.min(2,n));if(nl!==lane){lane=nl;sfx.lane();}}
+function tapLane(x){goToLane(x<W/3?0:(x>W*2/3?2:1));} // tap selects lane directly: left/centre/right third
 function doJump(){if(state!=='playing')return;if(jumpT<=0){jumpT=0.62;slideT=0;sfx.jump();}}
 function doSlide(){if(state!=='playing')return;if(slideT<=0){slideT=0.62;jumpT=0;sfx.slide();}}
 
@@ -235,14 +237,14 @@ canvas.addEventListener('touchstart',e=>{const t=e.changedTouches[0];touchX=t.cl
 canvas.addEventListener('touchend',e=>{
   if(touchX===null)return;const t=e.changedTouches[0];
   const dx=t.clientX-touchX,dy=t.clientY-touchY;
-  if(Math.abs(dx)<24&&Math.abs(dy)<24){ // tap: left third = left, right third = right, centre = nothing
-    if(t.clientX<W/3)move(-1);else if(t.clientX>W*2/3)move(1);
+  if(Math.abs(dx)<24&&Math.abs(dy)<24){ // tap: go directly to tapped lane (left/centre/right)
+    tapLane(t.clientX);
   }else if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);
   else if(dy<0)doJump();else doSlide();
   touchX=touchY=null;
 },{passive:true});
 canvas.addEventListener('touchcancel',()=>{touchX=touchY=null;},{passive:true});
-canvas.addEventListener('mousedown',e=>{if(state!=='playing')return;if(e.clientX<W/3)move(-1);else if(e.clientX>W*2/3)move(1);});
+canvas.addEventListener('mousedown',e=>{if(state!=='playing')return;tapLane(e.clientX);});
 
 function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';$('muteBtn').setAttribute('aria-label',muted?'Unmute':'Mute');}
 $('playBtn').addEventListener('click',startGame);

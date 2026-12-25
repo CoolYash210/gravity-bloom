@@ -10,7 +10,7 @@ Open `index.html` in any modern browser — no build step, no dependencies (the 
 - **⬆️ / W / Space** — jump (clears low cyan bars)
 - **⬇️ / S** — slide (under high pink bars)
 - **Red walls** — switch lanes, they cannot be jumped or slid
-- **Mobile** — swipe left/right/up/down, or tap left/right third of the screen to switch lane, middle to jump
+- **Mobile** — tap a lane to move there (left/centre/right third = that lane), swipe left/right to move one lane, swipe up to jump, swipe down to slide
 - **P / Esc** — pause · **M** — mute · **Enter/Space** — start/restart
 
 ## Features
