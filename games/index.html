@@ -59,7 +59,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="chips" id="chips"></div>
 <div id="lastPlayed"></div>
 <div class="grid" id="grid"></div>
-<p class="foot">Made by <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button></p>
+<p class="foot">Made by <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v2.2</p>
 </div>
 <script>
 const GAMES=[
@@ -232,8 +232,11 @@ async function loadLeaderboard(){const body=document.getElementById('lbBody');if
   body.innerHTML='<div class="empty">Leaderboard unavailable right now — try again soon.</div>';}}
 /* ---- Chrome login -> back to app handoff ---- */
 const GOOGLE_CLIENT_ID='206210471423-3av420cohedfsumql6k30cojr8ehr2ee.apps.googleusercontent.com';
-const IN_APP=/ArcadeHubApp/.test(navigator.userAgent);
-const CHROME_AUTH=new URLSearchParams(location.search).get('chromeauth')==='1';
+const _qs=new URLSearchParams(location.search);
+const IN_APP=(()=>{let f=false;try{f=sessionStorage.getItem('arcadeInApp')==='1';}catch(e){}
+ const d=/ArcadeHubApp/.test(navigator.userAgent)||_qs.get('app')==='1'||f||location.protocol==='file:';
+ if(d){try{sessionStorage.setItem('arcadeInApp','1');}catch(e){}} return d;})();
+const CHROME_AUTH=_qs.get('chromeauth')==='1';
 function openChromeAuth(){
  const st=document.getElementById('cloudStatus');
  if(st)st.textContent='Chrome khul raha hai login ke liye…';
@@ -271,6 +274,7 @@ function showChromeAuth(){
 }
 async function initCloud(){
  const btn=document.getElementById('googleBtn'),st=document.getElementById('cloudStatus');
+ if(IN_APP&&!CHROME_AUTH){btn.onclick=()=>{if(cloudUser&&window.firebase){firebase.auth().signOut();}else openChromeAuth();};}
  if(CHROME_AUTH){showChromeAuth();return;}
  if(location.protocol==='file:'){btn.textContent='G Sign in';st.textContent='Chrome se login hoga, phir app mein wapas';btn.onclick=()=>openChromeAuth();return;}
  if(!FIREBASE_CONFIG){btn.onclick=()=>{st.textContent='Setup pending — ask Muse to connect Firebase';};return;}
@@ -300,7 +304,7 @@ async function initCloud(){
   });
   btn.onclick=async()=>{
     if(cloudUser){await firebase.auth().signOut();return;}
-    if(IN_APP){openChromeAuth();return;}
+    if(IN_APP){openChromeAuth();return;} /* in-app: NEVER popup */
     const provider=new firebase.auth.GoogleAuthProvider();
     try{await firebase.auth().signInWithPopup(provider);}
     catch(e){try{await firebase.auth().signInWithRedirect(provider);}catch(e2){st.textContent='Sign-in failed';}}
