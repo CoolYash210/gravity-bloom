@@ -26,7 +26,7 @@
   #bannerSub{position:fixed;top:calc(16% + clamp(42px,8vw,72px));left:0;right:0;text-align:center;font-size:clamp(14px,3vw,20px);font-weight:700;color:#cfe8ff;z-index:6;pointer-events:none;opacity:0;transition:opacity .35s}
   .btn{pointer-events:auto;cursor:pointer;border:none;border-radius:999px;font-weight:900;color:#2a1400;background:linear-gradient(180deg,#ffd98a,#ff9d2e);box-shadow:0 6px 22px rgba(255,140,30,.45);padding:14px 38px;font-size:20px}
   .btn:hover{filter:brightness(1.07)} .btn:active{transform:scale(.97)}
-  .overlay{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;background:radial-gradient(ellipse at 50% 65%,rgba(255,120,30,.20),rgba(5,10,22,.78) 65%)}
+  .overlay{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;overflow-y:auto;background:radial-gradient(ellipse at 50% 65%,rgba(255,120,30,.20),rgba(5,10,22,.78) 65%)}
   .overlay h1{font-size:clamp(38px,9vw,76px);font-weight:900;letter-spacing:.01em;color:#ffe6b3;text-shadow:0 0 34px rgba(255,140,30,.8)}
   .overlay h2{font-size:clamp(30px,7vw,52px);font-weight:900;color:#ffe6b3}
   .overlay p{max-width:560px;font-size:clamp(14px,3.4vw,18px);line-height:1.55;margin:12px 0;color:#e8f2ff}
@@ -34,8 +34,8 @@
   .key{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 13px;font-size:13px;font-weight:700}
   .hidden{display:none!important}
   #cornerBtns{position:fixed;top:118px;right:12px;z-index:7;display:flex;gap:8px}
-  .iconBtn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,18,32,.65);color:#fff;font-size:18px;cursor:pointer}
-  #swingBtn{position:fixed;right:20px;bottom:74px;z-index:7;width:86px;height:86px;border-radius:50%;border:2px solid rgba(255,200,120,.7);background:radial-gradient(circle at 50% 35%,rgba(255,190,90,.85),rgba(200,80,10,.85));color:#fff;font-size:30px;cursor:pointer;display:none;box-shadow:0 8px 26px rgba(255,130,20,.5)}
+  .iconBtn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,18,32,.65);color:#fff;font-size:18px;cursor:pointer}
+  #swingBtn{position:fixed;right:20px;bottom:74px;z-index:7;width:86px;height:86px;border-radius:50%;border:2px solid rgba(255,200,120,.7);background:radial-gradient(circle at 50% 35%,rgba(255,190,90,.85),rgba(200,80,10,.85));color:#2a1400;font-size:30px;cursor:pointer;display:none;box-shadow:0 8px 26px rgba(255,130,20,.5)}
   #swingBtn small{display:block;font-size:11px;font-weight:900;letter-spacing:.05em}
   body.touch #swingBtn{display:block}
   #toast{position:fixed;left:50%;transform:translateX(-50%);top:126px;z-index:6;background:rgba(10,18,32,.68);border:1px solid rgba(255,255,255,.22);padding:6px 12px;border-radius:999px;font-weight:700;font-size:13px;line-height:1.3;opacity:0;transition:opacity .25s;pointer-events:none;max-width:min(92vw,420px);white-space:normal;text-align:center}
@@ -67,6 +67,7 @@
   .howBtn{margin-top:12px;font-size:15px;padding:10px 22px}
   @media(min-width:720px){.tutGrid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(94vw,780px)}}
   @media(max-width:560px){.tutIcon{font-size:31px}.tutCard{padding:10px 8px 9px}.tutCard span{font-size:12.5px}}
+@media(max-height:520px){.overlay{justify-content:flex-start}}
 #pauseMenu{backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75);background:rgba(5,10,22,.78)}
 </style>
 </head>
@@ -104,7 +105,7 @@
   <h1>🔥 Emberfall Survival</h1>
   <p>The snow is falling and the wolves are circling. Chop glowing trees for wood, feed your campfire, stay warm — and scare off anything with glowing eyes. <b>Survive as many nights as you can.</b></p>
   <div class="keys">
-    <span class="key">👆 Touch & drag finger anywhere — Move</span>
+    <span class="key">👆 Drag anywhere / WASD / Arrows — Move</span>
     <span class="key">🪓 Stand by a glowing tree — Chop</span>
     <span class="key">🔥 Space / Tap TORCH — Swing torch</span>
     <span class="key">🪵 Carry up to 5 wood to the fire</span>
@@ -128,16 +129,17 @@
   <h2 id="goTitle">❄️ The fire went out…</h2>
   <p id="goStats"></p>
   <button class="btn" id="restartBtn2">▶ SURVIVE AGAIN</button>
+  <div><button class="btnGhost howBtn" id="goMenuBtn">🏠 MENU</button></div>
 </div>
 
 <div class="overlay hidden" id="tutorial" role="dialog" aria-label="How to play">
   <h2>🔥 How to play</h2>
   <p>Survive the night — keep the fire alive.</p>
   <div class="tutGrid">
-    <div class="tutCard"><div class="tutIcon">👆🕹️</div><b>1. Move</b><span>Drag your finger anywhere — the joystick follows you.</span></div>
+    <div class="tutCard"><div class="tutIcon">👆🕹️</div><b>1. Move</b><span>Drag anywhere — the joystick follows you. Or use WASD / arrow keys.</span></div>
     <div class="tutCard"><div class="tutIcon">🪓🌲</div><b>2. Chop wood</b><span>Stand by a glowing tree to chop. Carry up to 5 🪵.</span></div>
     <div class="tutCard"><div class="tutIcon">🔥🧣</div><b>3. Feed &amp; stay warm</b><span>Take wood to the campfire, then stay in its light.</span></div>
-    <div class="tutCard"><div class="tutIcon">🐺🔥</div><b>4. Scare wolves</b><span>Tap <b style="display:inline;margin:0;font-size:13px">TORCH</b> (bottom-right) to scare them off.</span></div>
+    <div class="tutCard"><div class="tutIcon">🐺🔥</div><b>4. Scare wolves</b><span>Press Space, or tap <b style="display:inline;margin:0;font-size:13px">TORCH</b> (bottom-right), to scare them off.</span></div>
   </div>
   <div class="tutBtns">
     <button class="btn" id="tutGotBtn" style="font-size:18px;padding:12px 32px">Got it ▶</button>
@@ -237,7 +239,7 @@ const FIRE={x:WORLD.w/2,y:WORLD.h/2};
 let state='menu'; // menu | playing | paused | over
 let night=1,phase='night',phaseTimer=0; // phase: night | dawn
 let fire=100,warmth=100,health=100,carry=0,woodTotal=0,scared=0,score=0;
-let best=0; try{best=parseInt(localStorage.getItem('emberfallBest')||'0',10)||0;}catch(e){}
+let best=0,runBestStart=0,runId=0; try{best=parseInt(localStorage.getItem('emberfallBest')||'0',10)||0;}catch(e){}
 let time=0,shake=0,swingCd=0,swingAnim=0,hurtCd=0,spawnTimer=0,toastTimer=0;
 const player={x:FIRE.x+70,y:FIRE.y+40,r:16,speed:235,face:1,walk:0,chopping:0};
 let trees=[],wolves=[],particles=[],floaters=[],snow=[],logs=[];
@@ -262,10 +264,11 @@ function resetWorld(){
 }
 function startGame(){
   ensureAudio();
+  runId++; runBestStart=best;
   night=1;phase='night';phaseTimer=nightLength();
   fire=100;warmth=100;health=100;carry=0;woodTotal=0;scared=0;score=0;
   player.x=FIRE.x+70;player.y=FIRE.y+40;player.chopping=0;
-  swingCd=0;hurtCd=0;spawnTimer=4;shake=0;hintCounts={};hintCooldowns={};
+  swingCd=0;swingAnim=0;hurtCd=0;spawnTimer=4;shake=0;hintCounts={};hintCooldowns={};chopTimer=0;toastTimer=0;$('toast').style.opacity=0;touchTarget=null;joyEnd();
   resetWorld();
   state='playing';
   $('menu').classList.add('hidden');$('gameOver').classList.add('hidden');$('pauseMenu').classList.add('hidden');
@@ -273,6 +276,7 @@ function startGame(){
   sfx.night(); updateHUD();
   sdkGame('gameplayStart');
 }
+function survivedNights(){return phase==='dawn'?night:night-1;}
 function nightLength(){return 70+night*8;}       // nights get longer
 function coldRate(){return 1.15+night*0.22;}     // and colder
 function fireDrain(){return 0.60+night*0.07;}
@@ -317,7 +321,8 @@ function updateHUD(){
   $('warmPct').textContent=Math.ceil(clamp(warmth,0,100))+'%';
   $('healthPct').textContent=Math.ceil(clamp(health,0,100))+'%';
   $('night').textContent=(phase==='dawn'?'🌅 Dawn ':'🌙 Night ')+night;
-  score=(night-1)*100+woodTotal*10+scared*15;
+  score=survivedNights()*100+woodTotal*10+scared*15;
+  if(score>best){best=score;try{localStorage.setItem('emberfallBest',String(best));}catch(e){}}
   $('score').textContent='Score '+score;
   $('best').textContent='Best '+Math.max(best,score);
   $('carry').textContent='🪵 '+carry+' / 5'+(carry>=5?'  — back to the fire!':'');
@@ -333,7 +338,7 @@ window.addEventListener('keydown',e=>{
     return;
   }
   keys[k]=true; keys[e.key]=true;
-  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' ','enter'].includes(k))e.preventDefault();
   if(k===' '||k==='enter'){
     if(state==='menu'||state==='over')startGame();
     else if(state==='playing')swingTorch();
@@ -358,7 +363,8 @@ let joyVec=null,joyId=null,joyBase=null;
 const joyEl=$('joystick'),knobEl=$('joyKnob');
 function joyShow(x,y){
   joyEl.style.display='block';
-  joyEl.style.left=(x-70)+'px'; joyEl.style.top=(y-70)+'px';
+  const r=(joyEl.offsetWidth||140)/2;
+  joyEl.style.left=(x-r)+'px'; joyEl.style.top=(y-r)+'px';
   knobEl.style.transform='translate(-50%,-50%)';
 }
 function joyUpdate(x,y){
@@ -372,7 +378,7 @@ function joyEnd(){joyId=null;joyVec=null;joyBase=null;joyEl.style.display='none'
 canvas.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse')return;
   document.body.classList.add('touch');ensureAudio();
-  if(state!=='playing')return;
+  if(state!=='playing'||joyId!==null)return;
   joyId=e.pointerId;joyBase={x:e.clientX,y:e.clientY};
   joyShow(e.clientX,e.clientY);
 });
@@ -381,6 +387,7 @@ window.addEventListener('pointermove',e=>{
 });
 window.addEventListener('pointerup',e=>{if(e.pointerId===joyId)joyEnd();});
 window.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)joyEnd();});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;touchTarget=null;joyEnd();});
 
 function togglePause(){
   if(state==='playing'){state='paused';$('pauseMenu').classList.remove('hidden');sdkGame('gameplayStop');}
@@ -397,6 +404,7 @@ $('pauseMenuBtn').onclick=goHub;
 $('resumeBtn').onclick=togglePause;
 $('restartBtn1').onclick=startGame;
 $('restartBtn2').onclick=startGame;
+$('goMenuBtn').onclick=goHub;
 $('pauseBtn').onclick=()=>{ensureAudio();togglePause();};
 $('muteBtn').onclick=()=>{ensureAudio();toggleMute();};
 $('swingBtn').addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();ensureAudio();if(state==='playing')swingTorch();},{passive:false});
@@ -441,11 +449,13 @@ function spawnWolf(){
 }
 function gameOver(reason){
   state='over'; sfx.over(); sdkGame('gameplayStop');
-  score=(night-1)*100+woodTotal*10+scared*15;
-  const isBest=score>best;
-  if(isBest){best=score;try{localStorage.setItem('emberfallBest',String(best));}catch(e){}}
+  score=survivedNights()*100+woodTotal*10+scared*15;
+  const isBest=score>runBestStart;
+  if(score>best){best=score;try{localStorage.setItem('emberfallBest',String(best));}catch(e){}}
+  joyEnd();touchTarget=null;
   $('goTitle').textContent=reason;
-  $('goStats').innerHTML='🌙 Survived <b>'+(night-1)+' full night'+(night-1===1?'':'s')+'</b> (fell on Night '+night+')<br>'+
+  const surv=survivedNights();
+  $('goStats').innerHTML='🌙 Survived <b>'+surv+' full night'+(surv===1?'':'s')+'</b> ('+(phase==='dawn'?'fell at dawn after Night '+night:'fell on Night '+night)+')<br>'+
     '🪵 Wood gathered: <b>'+woodTotal+'</b> &nbsp;•&nbsp; 🐺 Wolves scared: <b>'+scared+'</b><br>'+
     '🏆 Score: <b>'+score+'</b>'+(isBest?' — new best! 🎉':' &nbsp;•&nbsp; Best: '+best);
   $('gameOver').classList.remove('hidden');
@@ -533,7 +543,7 @@ function update(dt){
         for(let i=0;i<logsN;i++)logs.push({x:nearTree.x+rand(-34,34),y:nearTree.y+rand(-10,26),ph:Math.random()*6.28});
         floater(nearTree.x,nearTree.y-70,'🪵 +'+logsN+' wood','#ffe6b3');
         trees.splice(trees.indexOf(nearTree),1);
-        setTimeout(()=>{if(state==='playing'||state==='paused')trees.push(makeTree());},4000);
+        const rid=runId;setTimeout(()=>{if(rid===runId&&(state==='playing'||state==='paused'))trees.push(makeTree());},4000);
       }
     }
   }else{
@@ -585,7 +595,7 @@ function update(dt){
       w.fleeTimer-=dt;
       const dx=w.x-player.x,dy=w.y-player.y,d=Math.hypot(dx,dy)||1;
       w.x+=dx/d*w.speed*2.1*dt; w.y+=dy/d*w.speed*2.1*dt;
-      if(w.fleeTimer<=0||w.x<-60||w.x>WORLD.w+60||w.y<-60||w.y>WORLD.h+60)wolves.splice(i,1);
+      if(w.x<-70||w.x>WORLD.w+70||w.y<-70||w.y>WORLD.h+70)wolves.splice(i,1);
       continue;
     }
     // stalk the player, but hesitate at the edge of firelight
@@ -682,9 +692,16 @@ function drawFire(){
     ctx.quadraticCurveTo(FIRE.x,FIRE.y+12*s,FIRE.x-w*s,FIRE.y+4);
     ctx.fill();
   };
-  flame(30,86,'rgba(255,90,20,.92)',0);
-  flame(21,64,'rgba(255,160,40,.95)',3);
-  flame(12,42,'rgba(255,226,140,.98)',-2);
+  if(fire>0.5){
+    flame(30,86,'rgba(255,90,20,.92)',0);
+    flame(21,64,'rgba(255,160,40,.95)',3);
+    flame(12,42,'rgba(255,226,140,.98)',-2);
+  }else{ // cold ash, a few dying embers
+    ctx.fillStyle='rgba(90,95,105,.9)';
+    ctx.beginPath(); ctx.ellipse(FIRE.x,FIRE.y+4,24,8,0,0,6.29); ctx.fill();
+    ctx.fillStyle='rgba(255,110,40,'+(0.35+Math.sin(time*3)*0.2)+')';
+    [[-9,2],[4,5],[11,1]].forEach(e=>{ctx.beginPath();ctx.arc(FIRE.x+e[0],FIRE.y+e[1],2.4,0,6.29);ctx.fill();});
+  }
 }
 function drawPlayer(){
   const bob=Math.sin(player.walk)*2.2, x=player.x, y=player.y+bob*0.4;
@@ -799,7 +816,7 @@ function draw(){
   // snow drifts
   ctx.fillStyle='rgba(255,255,255,.35)';
   [[150,640,120,22],[920,120,140,24],[880,660,110,20],[180,110,100,18],[550,700,160,22]].forEach(d=>{
-    ctx.beginPath(); ctx.ellipse(d[0],d[1],d[2],d[3],0,0,6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(d[0]/1100*WORLD.w,d[1]/760*WORLD.h,d[2]/1100*WORLD.w,d[3]/760*WORLD.h,0,0,6.29); ctx.fill();
   });
   // border pines (silhouette ring)
   ctx.fillStyle=phase==='dawn'?'#1d4a33':'#0d2b1f';
@@ -848,23 +865,18 @@ function draw(){
     ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,6.29); ctx.fill();
   }
   ctx.globalAlpha=1;
-  // floaters
-  ctx.textAlign='center'; ctx.font='800 17px "Segoe UI",system-ui,sans-serif';
-  for(const f of floaters){
-    ctx.globalAlpha=clamp(f.life,0,1);
-    ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillText(f.text,f.x+1.5,f.y+1.5);
-    ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,f.y);
-  }
-  ctx.globalAlpha=1;
   // falling snow
   ctx.fillStyle='rgba(255,255,255,.9)';
   for(const s of snow){ctx.beginPath();ctx.arc(s.x,s.y,s.s,0,6.29);ctx.fill();}
 
   // night darkness with firelight + torch holes
   if(phase==='night'&&state!=='menu'){
-    const dark=document.createElement('canvas');
-    dark.width=Math.max(2,Math.floor(WORLD.w/2)); dark.height=Math.max(2,Math.floor(WORLD.h/2));
+    if(!draw._dark)draw._dark=document.createElement('canvas');
+    const dark=draw._dark;
+    const dw=Math.max(2,Math.floor(WORLD.w/2)),dh=Math.max(2,Math.floor(WORLD.h/2));
+    if(dark.width!==dw||dark.height!==dh){dark.width=dw;dark.height=dh;}
     const dctx=dark.getContext('2d');
+    dctx.globalCompositeOperation='source-over'; dctx.clearRect(0,0,dw,dh);
     dctx.fillStyle='rgba(4,10,26,0.52)'; dctx.fillRect(0,0,dark.width,dark.height);
     dctx.globalCompositeOperation='destination-out';
     const hole=(x,y,r,a)=>{
@@ -883,6 +895,14 @@ function draw(){
     vg.addColorStop(1,'rgba(120,200,255,'+(0.38*(1-warmth/35)*(0.75+Math.sin(time*5)*0.25))+')');
     ctx.fillStyle=vg; ctx.fillRect(0,0,WORLD.w,WORLD.h);
   }
+  // floaters
+  ctx.textAlign='center'; ctx.font='800 17px "Segoe UI",system-ui,sans-serif';
+  for(const f of floaters){
+    ctx.globalAlpha=clamp(f.life,0,1);
+    ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillText(f.text,f.x+1.5,f.y+1.5);
+    ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,f.y);
+  }
+  ctx.globalAlpha=1;
   ctx.restore();
 }
 function pineSilhouette(x,y,s){

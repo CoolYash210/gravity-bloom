@@ -10,17 +10,17 @@
   html,body{width:100%;height:100%;overflow:hidden;background:#070812;font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:#eef2ff;user-select:none}
   #game{position:fixed;inset:0;display:block;touch-action:none}
   .hud{position:fixed;z-index:5;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.7)}
-  #topHud{top:10px;left:50%;transform:translateX(-50%);text-align:center}
+  #topHud{top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center}
   #timer{font-size:clamp(26px,5vw,42px);font-weight:900;letter-spacing:2px;color:#fff}
   #kills{font-size:clamp(12px,2.4vw,16px);font-weight:700;color:#b9c6ff}
-  #leftHud{top:12px;left:12px;background:rgba(10,12,32,.55);border:1px solid rgba(140,160,255,.35);border-radius:14px;padding:10px 14px;min-width:170px}
+  #leftHud{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));background:rgba(10,12,32,.55);border:1px solid rgba(140,160,255,.35);border-radius:14px;padding:10px 14px;min-width:170px}
   .label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#93a5e8;font-weight:800}
   #hpWrap{width:170px;height:14px;background:rgba(255,255,255,.12);border-radius:8px;overflow:hidden;margin:5px 0 8px}
   #hpBar{height:100%;width:100%;background:linear-gradient(90deg,#ff5470,#ffb347);border-radius:8px;transition:width .15s}
   #xpWrap{width:170px;height:9px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden;margin-top:4px}
   #xpBar{height:100%;width:0%;background:linear-gradient(90deg,#37e6c8,#5aa2ff);border-radius:6px;transition:width .15s}
   #levelTxt{font-size:15px;font-weight:900;color:#8ff5e2}
-  #rightHud{top:12px;right:12px;display:flex;gap:8px;pointer-events:auto}
+  #rightHud{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
   .iconBtn{width:44px;height:44px;border-radius:12px;border:1px solid rgba(140,160,255,.4);background:rgba(10,12,32,.6);color:#fff;font-size:19px;cursor:pointer}
   .iconBtn:hover{background:rgba(50,60,130,.7)}
   #banner{position:fixed;top:15%;left:0;right:0;text-align:center;font-size:clamp(20px,4.5vw,34px);font-weight:900;letter-spacing:1px;color:#ffd9a8;text-shadow:0 0 18px rgba(255,150,60,.65);z-index:6;pointer-events:none;opacity:0;transition:opacity .25s}
@@ -36,7 +36,7 @@
   .bigBtn{pointer-events:auto;background:linear-gradient(90deg,#37e6c8,#5aa2ff);color:#04121f;border:none;border-radius:999px;padding:16px 52px;font-size:clamp(18px,3.4vw,24px);font-weight:900;cursor:pointer;box-shadow:0 10px 34px rgba(70,190,255,.45);margin-top:10px}
   .bigBtn:hover{transform:scale(1.04)}
   .best{margin-top:14px;color:#93a5e8;font-weight:700;font-size:14px}
-  .ghostBtn{pointer-events:auto;background:rgba(90,110,220,.16);color:#dbe4ff;border:1px solid rgba(140,160,255,.45);border-radius:999px;padding:11px 26px;font-size:15px;font-weight:800;cursor:pointer;margin-top:12px;font-family:inherit}
+  .ghostBtn{pointer-events:auto;background:rgba(90,110,220,.16);color:#dbe4ff;border:1px solid rgba(140,160,255,.45);border-radius:999px;padding:12px 26px;min-height:44px;font-size:15px;font-weight:800;cursor:pointer;margin-top:12px;font-family:inherit}
   .ghostBtn:hover{background:rgba(90,110,220,.32)}
   #tutorialScreen{z-index:12;background:rgba(3,4,18,.84);backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75)}
   #tutorialScreen .panel{background:rgba(12,14,40,.94)}
@@ -58,7 +58,7 @@
   #finalStats{font-size:clamp(15px,3vw,19px);line-height:1.8;color:#dbe4ff;font-weight:700}
   #joyBase{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid rgba(160,180,255,.4);background:rgba(20,24,60,.3);z-index:7;pointer-events:none;display:none}
   #joyKnob{position:absolute;width:52px;height:52px;border-radius:50%;background:rgba(140,170,255,.65);left:34px;top:34px}
-  @media(max-width:560px){#leftHud{min-width:132px;padding:8px 10px}#hpWrap,#xpWrap{width:118px}}
+  @media(max-width:560px){#leftHud{min-width:104px;padding:8px 9px}#hpWrap,#xpWrap{width:86px}#timer{font-size:23px}#kills{font-size:11px}#upgradeRow{gap:8px;flex-wrap:nowrap}.card{flex:1 1 0;min-width:0;padding:13px 6px}.card .ico{font-size:27px}.card .name{font-size:13px}.card .desc{font-size:11px}}
 #pauseScreen{backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75)}
 </style>
 </head>
@@ -76,8 +76,8 @@
   <div id="kills">☠ 0 kills</div>
 </div>
 <div class="hud" id="rightHud">
-  <button class="iconBtn" id="pauseBtn" title="Pause (P)">⏸</button>
-  <button class="iconBtn" id="muteBtn" title="Mute (M)">🔊</button>
+  <button class="iconBtn" id="pauseBtn" title="Pause (P)" aria-label="Pause">⏸</button>
+  <button class="iconBtn" id="muteBtn" title="Mute (M)" aria-label="Mute" aria-pressed="false">🔊</button>
 </div>
 <div id="banner"></div>
 <div id="hint" role="status" aria-live="polite"></div>
@@ -101,7 +101,7 @@
   </div>
 </div>
 
-<div class="overlay hidden" id="tutorialScreen">
+<div class="overlay hidden" id="tutorialScreen" role="dialog" aria-modal="true" aria-label="How to play">
   <div class="panel tutPanel">
     <h1 style="font-size:clamp(28px,6.5vw,44px)">HOW TO PLAY</h1>
     <p class="tag" style="margin-bottom:0">Survive the void in 4 easy steps:</p>
@@ -115,7 +115,7 @@
   </div>
 </div>
 
-<div class="overlay hidden" id="levelScreen">
+<div class="overlay hidden" id="levelScreen" role="dialog" aria-modal="true" aria-label="Level up: choose an upgrade">
   <div class="panel">
     <h1 style="font-size:clamp(30px,6vw,48px)">LEVEL UP!</h1>
     <p class="tag">Choose one upgrade</p>
@@ -123,7 +123,7 @@
   </div>
 </div>
 
-<div class="overlay hidden" id="pauseScreen">
+<div class="overlay hidden" id="pauseScreen" role="dialog" aria-modal="true" aria-label="Paused">
   <div class="panel">
     <h1 data-pause-title style="font-size:clamp(30px,6vw,48px)">PAUSED</h1>
     <p class="tag">The void waits for no one… except now.</p>
@@ -147,17 +147,20 @@
 <script>
 'use strict';
 /* ---------- CrazyGames SDK (defensive; game works without it) ---------- */
-let sdkReady=false;
+let sdkReady=false,sdkWant=false,sdkPlaying=false;
 async function sdkInit(){
   try{
     if(window.CrazyGames&&window.CrazyGames.SDK){
       await window.CrazyGames.SDK.init();
       sdkReady=true;
+      if(sdkWant) sdkStart(); // run began before init resolved
     }
   }catch(e){ sdkReady=false; }
 }
-function sdkStart(){ try{ if(sdkReady) window.CrazyGames.SDK.game.gameplayStart(); }catch(e){} }
-function sdkStop(){ try{ if(sdkReady) window.CrazyGames.SDK.game.gameplayStop(); }catch(e){} }
+function sdkStart(){ sdkWant=true; if(!sdkReady||sdkPlaying) return;
+  try{ window.CrazyGames.SDK.game.gameplayStart(); sdkPlaying=true; }catch(e){} }
+function sdkStop(){ sdkWant=false; if(!sdkReady||!sdkPlaying) return;
+  try{ window.CrazyGames.SDK.game.gameplayStop(); }catch(e){} sdkPlaying=false; }
 sdkInit();
 
 /* ---------- Canvas ---------- */
@@ -235,9 +238,17 @@ function reset(){
 
 /* ---------- Spawning ---------- */
 function spawnPos(){
-  const a=Math.random()*Math.PI*2, d=Math.max(W,H)*0.62+80;
-  return {x:Math.max(30,Math.min(ARENA-30,player.x+Math.cos(a)*d)),
-          y:Math.max(30,Math.min(ARENA-30,player.y+Math.sin(a)*d))};
+  const d=Math.max(W,H)*0.62+80;
+  let far=null,farD=-1;
+  for(let i=0;i<14;i++){
+    const a=Math.random()*Math.PI*2;
+    const p={x:Math.max(30,Math.min(ARENA-30,player.x+Math.cos(a)*d)),
+             y:Math.max(30,Math.min(ARENA-30,player.y+Math.sin(a)*d))};
+    const dd=dist2(p,player);
+    if(dd>=340*340) return p; // wall clamping must not drop enemies on the player
+    if(dd>farD){ farD=dd; far=p; }
+  }
+  return far;
 }
 function spawnEnemy(kind){
   const p=spawnPos();
@@ -275,7 +286,10 @@ function spawnLogic(dt){
     spawnEnemy('brute');
     banner('⚠ VOID BRUTE ⚠',1.2); sfx.brute();
   }
-  if(enemies.length>260) enemies.splice(0,enemies.length-260);
+  while(enemies.length>260){
+    const i=enemies.findIndex(e=>e.kind!=='brute');
+    enemies.splice(i<0?0:i,1);
+  }
 }
 
 /* ---------- Upgrades ---------- */
@@ -291,8 +305,8 @@ const UPGRADES=[
 ];
 const upgradeLevels={};
 function offerUpgrades(){
-  state='levelup'; sdkStop();
-  const pool=UPGRADES.slice();
+  state='levelup'; sdkStop(); resetJoy();
+  const pool=UPGRADES.filter(u=>u.id!=='multi'||player.projectiles<7);
   const picks=[];
   while(picks.length<3&&pool.length){
     picks.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
@@ -370,8 +384,12 @@ const keys={};
 window.addEventListener('keydown',e=>{
   if(!$('tutorialScreen').classList.contains('hidden')){
     if(e.key==='Escape'||e.key==='Enter'||e.key===' '){ e.preventDefault(); closeTutorial(); }
+    else if(e.key==='m'||e.key==='M') toggleMute();
     return;
   }
+  // Deliberately Tab-focused button: let Space/Enter activate it natively
+  // (clicked buttons are blurred below, so this can't re-trigger mid-game).
+  if((e.key===' '||e.key==='Enter')&&e.target&&e.target.tagName==='BUTTON') return;
   keys[e.key]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   if(e.key==='p'||e.key==='P'||e.key==='Escape') togglePause();
@@ -383,15 +401,22 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{ keys[e.key]=false; });
 
-let joy={active:false,id:null,ox:0,oy:0,dx:0,dy:0};
+let joy={active:false,id:null,ox:0,oy:0,dx:0,dy:0,bx:0,by:0};
+function resetJoy(){
+  joy.active=false; joy.id=null; joy.dx=0; joy.dy=0;
+  $('joyBase').style.display='none';
+}
 canvas.addEventListener('pointerdown',e=>{
   ensureAudio();
-  if(state!=='playing') return;
+  if(state!=='playing'||joy.active) return; // ignore extra fingers
   joy.active=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.dx=0; joy.dy=0;
+  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
   const base=$('joyBase');
+  joy.bx=Math.max(4,Math.min(W-124,e.clientX-60)); // keep base on-screen at edges
+  joy.by=Math.max(4,Math.min(H-124,e.clientY-60));
   base.style.display='block';
-  base.style.left=(e.clientX-60)+'px'; base.style.top=(e.clientY-60)+'px';
-  $('joyKnob').style.left='34px'; $('joyKnob').style.top='34px';
+  base.style.left=joy.bx+'px'; base.style.top=joy.by+'px';
+  $('joyKnob').style.left=(joy.ox-joy.bx-26)+'px'; $('joyKnob').style.top=(joy.oy-joy.by-26)+'px';
 });
 canvas.addEventListener('pointermove',e=>{
   if(!joy.active||e.pointerId!==joy.id) return;
@@ -399,15 +424,16 @@ canvas.addEventListener('pointermove',e=>{
   const len=Math.hypot(dx,dy), max=48;
   if(len>max){ dx=dx/len*max; dy=dy/len*max; }
   joy.dx=dx/max; joy.dy=dy/max;
-  $('joyKnob').style.left=(34+dx)+'px'; $('joyKnob').style.top=(34+dy)+'px';
+  $('joyKnob').style.left=(joy.ox-joy.bx-26+dx)+'px'; $('joyKnob').style.top=(joy.oy-joy.by-26+dy)+'px';
 });
 function joyEnd(e){
-  if(e.pointerId!==joy.id) return;
-  joy.active=false; joy.dx=0; joy.dy=0;
-  $('joyBase').style.display='none';
+  if(!joy.active||e.pointerId!==joy.id) return;
+  resetJoy();
 }
-canvas.addEventListener('pointerup',joyEnd);
-canvas.addEventListener('pointercancel',joyEnd);
+// Window-level: releasing over an overlay (pause/level-up/game-over) must
+// still end the joystick, or the drone keeps drifting on resume.
+window.addEventListener('pointerup',joyEnd);
+window.addEventListener('pointercancel',joyEnd);
 
 function moveVector(){
   let x=0,y=0;
@@ -546,6 +572,7 @@ function update(dt){
   if(shake>0) shake=Math.max(0,shake-dt*26);
   $('timer').textContent=fmt(time);
   $('kills').textContent='☠ '+kills+' kills';
+  $('hpBar').style.width=Math.max(0,player.hp/player.maxHp*100)+'%'; // regen
   if(pendingLevels>0){ pendingLevels--; offerUpgrades(); }
 }
 
@@ -674,6 +701,7 @@ function closeTutorial(){
 }
 function startGame(){
   ensureAudio();
+  resetJoy();
   closeTutorial();
   for(const k in upgradeLevels) delete upgradeLevels[k];
   pendingLevels=0;
@@ -685,17 +713,20 @@ function startGame(){
   state='playing'; sdkStart();
   hint('move','🕹️ Keep moving — your blaster fires on its own!');
 }
-function gameOver(){
-  state='over'; sdkStop(); sfx.over();
-  burst(player.x,player.y,'#8ff5e2',70); shake=12;
+function saveBest(){
   if(time>best){ best=time; try{ localStorage.setItem('voidSurvivorBest',String(best)); }catch(e){} }
+}
+function gameOver(){
+  state='over'; sdkStop(); resetJoy(); sfx.over();
+  burst(player.x,player.y,'#8ff5e2',70); shake=12;
+  saveBest();
   $('finalStats').innerHTML='⏱ Survived <b>'+fmt(time)+'</b><br>☠ '+kills+' kills &nbsp;•&nbsp; ⬆️ Level '+player.level;
   showBest();
   setTimeout(()=>{ if(state==='over') $('overScreen').classList.remove('hidden'); },650);
 }
 function togglePause(){
   if(state==='playing'){
-    state='paused'; sdkStop();
+    state='paused'; sdkStop(); resetJoy();
     $('pauseScreen').classList.remove('hidden');
   }else if(state==='paused'){
     state='playing'; sdkStart();
@@ -705,7 +736,27 @@ function togglePause(){
 function toggleMute(){
   muted=!muted;
   $('muteBtn').textContent=muted?'🔇':'🔊';
+  $('muteBtn').setAttribute('aria-pressed',String(muted));
 }
+// Clicked buttons must not stay focused: Enter/Space mid-game would
+// re-click them (restart, re-apply an upgrade, re-toggle pause/mute).
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('button'):null;
+  if(b) b.blur();
+});
+// Losing focus/hiding the tab: clear stuck keys and auto-pause.
+window.addEventListener('blur',()=>{
+  for(const k in keys) keys[k]=false;
+  resetJoy();
+  if(state==='playing') togglePause();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){
+    if(state==='playing'||state==='paused'||state==='levelup') saveBest();
+    if(state==='playing') togglePause();
+  }
+});
+window.addEventListener('pagehide',()=>{ if(state!=='menu'&&state!=='over') saveBest(); });
 $('playBtn').onclick=startGame;
 $('againBtn').onclick=startGame;
 function goHub(){var p=location.pathname;

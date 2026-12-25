@@ -32,7 +32,7 @@ button.secondary{font-size:16px;padding:12px 22px;background:rgba(255,255,255,.1
 .bar.high{background:#f472b6;height:15px;box-shadow:0 0 10px #f472b6}
 .bar.wall{background:#ef4444;height:24px;width:28px;box-shadow:0 0 10px #ef4444}
 .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(5,2,24,.55);padding:16px}
-.card{max-width:560px;width:100%;max-height:94dvh;overflow-y:auto;text-align:center;background:rgba(14,8,48,.88);border:1px solid rgba(150,130,255,.55);border-radius:22px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card{touch-action:pan-y;max-width:560px;width:100%;max-height:94dvh;overflow-y:auto;text-align:center;background:rgba(14,8,48,.88);border:1px solid rgba(150,130,255,.55);border-radius:22px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 h1{margin:0 0 6px;font-size:clamp(36px,8vw,58px);font-weight:950;letter-spacing:.02em;background:linear-gradient(90deg,#6ee7ff,#c084fc,#f9a8d4,#fde68a);-webkit-background-clip:text;background-clip:text;color:transparent}
 p{margin:8px 0;color:#e6e1ff;line-height:1.45}
 .keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
@@ -41,7 +41,7 @@ button{font:inherit;font-weight:900;font-size:20px;border:0;border-radius:999px;
 button:active{transform:scale(.97)}
 .hidden{display:none!important}
 #btns{position:fixed;right:10px;bottom:10px;z-index:8;display:flex;gap:8px}
-#btns button{font-size:15px;padding:9px 14px;background:rgba(20,12,60,.8);color:#fff;border:1px solid rgba(150,130,255,.6);box-shadow:none}
+#btns button{font-size:15px;padding:9px 14px;min-width:44px;min-height:44px;background:rgba(20,12,60,.8);color:#fff;border:1px solid rgba(150,130,255,.6);box-shadow:none}
 #pauseMenu{z-index:15;background:rgba(5,2,24,.72);backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75)}
 </style>
 </head>
@@ -58,7 +58,7 @@ button:active{transform:scale(.97)}
     <p>A prism orb races through a neon tunnel. Dodge the barriers, grab the shards, and survive — the tunnel gets faster every 20 seconds!</p>
     <div class="keys">
       <span>⬅️ ➡️ / A D — switch lane</span><span>⬆️ / W / Space — jump</span>
-      <span>⬇️ / S — slide</span><span>📱 Swipe / tap sides</span>
+      <span>⬇️ / S — slide</span><span>📱 Swipe, or tap left/right side — centre tap does nothing</span>
       <span>💎 Shards = points</span><span>🔥 Near miss = bonus</span>
     </div>
     <p>Jump <b style="color:#6ee7ff">low bars</b>, slide under <b style="color:#f9a8d4">high bars</b>, switch lanes for <b style="color:#f87171">walls</b>. You have 3 shields.</p>
@@ -73,7 +73,7 @@ button:active{transform:scale(.97)}
     <p class="big" id="finalScore">0</p>
     <p id="finalStats"></p>
     <p id="bestOver"></p>
-    <div class="btnRow"><button id="againBtn">↻ RUN AGAIN</button><button class="secondary howBtn">❓ How to play</button></div>
+    <div class="btnRow"><button id="againBtn">↻ RUN AGAIN</button><button class="secondary" id="overMenuBtn">🏠 MENU</button><button class="secondary howBtn">❓ How to play</button></div>
   </div>
 </div>
 
@@ -81,7 +81,7 @@ button:active{transform:scale(.97)}
   <div class="card">
     <h1 style="font-size:clamp(28px,7vw,42px)">HOW TO PLAY</h1>
     <div class="tutSteps">
-      <div class="tutStep"><div class="tutIcon">👆↔️</div><div><b>Switch lanes</b><span class="tutText">Swipe, tap left/right side, or press ← →</span></div></div>
+      <div class="tutStep"><div class="tutIcon">👆↔️</div><div><b>Switch lanes</b><span class="tutText">Swipe, tap left/right side, or press ← →. Centre tap does nothing — swipe up to jump</span></div></div>
       <div class="tutStep"><div class="tutIcon"><span class="bar low"></span>⬆️</div><div><b>Jump low cyan bars</b><span class="tutText">Swipe up or press Space / ↑</span></div></div>
       <div class="tutStep"><div class="tutIcon"><span class="bar high"></span>⬇️</div><div><b>Slide under high pink bars</b><span class="tutText">Swipe down or press ↓</span></div></div>
       <div class="tutStep"><div class="tutIcon"><span class="bar wall"></span>💎</div><div><b>Dodge red walls, grab shards</b><span class="tutText">Switch lane for walls — shards = points</span></div></div>
@@ -106,6 +106,7 @@ button:active{transform:scale(.97)}
 'use strict';
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
+if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;};}
 let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);}
 window.addEventListener('resize',resize);resize();
@@ -182,8 +183,10 @@ function spawnRow(){
   }
 }
 
+function saveBest(){if(score>best){best=Math.floor(score);try{localStorage.setItem('prismDashBest',String(best));}catch(e){}}}
 function startGame(){
   if(tutorialOpen)return;
+  if(state==='playing'||state==='paused')saveBest();
   seenHints.clear();
   score=0;combo=0;mult=1;shields=3;distance=0;shardsGot=0;nearMisses=0;
   lane=1;laneX=1;jumpT=0;slideT=0;speed=1;speedTimer=0;spawnTimer=0.9;invuln=0;shake=0;
@@ -194,7 +197,7 @@ function startGame(){
 }
 function gameOver(){
   state='over';sfx.over();sdkStop();
-  if(score>best){best=Math.floor(score);try{localStorage.setItem('prismDashBest',String(best));}catch(e){}}
+  saveBest();
   $('finalScore').textContent=Math.floor(score)+' pts';
   $('finalStats').textContent='📏 '+Math.floor(distance)+'m   •   💎 '+shardsGot+' shards   •   🔥 '+nearMisses+' near misses';
   $('bestOver').textContent='Best: '+best+' pts';
@@ -238,12 +241,13 @@ canvas.addEventListener('touchend',e=>{
   else if(dy<0)doJump();else doSlide();
   touchX=touchY=null;
 },{passive:true});
+canvas.addEventListener('touchcancel',()=>{touchX=touchY=null;},{passive:true});
 canvas.addEventListener('mousedown',e=>{if(state!=='playing')return;if(e.clientX<W/3)move(-1);else if(e.clientX>W*2/3)move(1);});
 
-function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';}
+function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';$('muteBtn').setAttribute('aria-label',muted?'Unmute':'Mute');}
 $('playBtn').addEventListener('click',startGame);
 $('againBtn').addEventListener('click',startGame);
-function goHub(){var p=location.pathname;
+function goHub(){saveBest();var p=location.pathname;
  if(location.protocol==='file:')location.href='index.html';
  else if(p.indexOf('/games/')>=0)location.href='../';
  else if(p.indexOf('snake-game')>=0)location.href='https://coolyash210.github.io/gravity-bloom/games/';
@@ -251,8 +255,10 @@ function goHub(){var p=location.pathname;
 $('resumeBtn').addEventListener('click',()=>togglePause());
 $('pauseRestartBtn').addEventListener('click',startGame);
 $('pauseMenuBtn').addEventListener('click',goHub);
+$('overMenuBtn').addEventListener('click',goHub);
 $('pauseBtn').addEventListener('click',()=>togglePause());
 $('muteBtn').addEventListener('click',toggleMute);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&state==='playing')togglePause();});
 if(best>0)$('bestMenu').textContent='Best: '+best+' pts';
 
 function playerPos(){
@@ -278,7 +284,7 @@ function update(dt){
   distance+=dt*14*speed;
   score+=dt*10*speed*mult;
   speedTimer+=dt;
-  if(speedTimer>=20){speedTimer=0;speed=Math.min(3.2,speed+0.35);banner('⚡ Speed x'+speed.toFixed(1),'speed',900);const sl=$('speedLbl');sl.classList.add('pulse');setTimeout(()=>sl.classList.remove('pulse'),350);sfx.speed();}
+  if(speedTimer>=20){speedTimer=0;speed=Math.min(3.2,speed+0.35);banner('⚡ Speed x'+speed.toFixed(1),null,900);const sl=$('speedLbl');sl.classList.add('pulse');setTimeout(()=>sl.classList.remove('pulse'),350);sfx.speed();}
   if(jumpT>0)jumpT-=dt;
   if(slideT>0)slideT-=dt;
   if(invuln>0)invuln-=dt;
@@ -294,7 +300,7 @@ function update(dt){
     if(!o.passed&&o.z<=0.02){
       o.passed=true;
       const sameLane=Math.round(laneX)===o.lane;
-      const dodged=!sameLane||(o.type==='low'&&jumpT>0.12)||(o.type==='high'&&slideT>0.12);
+      const dodged=!sameLane||(o.type==='low'&&jumpT>0)||(o.type==='high'&&slideT>0);
       if(sameLane&&!dodged){
         if(invuln<=0){
           shields--;combo=0;mult=1;invuln=1.4;shake=1;sfx.hit();

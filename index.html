@@ -19,7 +19,8 @@
   .iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid rgba(140,180,255,.45);background:rgba(10,16,44,.65);color:#fff;font-size:19px;cursor:pointer}
   .iconbtn:hover{background:rgba(40,70,160,.75)}
   #rightHud{margin-right:104px;text-align:right}
-  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:10;padding:20px;background:radial-gradient(ellipse at center,rgba(10,20,60,.25),rgba(4,6,24,.72))}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;z-index:10;padding:20px;overflow-y:auto;background:radial-gradient(ellipse at center,rgba(10,20,60,.25),rgba(4,6,24,.72))}
+  button:focus-visible{outline:3px solid #8dffb0;outline-offset:2px}
   .hidden{display:none!important}
   h1{font-size:clamp(42px,9vw,84px);font-weight:900;letter-spacing:1px;background:linear-gradient(180deg,#b8ffd0,#3ee08a 55%,#ffb347);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 34px rgba(62,224,138,.25)}
   h2{font-size:clamp(32px,7vw,56px);font-weight:900;color:#ffd9a0}
@@ -28,7 +29,7 @@
   .how div{background:rgba(12,22,58,.6);border:1px solid rgba(140,180,255,.3);border-radius:14px;padding:8px 12px;font-size:13px;color:#e6f0ff;line-height:1.3}
   .how .ico{display:block;font-size:22px;margin-bottom:2px}
   .how b{color:#8dffb0}
-  .secondary{margin-top:12px;font-size:16px;font-weight:800;color:#dbe9ff;background:rgba(12,22,58,.72);border:1px solid rgba(140,180,255,.5);border-radius:999px;padding:11px 30px;cursor:pointer}
+  .secondary{margin-top:12px;min-height:44px;font-size:16px;font-weight:800;color:#dbe9ff;background:rgba(12,22,58,.72);border:1px solid rgba(140,180,255,.5);border-radius:999px;padding:11px 30px;cursor:pointer}
   .secondary:hover{background:rgba(40,70,160,.75)}
   #tutorial{z-index:20;background:rgba(3,5,20,.84);backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75)}
   .tutCard{position:relative;width:100%;max-width:440px;background:rgba(10,18,50,.96);border:1px solid rgba(140,180,255,.45);border-radius:22px;padding:22px 20px 20px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
@@ -50,18 +51,19 @@
   .finalScore{font-size:clamp(44px,9vw,72px);font-weight:900;color:#fff;margin:6px 0}
   @media(max-width:560px){.hud .box{min-width:76px;padding:6px 10px}.hud .value{font-size:20px}#rightHud{margin-right:96px}.how div{font-size:12px;padding:7px 9px}.how .ico{font-size:19px}.tutCard{padding:18px 14px 16px}.step{gap:10px;padding:9px 11px}.step .ico{flex-basis:42px;width:42px;height:42px;font-size:22px}}
 #pauseMenu{backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75);background:rgba(3,5,20,.72)}
+  @media(max-height:540px){h1{font-size:clamp(30px,7vw,48px)}h2{font-size:clamp(24px,6vw,36px)}.tag{margin:6px 0 2px;font-size:14px}.how{margin:8px 0 0}.how div{padding:5px 9px}.how .ico{font-size:16px}.play{margin-top:12px;font-size:20px;padding:12px 40px}.secondary{margin-top:8px;padding:8px 24px}.small{margin-top:8px}.finalScore{font-size:clamp(32px,8vw,48px)}.tutCard{padding:14px 16px 14px}.tutCard .tag{margin-bottom:8px}.steps{gap:7px}.step{padding:7px 11px}.step .ico{flex-basis:36px;width:36px;height:36px;font-size:19px}.tutCard .play{margin-top:10px;padding:11px 36px}}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
+<canvas id="game" aria-label="Gravity Bloom game area. Move mouse, drag, or use arrow keys to spin the shield."></canvas>
 
 <div class="hud" id="hud">
   <div class="box"><div class="label">Score</div><div class="value" id="score">0</div><div class="sub" id="best">Best 0</div></div>
   <div class="box" id="rightHud"><div class="label">Wave <span id="wave">1</span></div><div id="hearts">❤️❤️❤️</div><div class="sub" id="combo">Combo x1</div></div>
 </div>
 <div class="btns">
-  <button class="iconbtn" id="muteBtn" title="Sound on/off">🔊</button>
-  <button class="iconbtn" id="pauseBtn" title="Pause (P)">⏸</button>
+  <button class="iconbtn" id="muteBtn" title="Sound on/off" aria-label="Sound on or off" aria-pressed="false">🔊</button>
+  <button class="iconbtn" id="pauseBtn" title="Pause (P)" aria-label="Pause or resume">⏸</button>
 </div>
 <div id="waveBanner"></div>
 <div id="comboPop"></div>
@@ -80,7 +82,7 @@
   <p class="small">Grab 🛡️ shield and ⏳ slow-mo power-ups &nbsp;•&nbsp; P = pause &nbsp;•&nbsp; M = mute</p>
 </div>
 
-<div class="overlay hidden" id="pauseMenu">
+<div class="overlay hidden" id="pauseMenu" role="dialog" aria-modal="true" aria-label="Paused">
   <h2 data-pause-title>PAUSED</h2>
   <button class="play" id="resumeBtn" data-pause="resume">▶ RESUME</button>
   <button class="play" id="restartBtn2" data-pause="restart" style="background:linear-gradient(180deg,#ffe9a8,#ffb347);font-size:19px;padding:13px 40px">↻ RESTART</button>
@@ -108,23 +110,33 @@
   <div class="finalScore" id="finalScore">0</div>
   <p class="tag" id="finalStats"></p>
   <button class="play" id="restartBtn">↻ PLAY AGAIN</button>
+  <button class="secondary" id="overMenuBtn" data-pause="menu">🏠 MENU</button>
   <p class="small" id="newBest"></p>
 </div>
 
 <script>
 'use strict';
 /* ---------- CrazyGames SDK (defensive: game works without it) ---------- */
-let sdkReady=false;
+let sdkReady=false, sdkWanted=false, sdkActive=false;
 async function initSDK(){
   try{
     if(window.CrazyGames && window.CrazyGames.SDK){
       await window.CrazyGames.SDK.init();
       sdkReady=true;
+      /* Player may have started before init resolved: deliver the
+         pending gameplayStart instead of silently dropping it. */
+      if(sdkWanted) sdkGameplayStart();
     }
   }catch(e){ sdkReady=false; }
 }
-function sdkGameplayStart(){ try{ if(sdkReady) window.CrazyGames.SDK.game.gameplayStart(); }catch(e){} }
-function sdkGameplayStop(){ try{ if(sdkReady) window.CrazyGames.SDK.game.gameplayStop(); }catch(e){} }
+function sdkGameplayStart(){
+  sdkWanted=true;
+  if(sdkReady&&!sdkActive){ try{ window.CrazyGames.SDK.game.gameplayStart(); sdkActive=true; }catch(e){} }
+}
+function sdkGameplayStop(){
+  sdkWanted=false;
+  if(sdkReady&&sdkActive){ try{ window.CrazyGames.SDK.game.gameplayStop(); }catch(e){} sdkActive=false; }
+}
 initSDK();
 
 /* ---------- Canvas ---------- */
@@ -182,7 +194,11 @@ let playerAngle=-Math.PI/2, targetAngle=-Math.PI/2;
 let entities=[], particles=[], floaters=[], blooms=[], stars=[];
 let spawnTimer=0, waveTimer=0, shieldUntil=0, slowUntil=0, shake=0, planetPulse=0, time=0;
 let keys={};
-try{ best=parseInt(localStorage.getItem('gravityBloomBest')||'0',10)||0; }catch(e){}
+try{ best=Math.max(0,parseInt(localStorage.getItem('gravityBloomBest')||'0',10)||0); }catch(e){}
+let newBestThisRun=false;
+function saveBest(){
+  if(score>best){ best=score; newBestThisRun=true; try{ localStorage.setItem('gravityBloomBest',String(best)); }catch(e){} }
+}
 $('best').textContent='Best '+best;
 
 function makeStars(){
@@ -246,9 +262,15 @@ function comboPop(text){
 
 function startGame(){
   ensureAudio();
-  score=0; lives=3; wave=1; combo=0; mult=1; caught=0; blocked=0;
+  score=0; lives=3; wave=1; combo=0; mult=1; caught=0; blocked=0; newBestThisRun=false;
   entities=[]; particles=[]; floaters=[]; blooms=[];
   spawnTimer=0.4; waveTimer=0; shieldUntil=0; slowUntil=0; shake=0; hintSeen={};
+  clearTimeout(bannerTimer); clearTimeout(comboTimer);
+  $('comboPop').style.opacity=0;
+  /* Pre-seed a few staggered entities so the first seed reaches the ring
+     in ~2s instead of travelling the full spawn radius (~7-12s). */
+  for(let i=0;i<3;i++){ spawn(); entities[entities.length-1].r=COLLECT_R+130+i*140; }
+  if(entities[0]) entities[0].type='seed';
   state='playing';
   $('menu').classList.add('hidden');
   $('gameOver').classList.add('hidden');
@@ -259,6 +281,7 @@ function startGame(){
 }
 function pauseGame(){
   if(state!=='playing') return;
+  saveBest();
   state='paused'; $('pauseMenu').classList.remove('hidden'); sdkGameplayStop();
 }
 function resumeGame(){
@@ -268,8 +291,8 @@ function resumeGame(){
 function gameOver(){
   state='over'; sfx.over(); shake=16;
   burst(CX,CY,'#ffb347',60,260); burst(CX,CY,'#3ee08a',40,200);
-  let isBest=false;
-  if(score>best){ best=score; isBest=true; try{ localStorage.setItem('gravityBloomBest',String(best)); }catch(e){} }
+  saveBest();
+  const isBest=newBestThisRun;
   $('finalScore').textContent=score;
   $('finalStats').textContent='🌱 '+caught+' seeds caught   •   ☄️ '+blocked+' meteors blocked   •   Wave '+wave;
   $('newBest').textContent=isBest?'🏆 NEW BEST SCORE!':'Best score: '+best;
@@ -300,6 +323,9 @@ function collect(e,x,y){
   }else if(e.type==='heart'){
     lives=Math.min(3,lives+1); floater(x,y,hintOnce('heart',1)?'❤️ +1 LIFE':'❤️','#ff8fb0',16); burst(x,y,'#ff8fb0',20,150); sfx.power();
   }
+  /* Persist best as soon as it is beaten, so pause -> Restart/Menu or
+     closing the tab mid-run cannot lose it. */
+  saveBest();
   updateHUD();
 }
 function hitPlanet(e,x,y){
@@ -409,8 +435,8 @@ function draw(){
   // powerup timers
   let ty=H-18;
   ctx.font='700 14px "Segoe UI",system-ui,sans-serif';
-  if(time<shieldUntil){ ctx.fillStyle='#7cc7ff'; ctx.fillText('🛡️ Shield '+Math.ceil(shieldUntil-time)+'s',CX,ty); ty-=20; }
-  if(time<slowUntil){ ctx.fillStyle='#d3a6ff'; ctx.fillText('⏳ Slow-mo '+Math.ceil(slowUntil-time)+'s',CX,ty); }
+  if((state==='playing'||state==='paused')&&time<shieldUntil){ ctx.fillStyle='#7cc7ff'; ctx.fillText('🛡️ Shield '+Math.ceil(shieldUntil-time)+'s',CX,ty); ty-=20; }
+  if((state==='playing'||state==='paused')&&time<slowUntil){ ctx.fillStyle='#d3a6ff'; ctx.fillText('⏳ Slow-mo '+Math.ceil(slowUntil-time)+'s',CX,ty); }
   ctx.restore();
 }
 function drawPlanet(){
@@ -556,12 +582,18 @@ requestAnimationFrame(loop);
 
 /* ---------- Input ---------- */
 function pointerAngle(clientX,clientY){ return Math.atan2(clientY-CY,clientX-CX); }
-canvas.addEventListener('pointermove',e=>{ targetAngle=pointerAngle(e.clientX,e.clientY); });
+/* Window-level (gated to playing) so steering does not freeze while the
+   pointer is over the mute/pause buttons in the top-right corner, and
+   the shield angle is preserved while menus are open. */
+window.addEventListener('pointermove',e=>{ if(state==='playing') targetAngle=pointerAngle(e.clientX,e.clientY); });
 canvas.addEventListener('pointerdown',e=>{
   ensureAudio();
   targetAngle=pointerAngle(e.clientX,e.clientY);
 });
 window.addEventListener('keydown',e=>{
+  /* Held-key auto-repeat must not re-fire toggles/shortcuts (holding P
+     would flip pause on/off, holding Space would skip past menus). */
+  if(e.repeat&&!['ArrowLeft','ArrowRight','a','A','d','D'].includes(e.key)) return;
   if(!$('tutorial').classList.contains('hidden')){
     if(['Escape',' ','Enter'].includes(e.key)){ e.preventDefault(); closeTutorial(); }
     return;
@@ -573,16 +605,25 @@ window.addEventListener('keydown',e=>{
   }
   if(e.key==='m'||e.key==='M') toggleMute();
   if(e.key===' '||e.key==='Enter'){
-    if(state==='menu'||state==='over') startGame();
-    else if(state==='paused') resumeGame();
+    /* If a button has focus, let its native click act alone; running the
+       global shortcut too would double-act (e.g. resume + pause toggle). */
+    const onButton=e.target&&e.target.closest&&e.target.closest('button');
+    if(!onButton){
+      e.preventDefault();
+      if(state==='menu'||state==='over') startGame();
+      else if(state==='paused') resumeGame();
+    }
   }
 });
 window.addEventListener('keyup',e=>{ keys[e.key]=false; });
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseGame(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ keys={}; pauseGame(); } });
+/* Losing window focus can swallow keyup, leaving a stuck spinning shield. */
+window.addEventListener('blur',()=>{ keys={}; pauseGame(); });
 
 function toggleMute(){
   muted=!muted;
   $('muteBtn').textContent=muted?'🔇':'🔊';
+  $('muteBtn').setAttribute('aria-pressed',String(muted));
 }
 /* ---------- Tutorial (first time only, reopenable) ---------- */
 function openTutorial(){ $('tutorial').classList.remove('hidden'); }
@@ -593,18 +634,20 @@ function closeTutorial(){
 $('howBtn').addEventListener('click',openTutorial);
 $('howBtnPause').addEventListener('click',openTutorial);
 $('tutClose').addEventListener('click',closeTutorial);
-$('tutorial').addEventListener('click',e=>{ if(e.target===$('tutorial')) closeTutorial(); });
+/* No backdrop-tap dismissal: "Got it" is the only way out (plus its
+   keyboard equivalents), so an accidental tap cannot skip the tutorial. */
 try{ if(localStorage.getItem('gravityBloomTutorialSeen')!=='1') openTutorial(); }catch(e){ openTutorial(); }
 
 $('playBtn').addEventListener('click',startGame);
 $('restartBtn').addEventListener('click',startGame);
 $('restartBtn2').addEventListener('click',startGame);
-function goHub(){var p=location.pathname;
+function goHub(){saveBest();var p=location.pathname;
  if(location.protocol==='file:')location.href='index.html';
  else if(p.indexOf('/games/')>=0)location.href='../';
  else if(p.indexOf('snake-game')>=0)location.href='https://coolyash210.github.io/gravity-bloom/games/';
  else location.href='games/';}
 $('pauseMenuBtn').addEventListener('click',goHub);
+$('overMenuBtn').addEventListener('click',goHub);
 $('resumeBtn').addEventListener('click',resumeGame);
 $('pauseBtn').addEventListener('click',()=>{ if(state==='playing')pauseGame(); else if(state==='paused')resumeGame(); });
 $('muteBtn').addEventListener('click',()=>{ ensureAudio(); toggleMute(); });
