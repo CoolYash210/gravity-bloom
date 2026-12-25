@@ -169,7 +169,7 @@ function spawn(){
   else if(roll<meteorChance+0.115) type='shield';
   else if(roll<meteorChance+0.16) type='slow';
   else if(roll<meteorChance+0.185 && lives<3) type='heart';
-  const speed=(46+wave*9+Math.random()*26)*(type==='meteor'?1.12:1);
+  const speed=(52+wave*16+Math.random()*26)*(type==='meteor'?1.12:1);
   entities.push({
     type:type,
     angle:Math.random()*Math.PI*2,
@@ -285,7 +285,7 @@ function update(dt){
   if(state!=='playing') return;
 
   waveTimer+=dt;
-  if(waveTimer>=26){ waveTimer=0; wave++; banner('WAVE '+wave+' ⚡'); sfx.wave(); updateHUD(); }
+  if(waveTimer>=26){ waveTimer=0; wave++; entities.forEach(e=>e.speed*=1.18); banner('WAVE '+wave+' ⚡ FASTER!'); sfx.wave(); updateHUD(); }
 
   spawnTimer-=dt;
   const interval=Math.max(0.42,1.15-wave*0.09);
