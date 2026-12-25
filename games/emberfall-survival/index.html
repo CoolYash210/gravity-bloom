@@ -41,7 +41,7 @@
   #toast{position:fixed;left:50%;transform:translateX(-50%);top:126px;z-index:6;background:rgba(10,18,32,.68);border:1px solid rgba(255,255,255,.22);padding:6px 12px;border-radius:999px;font-weight:700;font-size:13px;line-height:1.3;opacity:0;transition:opacity .25s;pointer-events:none;max-width:min(92vw,420px);white-space:normal;text-align:center}
   #joystick{position:fixed;left:0;bottom:auto;top:0;pointer-events:none;z-index:7;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,18,32,.45);display:none;touch-action:none}
   #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(255,220,160,.95),rgba(255,140,40,.9));transform:translate(-50%,-50%);box-shadow:0 6px 18px rgba(0,0,0,.45)}
-  body.touch #joystick{display:none}
+  #game{touch-action:none}
   @media(max-width:560px){#topLeft{min-width:150px;padding:8px 10px}#night{font-size:17px}#cornerBtns{top:104px}}
   @media(orientation:portrait){
     #topLeft{min-width:44vw;max-width:52vw}
@@ -190,6 +190,10 @@ function layoutWorld(){
     const remap=o=>{o.x=o.x/oldW*WORLD.w;o.y=o.y/oldH*WORLD.h;};
     if(typeof player!=='undefined')remap(player);
     if(typeof trees!=='undefined'){trees.forEach(remap);wolves.forEach(remap);logs.forEach(remap);snow.forEach(remap);}
+    const clampEnt=(o,m)=>{o.x=Math.max(m,Math.min(WORLD.w-m,o.x));o.y=Math.max(m,Math.min(WORLD.h-m,o.y));};
+    const offFire=(o,min)=>{const dx=o.x-FIRE.x,dy=o.y-FIRE.y,d=Math.hypot(dx,dy);if(d<min){const a=d?Math.atan2(dy,dx):0;o.x=FIRE.x+Math.cos(a)*min;o.y=FIRE.y+Math.sin(a)*min;}};
+    if(typeof player!=='undefined'){clampEnt(player,28);offFire(player,64);}
+    if(typeof trees!=='undefined'){trees.forEach(t=>clampEnt(t,44));wolves.forEach(w=>{clampEnt(w,24);offFire(w,90);});logs.forEach(l=>clampEnt(l,24));snow.forEach(s=>clampEnt(s,0));}
   }
   scale=Math.min(W/WORLD.w,H/WORLD.h);
   ox=(W-WORLD.w*scale)/2; oy=(H-WORLD.h*scale)/2;
@@ -262,8 +266,13 @@ function resetWorld(){
   wolves=[];particles=[];floaters=[];logs=[];
   snow=[]; for(let i=0;i<130;i++)snow.push({x:Math.random()*WORLD.w,y:Math.random()*WORLD.h,s:rand(1,3),v:rand(22,60),ph:Math.random()*6.28});
 }
+function computeScore(){return survivedNights()*100+woodTotal*10+scared*15;}
+function saveBest(){score=computeScore();if(score>best){best=score;try{localStorage.setItem('emberfallBest',String(best));}catch(e){}}}
+function clearBanner(){clearTimeout(banner._t);$('banner').style.opacity=0;$('bannerSub').style.opacity=0;}
 function startGame(){
   ensureAudio();
+  if(state==='playing'||state==='paused')saveBest();
+  clearBanner();
   runId++; runBestStart=best;
   night=1;phase='night';phaseTimer=nightLength();
   fire=100;warmth=100;health=100;carry=0;woodTotal=0;scared=0;score=0;
@@ -303,7 +312,6 @@ function hint(key,text,limit,cooldown){
   toast(text,1.8);
   return true;
 }
-function isTouch(){return document.body.classList.contains('touch')||('ontouchstart' in window);}
 function floater(x,y,text,color){
   floaters.push({x,y,text,color:color||'#ffe6b3',life:1.4});
 }
@@ -321,8 +329,7 @@ function updateHUD(){
   $('warmPct').textContent=Math.ceil(clamp(warmth,0,100))+'%';
   $('healthPct').textContent=Math.ceil(clamp(health,0,100))+'%';
   $('night').textContent=(phase==='dawn'?'🌅 Dawn ':'🌙 Night ')+night;
-  score=survivedNights()*100+woodTotal*10+scared*15;
-  if(score>best){best=score;try{localStorage.setItem('emberfallBest',String(best));}catch(e){}}
+  score=computeScore();
   $('score').textContent='Score '+score;
   $('best').textContent='Best '+Math.max(best,score);
   $('carry').textContent='🪵 '+carry+' / 5'+(carry>=5?'  — back to the fire!':'');
@@ -352,12 +359,8 @@ function pointerPos(e){
   const t=e.touches?e.touches[0]:e;
   return toWorld(t.clientX,t.clientY);
 }
-canvas.addEventListener('mousedown',e=>{ensureAudio();touchTarget=pointerPos(e);});
-canvas.addEventListener('mousemove',e=>{if(touchTarget)touchTarget=pointerPos(e);});
-window.addEventListener('mouseup',()=>touchTarget=null);
-canvas.addEventListener('touchstart',e=>{e.preventDefault();document.body.classList.add('touch');ensureAudio();},{passive:false});
-canvas.addEventListener('touchmove',e=>{e.preventDefault();},{passive:false});
-canvas.addEventListener('touchend',e=>{e.preventDefault();},{passive:false});
+/* Pointer Events only (touch-action:none on canvas): touch/pen = floating
+   joystick below, mouse = drag-to-move target. No duplicate touch handlers. */
 /* Floating finger joystick: touch anywhere, drag to move. No fixed circle to hold. */
 let joyVec=null,joyId=null,joyBase=null;
 const joyEl=$('joystick'),knobEl=$('joyKnob');
@@ -375,30 +378,38 @@ function joyUpdate(x,y){
   joyVec=d>8?{x:dx/max,y:dy/max}:null;
 }
 function joyEnd(){joyId=null;joyVec=null;joyBase=null;joyEl.style.display='none';}
+let mouseDragId=null;
 canvas.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse')return;
-  document.body.classList.add('touch');ensureAudio();
+  ensureAudio();
+  if(e.pointerType==='mouse'){mouseDragId=e.pointerId;touchTarget=pointerPos(e);return;}
+  document.body.classList.add('touch');
   if(state!=='playing'||joyId!==null)return;
   joyId=e.pointerId;joyBase={x:e.clientX,y:e.clientY};
-  joyShow(e.clientX,e.clientY);
+  joyShow(e.clientX,e.clientY);joyUpdate(e.clientX,e.clientY);
 });
 window.addEventListener('pointermove',e=>{
   if(e.pointerId===joyId&&joyBase)joyUpdate(e.clientX,e.clientY);
+  else if(e.pointerId===mouseDragId)touchTarget=pointerPos(e);
 });
-window.addEventListener('pointerup',e=>{if(e.pointerId===joyId)joyEnd();});
-window.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)joyEnd();});
+window.addEventListener('pointerup',e=>{
+  if(e.pointerId===joyId)joyEnd();
+  if(e.pointerId===mouseDragId){mouseDragId=null;touchTarget=null;}
+});
+window.addEventListener('pointercancel',e=>{
+  if(e.pointerId===joyId)joyEnd();
+  if(e.pointerId===mouseDragId){mouseDragId=null;touchTarget=null;}
+});
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;touchTarget=null;joyEnd();});
 
 function togglePause(){
-  if(state==='playing'){state='paused';$('pauseMenu').classList.remove('hidden');sdkGame('gameplayStop');}
+  if(state==='playing'){state='paused';saveBest();$('pauseMenu').classList.remove('hidden');sdkGame('gameplayStop');}
   else if(state==='paused'){state='playing';$('pauseMenu').classList.add('hidden');sdkGame('gameplayStart');}
 }
 function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';}
 $('playBtn').onclick=startGame;
-function goHub(){var p=location.pathname;
+function goHub(){saveBest();var p=location.pathname;
  if(location.protocol==='file:')location.href='index.html';
  else if(p.indexOf('/games/')>=0)location.href='../';
- else if(p.indexOf('snake-game')>=0)location.href='https://coolyash210.github.io/gravity-bloom/games/';
  else location.href='games/';}
 $('pauseMenuBtn').onclick=goHub;
 $('resumeBtn').onclick=togglePause;
@@ -407,8 +418,7 @@ $('restartBtn2').onclick=startGame;
 $('goMenuBtn').onclick=goHub;
 $('pauseBtn').onclick=()=>{ensureAudio();togglePause();};
 $('muteBtn').onclick=()=>{ensureAudio();toggleMute();};
-$('swingBtn').addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();ensureAudio();if(state==='playing')swingTorch();},{passive:false});
-$('swingBtn').addEventListener('mousedown',e=>{e.preventDefault();ensureAudio();if(state==='playing')swingTorch();});
+$('swingBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ensureAudio();if(state==='playing')swingTorch();});
 if('ontouchstart' in window)document.body.classList.add('touch');
 /* Short visual tutorial: first visit only, reopenable anytime. */
 function showTutorial(){$('tutorial').classList.remove('hidden');}
@@ -429,9 +439,10 @@ function swingTorch(){
   burst(player.x+player.face*22,player.y-10,14,'#ffb03a',130,0.45,4);
   let hitAny=false;
   for(const w of wolves){
-    if(w.state==='flee')continue;
+    if(w.state==='flee'||w.state==='stun')continue;
     if(dist(w,player)<150){
-      w.state='flee'; w.fleeTimer=2.6; scared++; hitAny=true;
+      const dx=w.x-player.x,dy=w.y-player.y,d=Math.hypot(dx,dy)||1;
+      w.state='stun'; w.stunTimer=1.0; w.kx=dx/d*340; w.ky=dy/d*340; scared++; hitAny=true;
       floater(w.x,w.y-34,'😱 Scared off! +15','#ffd98a');
       burst(w.x,w.y,10,'#ffb03a',110,0.5,4);
     }
@@ -445,13 +456,14 @@ function spawnWolf(){
   else if(side===1){x=rand(0,WORLD.w);y=WORLD.h+30;}
   else if(side===2){x=-30;y=rand(0,WORLD.h);}
   else{x=WORLD.w+30;y=rand(0,WORLD.h);}
-  wolves.push({x,y,r:17,speed:rand(52,72)+night*4,state:'stalk',fleeTimer:0,ph:Math.random()*6.28,growled:false});
+  wolves.push({x,y,r:17,speed:rand(52,72)+night*4,state:'stalk',fleeTimer:0,stunTimer:0,kx:0,ky:0,ph:Math.random()*6.28,growled:false});
 }
 function gameOver(reason){
   state='over'; sfx.over(); sdkGame('gameplayStop');
-  score=survivedNights()*100+woodTotal*10+scared*15;
+  clearBanner();
+  score=computeScore();
   const isBest=score>runBestStart;
-  if(score>best){best=score;try{localStorage.setItem('emberfallBest',String(best));}catch(e){}}
+  saveBest();
   joyEnd();touchTarget=null;
   $('goTitle').textContent=reason;
   const surv=survivedNights();
@@ -591,6 +603,13 @@ function update(dt){
   }
   for(let i=wolves.length-1;i>=0;i--){
     const w=wolves[i]; w.ph+=dt*7;
+    if(w.state==='stun'){
+      w.stunTimer-=dt;
+      w.x+=w.kx*dt; w.y+=w.ky*dt; w.kx*=Math.pow(0.001,dt); w.ky*=Math.pow(0.001,dt);
+      w.x=clamp(w.x,-60,WORLD.w+60); w.y=clamp(w.y,-60,WORLD.h+60);
+      if(w.stunTimer<=0){w.state='flee';w.fleeTimer=2.6;}
+      continue;
+    }
     if(w.state==='flee'){
       w.fleeTimer-=dt;
       const dx=w.x-player.x,dy=w.y-player.y,d=Math.hypot(dx,dy)||1;
@@ -600,7 +619,7 @@ function update(dt){
     }
     // stalk the player, but hesitate at the edge of firelight
     const dP=dist(w,player), dF=dist(w,FIRE);
-    if(!w.growled&&dP<320){w.growled=true;sfx.growl();hint('wolf',isTouch()?'🐺 Wolf circling — tap TORCH 🔥':'🐺 Wolf circling — Space for torch 🔥',1);}
+    if(!w.growled&&dP<320){w.growled=true;sfx.growl();hint('wolf',document.body.classList.contains('touch')?'🐺 Wolf circling — tap TORCH 🔥':'🐺 Wolf circling — Space for torch 🔥',1);}
     let tx=player.x,ty=player.y,sp=w.speed;
     if(dF<fireRadius*0.82&&dP>90){ // circle the light instead of entering it
       const ang=Math.atan2(w.y-FIRE.y,w.x-FIRE.x)+dt*0.55;
@@ -612,7 +631,7 @@ function update(dt){
     w.x+=dx/d*sp*dt; w.y+=dy/d*sp*dt;
     w.face=dx>0?1:-1;
     if(dP<34&&hurtCd<=0){
-      hurtCd=0.9; health-=13; shake=0.55; sfx.hurt();
+      hurtCd=1.3; health-=13; shake=0.55; sfx.hurt();
       burst(player.x,player.y-10,14,'#ff8a7a',130,0.55,4);
       floater(player.x,player.y-48,'🐺 -13 HP! Swing your torch!','#ff9d8a');
       w.state='flee'; w.fleeTimer=1.6; // bites, then backs off
@@ -797,6 +816,7 @@ function drawWolf(w){
   }
   ctx.restore();
 }
+const darkCanvas=document.createElement('canvas'),darkCtx=darkCanvas.getContext('2d');
 function draw(){
   ctx.clearRect(0,0,W,H);
   // backdrop outside arena
@@ -871,11 +891,10 @@ function draw(){
 
   // night darkness with firelight + torch holes
   if(phase==='night'&&state!=='menu'){
-    if(!draw._dark)draw._dark=document.createElement('canvas');
-    const dark=draw._dark;
+    const dark=darkCanvas;
     const dw=Math.max(2,Math.floor(WORLD.w/2)),dh=Math.max(2,Math.floor(WORLD.h/2));
     if(dark.width!==dw||dark.height!==dh){dark.width=dw;dark.height=dh;}
-    const dctx=dark.getContext('2d');
+    const dctx=darkCtx;
     dctx.globalCompositeOperation='source-over'; dctx.clearRect(0,0,dw,dh);
     dctx.fillStyle='rgba(4,10,26,0.52)'; dctx.fillRect(0,0,dark.width,dark.height);
     dctx.globalCompositeOperation='destination-out';
