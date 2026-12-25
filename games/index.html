@@ -48,7 +48,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="setrow"><span>Sound</span><button class="switch" id="setSound" aria-label="Sound"></button></div>
 <div class="setrow"><span>Music</span><button class="switch" id="setMusic" aria-label="Music"></button></div>
 <div class="setrow"><span>Fullscreen</span><button id="fsBtn" style="padding:9px 16px">⛶ Enter</button></div>
-<div class="setrow"><span>☁️ Google cloud save<br><small id="cloudStatus" style="opacity:.75">Not connected</small><br><small style="opacity:.75">Ek baar login karo, phir save rahega</small></span><button id="googleBtn" style="padding:10px 16px;background:#fff;color:#222">G Sign in</button></div>
+<div class="setrow"><span>☁️ Google cloud save<br><small id="cloudStatus" style="opacity:.75">Not connected</small><br><small style="opacity:.75">Log in once, it stays saved</small></span><button id="googleBtn" style="padding:10px 16px;background:#fff;color:#222">G Sign in</button></div>
 <div class="setrow"><span>Reset scores & favourites</span><button id="resetBtn" style="padding:9px 16px;background:#ff5a6e;color:#fff">Reset</button></div></div>
 <div class="stats"><div class="stat"><b id="stGames">13</b><span>Games & Apps</span></div><div class="stat"><b id="stPlays">0</b><span>Your plays</span></div><div class="stat"><b id="stBest">0</b><span>Total best score</span></div></div>
 <div class="panel open" id="panel-leaderboard"><h3>🏆 Leaderboard</h3>
@@ -59,7 +59,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="chips" id="chips"></div>
 <div id="lastPlayed"></div>
 <div class="grid" id="grid"></div>
-<p class="foot">Made by <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v2.2</p>
+<p class="foot">Made by <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v2.3</p>
 </div>
 <script>
 const GAMES=[
@@ -239,7 +239,7 @@ const IN_APP=(()=>{let f=false;try{f=sessionStorage.getItem('arcadeInApp')==='1'
 const CHROME_AUTH=_qs.get('chromeauth')==='1';
 function openChromeAuth(){
  const st=document.getElementById('cloudStatus');
- if(st)st.textContent='Chrome khul raha hai login ke liye…';
+ if(st)st.textContent='Chrome is opening for login…';
  window.location.href='intent://coolyash210.github.io/gravity-bloom/games/?chromeauth=1#Intent;scheme=https;package=com.android.chrome;end';
  setTimeout(()=>{if(!document.hidden)window.location.href='https://coolyash210.github.io/gravity-bloom/games/?chromeauth=1';},1800);
 }
@@ -248,35 +248,38 @@ function showChromeAuth(){
  ov.id='chromeAuth';
  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#0b1026;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:system-ui,sans-serif';
  ov.innerHTML='<div style="font-size:44px">🎮</div><h2 style="margin:0">ArcadeHub Login</h2>'
-  +'<p id="caMsg" style="opacity:.85;margin:0">Chrome se ek tap mein login karo,<br>phir seedha app mein wapas aa jaoge.</p>'
+  +'<p id="caMsg" style="opacity:.85;margin:0">Log in with one tap in Chrome,<br>then you will return straight to the app.</p>'
   +'<div id="caBtn"></div>'
-  +'<a id="caBack" href="#" style="display:none;background:#ffb340;color:#222;font-weight:700;padding:14px 22px;border-radius:14px;text-decoration:none">▶ App mein wapas jao</a>';
+  +'<a id="caBack" href="#" style="display:none;background:#ffb340;color:#222;font-weight:700;padding:14px 22px;border-radius:14px;text-decoration:none">▶ Return to app</a>';
  document.body.appendChild(ov);
  const done=tok=>{
-   document.getElementById('caMsg').textContent='Login ho gaya, app mein wapas ja rahe ho…';
+   document.getElementById('caMsg').textContent='Login successful, returning to the app…';
    const back=document.getElementById('caBack');
-   back.href='arcadehub://auth#id_token='+tok;
+   const ret='intent://auth#Intent;scheme=arcadehub;package=com.yash.gamesapps;S.id_token='+encodeURIComponent(tok)+';end';
+   back.href=ret;
    back.style.display='inline-block';
    document.getElementById('caBtn').style.display='none';
-   setTimeout(()=>{window.location.href=back.href;},600);
+   window.location.href=ret;
+   setTimeout(()=>{if(!document.hidden)window.location.href=ret;},800);
+   setTimeout(()=>{if(!document.hidden)document.getElementById('caMsg').textContent='Tap Return to app to finish signing in.';},2500);
  };
  loadScript('https://accounts.google.com/gsi/client').then(()=>{
    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:r=>{
      if(r&&r.credential)done(r.credential);
-     else document.getElementById('caMsg').textContent='Login nahi hua — dobara try karo.';
+     else document.getElementById('caMsg').textContent='Login did not complete — please try again.';
    }});
    google.accounts.id.renderButton(document.getElementById('caBtn'),
      {theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',width:280});
    google.accounts.id.prompt();
  }).catch(()=>{
-   document.getElementById('caMsg').textContent='Google login load nahi hua — internet check karke page refresh karo.';
+   document.getElementById('caMsg').textContent='Google login could not load — check your internet and refresh the page.';
  });
 }
 async function initCloud(){
  const btn=document.getElementById('googleBtn'),st=document.getElementById('cloudStatus');
  if(IN_APP&&!CHROME_AUTH){btn.onclick=()=>{if(cloudUser&&window.firebase){firebase.auth().signOut();}else openChromeAuth();};}
  if(CHROME_AUTH){showChromeAuth();return;}
- if(location.protocol==='file:'){btn.textContent='G Sign in';st.textContent='Chrome se login hoga, phir app mein wapas';btn.onclick=()=>openChromeAuth();return;}
+ if(location.protocol==='file:'){btn.textContent='G Sign in';st.textContent='Login happens in Chrome, then back to the app';btn.onclick=()=>openChromeAuth();return;}
  if(!FIREBASE_CONFIG){btn.onclick=()=>{st.textContent='Setup pending — ask Muse to connect Firebase';};return;}
  try{
   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
@@ -288,10 +291,18 @@ async function initCloud(){
   const appTok=(location.hash.match(/apptoken=([^&]+)/)||[])[1];
   if(appTok){
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-    st.textContent='Login ho raha hai…';
-    try{await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(decodeURIComponent(appTok)));}
-    catch(e){window._appTokFailed=true;st.textContent='Login expire ho gaya — dobara try karo';btn.textContent='G Sign in dobara';
-      btn.onclick=()=>openChromeAuth();}
+    st.textContent='Signing you in…';
+    const tok=decodeURIComponent(appTok);
+    const waitFb=async()=>{for(let i=0;i<50&&!(window.firebase&&firebase.auth);i++)await new Promise(r=>setTimeout(r,100));};
+    let lastErr=null,signed=null;
+    for(let attempt=0;attempt<2&&!signed;attempt++){
+      try{await waitFb();signed=await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok));}
+      catch(e){lastErr=e;if(attempt===0)await new Promise(r=>setTimeout(r,1000));}
+    }
+    if(signed&&signed.user){window._appTokFailed=false;st.textContent='Signed in as '+(signed.user.displayName||signed.user.email||'player');}
+    else{window._appTokFailed=true;
+      st.textContent='Sign-in failed'+(lastErr?': '+((lastErr.code||'')+' '+(lastErr.message||lastErr)).trim():'')+' — please try again';
+      btn.textContent='G Sign in again';btn.onclick=()=>openChromeAuth();}
   }
   firebase.auth().onAuthStateChanged(async u=>{
     cloudUser=u;
@@ -299,7 +310,7 @@ async function initCloud(){
       try{const snap=await firebase.firestore().collection('arcadehub').doc(u.uid).get();
         if(snap.exists)applyCloudData(snap.data());else await cloudSave();}catch(e){}
       await updateLeaderboardEntry();loadLeaderboard();
-    }else{btn.textContent=window._appTokFailed?'G Sign in dobara':'G Sign in';st.textContent=window._appTokFailed?'Login expire ho gaya — dobara try karo':'Not connected';loadLeaderboard();
+    }else{btn.textContent=window._appTokFailed?'G Sign in again':'G Sign in';if(!window._appTokFailed)st.textContent='Not connected';loadLeaderboard();
       /* Sign-in only when user taps G Sign in. */}
   });
   btn.onclick=async()=>{
