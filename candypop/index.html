@@ -686,7 +686,7 @@ body::before{opacity:.16}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v4.5 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.6 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -696,17 +696,9 @@ body::before{opacity:.16}
       <button class="iconbtn" id="soundBtn" aria-label="sound">♪</button>
       <button class="iconbtn" id="homeBtn" aria-label="home">⌂</button>
     </div>
-    <h1 class="logo">Candy Pop<br>Mania</h1>
-    <div class="tag" id="tagline">Match candies, pop specials, clear 10,000 levels!</div>
-    <div id="mapTools">
-      <button class="iconbtn wide" id="continueBtn">▶ Level 1</button>
-      <input id="jumpInput" type="number" inputmode="numeric" min="1" max="10000" placeholder="Level #">
-      <button class="iconbtn wide" id="jumpBtn">Go</button>
-      <button class="iconbtn wide" id="dailyBtn">🎁</button>
-    </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div><button class="iconbtn wide" id="mapJumpCurrent" aria-label="Jump to current level">◎ Current</button>
-    <div class="foot">Candy Pop Mania v4.5 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.6 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -3022,7 +3014,7 @@ const $=id=>document.getElementById(id);
 const R=8,C=8;
 /*PURE-START*/
 const TOTAL_LEVELS=10000,EP_SIZE=20;
-const GAME_VERSION="4.5",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
+const GAME_VERSION="4.6",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const EP_A=["Candy","Sugar","Jelly","Lollipop","Cupcake","Bubblegum","Caramel","Marshmallow","Peppermint","Frosting","Gummy","Chocolate","Rainbow","Honey","Berry","Vanilla","Toffee","Sherbet","Meringue","Bonbon","Sprinkle","Licorice","Pudding","Waffle","Donut"];
 const EP_B=["Meadows","Mountains","Beach","Forest","Castle","Village","Harbour","Gardens","Caves","Island","Valley","Bakery","Market","Lagoon","Summit","Orchard","Falls","Desert","Reef","Tower"];
@@ -3841,14 +3833,13 @@ function armHint(){clearHint();
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");}
 function applyLang(){
  const t=L();
- $("tagline").textContent=t.tag;const _ht=$("homeTagline");if(_ht)_ht.textContent=t.tag;$("movesLab").textContent=t.moves;$("scoreLab").textContent=t.score;
+ const _mt=$("tagline");if(_mt)_mt.textContent=t.tag;const _ht=$("homeTagline");if(_ht)_ht.textContent=t.tag;$("movesLab").textContent=t.moves;$("scoreLab").textContent=t.score;
  if(cur)$("targetLab").textContent=goalSummary(cur).label;else $("targetLab").textContent=t.target;$("shuffleLab").textContent=t.shuffle;$("restartLab").textContent=t.restart;
- $("jumpBtn").textContent=t.go;
  $("soundBtn").textContent=save.sound?"♪":"✕";
  $("soundBtn").style.opacity=save.sound?1:.55;
  $("starPill").textContent=starTotalText();const _hp=$("homeStarPill");if(_hp)_hp.textContent=starTotalText();
  document.querySelectorAll(".foot").forEach(f=>f.textContent="Candy Pop Mania v"+GAME_VERSION+" • "+TOTAL_LEVELS.toLocaleString("en-IN")+" levels • by Yash");
- syncUnlocked();$("continueBtn").textContent="▶ "+t.level+" "+Math.min(save.unlocked,TOTAL_LEVELS);
+ syncUnlocked();
  renderHome();
  if(cur)$("lvlPill").textContent=t.level+" "+cur.n+(cur.boss?" 👑":"");
  renderGoals();
@@ -3862,7 +3853,7 @@ const NODE_GAP=92,EP_GAP=118; /* v4.3: banner gets its OWN row between episodes 
 /* Extra EP_GAP space is inserted at every episode boundary (between level
    20 boss and level 21, etc.) so the episode banner sits in empty space
    and never overlaps a node, crown, tree or the path nodes. */
-const yFor=n=>(TOTAL_LEVELS-n)*NODE_GAP+70+(Math.floor((TOTAL_LEVELS-1)/EP_SIZE)-Math.floor((n-1)/EP_SIZE))*EP_GAP;
+const yFor=n=>150+(n-1)*NODE_GAP+Math.floor((n-1)/EP_SIZE)*EP_GAP; /* v4.6: level 1 at TOP, increasing downwards */
 let mapRaf=false,flashLevel=0;
 const _mapPool=new Map();
 let _mapRange="",_mapEp=-1,_mapPathEl=null;
@@ -3882,9 +3873,9 @@ function renderMapWindow(force){
  const top=wrap.scrollTop-1400,bottom=wrap.scrollTop+vh+1400;
  /* invert yFor (incl. EP_GAP banner rows) by binary search */
  const levelAtY=y=>{let lo=1,hi=TOTAL_LEVELS;while(lo<hi){const mid=(lo+hi)>>1;
-   if(yFor(mid)>y)lo=mid+1;else hi=mid;}return lo;};
- let nHi=levelAtY(top)+2;
- let nLo=levelAtY(bottom)-2;
+   if(yFor(mid)<y)lo=mid+1;else hi=mid;}return lo;};
+ let nLo=levelAtY(top)-2;
+ let nHi=levelAtY(bottom)+2;
  nLo=Math.max(1,nLo);nHi=Math.min(TOTAL_LEVELS,nHi);
  const range=nLo+"-"+nHi+"-"+save.unlocked+"-"+flashLevel;
  if(!force&&range===_mapRange)return;
@@ -3899,7 +3890,7 @@ function renderMapWindow(force){
  }
  const pts=[];for(let n=nLo;n<=nHi;n++)pts.push([50+34*Math.sin((n-1)*1.15),yFor(n)]);
  if(pts.length>1){
-  const topY=pts[pts.length-1][1]-70,botY=pts[0][1]+70;
+  const topY=pts[0][1]-70,botY=pts[pts.length-1][1]+70;
   let d="M "+(pts[0][0]*4)+" "+(pts[0][1]-topY);
   for(let i=1;i<pts.length;i++){const[x,y]=pts[i],[px,py]=pts[i-1];
    d+=" Q "+(px*4)+" "+((py+y)/2-topY)+" "+(x*4)+" "+(y-topY);}
@@ -3913,7 +3904,7 @@ function renderMapWindow(force){
   const info=episodeInfo(ep),key="ep"+ep;want.add(key);
   _poolEl(key,()=>{
    const el=document.createElement("div");el.className="epBanner";
-   el.style.top=(yFor(info.from)+NODE_GAP/2+EP_GAP/2-24)+"px"; /* centred in banner row */
+   el.style.top=(yFor(info.from)-92)+"px"; /* v4.6: banner above episode first level */
    el.textContent="🍬 "+L().episode+" "+info.n+" • "+info.name+" ✨";
    return el;});
  }
@@ -3928,7 +3919,7 @@ function renderMapWindow(force){
    el.innerHTML=treeSVG(n%3,(info2.hue+110)%360);
    return el;});
   const _pos=(n-1)%EP_SIZE;
-  if(_pos!==0){const t2Key="tree2-"+n;want.add(t2Key);
+  if(_pos!==0&&_pos!==EP_SIZE-1){const t2Key="tree2-"+n;want.add(t2Key);
   _poolEl(t2Key,()=>{
    const el=document.createElement("div");el.className="mapTree";
    const tx2=onLeft?(86-(n%2)*4):(7+(n%2)*4),sz2=38+((n*13)%22);
@@ -4575,8 +4566,8 @@ async function loadLeaderboard(){
 function openChromeAuth(){
  const st=$("cloudStatus");st.textContent=L().chromeOpening;
  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
- const url=HOSTED_GAME+"?chromeauth=1&v=45&lang="+save.lang+"&state="+encodeURIComponent(state);
- window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=45&lang="+save.lang
+ const url=HOSTED_GAME+"?chromeauth=1&v=46&lang="+save.lang+"&state="+encodeURIComponent(state);
+ window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=46&lang="+save.lang
   +"&state="+encodeURIComponent(state)
   +"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";
 }
@@ -4819,16 +4810,6 @@ $("soundBtn").onclick=()=>{save.sound=!save.sound;ComboAudio.setMuted(!save.soun
  try{HostBridgeInst.emit("CONFIG_UPDATE",{muted:!save.sound});}catch(e){} // tell host (bi-directional mute sync)
  try{if(window.GameHubBridge.setMuted)window.GameHubBridge.setMuted(!save.sound);}catch(e){}
  if(save.sound)beep(880,.1,"triangle",.1);};
-$("continueBtn").onclick=()=>openLobby(Math.min(save.unlocked,TOTAL_LEVELS));
-function doJump(){
- const n=Math.floor(+$("jumpInput").value);
- if(!n||n<1||n>TOTAL_LEVELS)return;
- flashLevel=n;scrollToLevel(n,true);
- setTimeout(()=>{flashLevel=0;renderMapWindow();},2600);
- if(n>save.unlocked)setTimeout(()=>toast(L().locked),450);
-}
-$("jumpBtn").onclick=doJump;
-$("jumpInput").addEventListener("keydown",e=>{if(e.key==="Enter")doJump();});
 function claimDaily(){
  const today=new Date().toDateString();
  if(save.lastDaily===today){toast(L().dailyDone);return;}
@@ -4851,7 +4832,6 @@ function claimDaily(){
   +'<button class="bigbtn" id="pDailyOk">▶ '+(save.lang==="hi"?"Khelo!":"Play!")+"</button>");
  $("pDailyOk").onclick=hidePanel;
 }
-$("dailyBtn").onclick=claimDaily;
 $("homeDailyBtn").onclick=claimDaily;
 $("map").addEventListener("click",e=>{
  const node=e.target.closest(".mapNode");if(!node)return;
