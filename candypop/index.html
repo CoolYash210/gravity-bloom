@@ -387,11 +387,11 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
     <div id="goalBar"></div>
     <div id="boardWrap"><div id="board"><div id="grid"></div><canvas id="fxCanvas"></canvas><div id="fx"></div><div id="dragArrow">➤</div><div id="comboTxt"></div></div></div>
     <div class="controls">
-      <button class="iconbtn wide" id="hammerBtn">🔨 <span id="hammerCt">0</span></button>
+      <button class="iconbtn wide" id="hammerBtn" data-booster="lollipop_hammer" data-scope="inGame">🔨 <span id="hammerCt">0</span></button>
       <button class="iconbtn wide" id="shuffleBtn">⇄ <span id="shuffleLab">Shuffle</span> <span id="shuffleCt">0</span></button>
       <button class="iconbtn wide" id="movesBtn">+5 <span id="movesCt">0</span></button>
-      <button class="iconbtn wide" id="freeSwitchBtn">🔀 <span id="freeSwitchCt">0</span></button>
-      <button class="iconbtn wide" id="brushBtn">🖌️ <span id="brushCt">0</span></button>
+      <button class="iconbtn wide" id="freeSwitchBtn" data-booster="free_switch" data-scope="inGame">🔀 <span id="freeSwitchCt">0</span></button>
+      <button class="iconbtn wide" id="brushBtn" data-booster="color_brush" data-scope="inGame">🖌️ <span id="brushCt">0</span></button>
       <button class="iconbtn wide" id="restartBtn">↻ <span id="restartLab">Restart</span></button>
     </div>
   </div>
@@ -1312,6 +1312,761 @@ window.ComboAudioSynth=ComboAudioSynth;
 })();
 </script>
 <script>
+(function(){
+/**
+ * persistenceAdapter.js — player state store + host bridge contract.
+ * Zero dependencies, ES module, works in browser / WebView / postMessage.
+ *
+ * @typedef {object} BridgeEnvelope
+ * @property {"1.0"} version
+ * @property {string} eventId
+ * @property {string} type        SCORE_FLUSH | LEVEL_COMPLETE | BOOSTER_MUTATION | CUE | CONFIG_UPDATE | EXIT_REQUEST
+ * @property {"candy-pop-mania"} gameId
+ * @property {string} sessionId
+ * @property {number} timestamp
+ * @property {object} payload
+ *
+ * @typedef {object} PlayerState
+ * @property {number} schemaVersion
+ * @property {number} revision
+ * @property {number} updatedAt
+ * @property {string} playerId            GH-XXXXXX
+ * @property {{name:string, avatar:string, frame:string, updatedAt:number}} profile
+ * @property {{coins:number, lives:number, livesTs:number}} economy
+ * @property {{preGame:object, inGame:object}} boosters
+ * @property {{unlocked:number, levels:object}} saga
+ *        levels[n] = {stars, highScore, attempts, clearedAt}
+ * @property {{muted:boolean, reducedMotion:boolean, haptics:boolean,
+ *             quality:string, lang:string, updatedAt:number}} settings
+ * @property {Array<BridgeEnvelope>} pendingOutbox
+ */
+
+const GAME_ID = "candy-pop-mania";
+const SCHEMA_VERSION = 1;
+const STORAGE_PREFIX = "gamehub:candy_pop:v1:";
+const MAX_OUTBOX_RETRIES = 5;
+
+const uid = () =>
+  Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+/** @param {string} playerId @returns {PlayerState} */
+function createDefaultState(playerId) {
+  const now = Date.now();
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    revision: 0,
+    updatedAt: now,
+    playerId: playerId || "GH-" + Math.random().toString(36).slice(2, 8).toUpperCase(),
+    profile: { name: "Player", avatar: "🍬", frame: "", updatedAt: now },
+    economy: { coins: 100, lives: 5, livesTs: 0 },
+    boosters: {
+      preGame: { stripedWrapped: 2, colorBomb: 2, lucky: 2, extraMoves: 2 },
+      inGame: { hammer: 3, shuffle: 3, moves: 3, freeSwitch: 2, colorBrush: 2 }
+    },
+    saga: { unlocked: 1, levels: {} },
+    settings: {
+      muted: false, reducedMotion: false, haptics: true,
+      quality: "high", lang: "en", updatedAt: now
+    },
+    pendingOutbox: []
+  };
+}
+
+/** Migrate any older/partial state shape to the current schema. */
+function migrateState(raw, playerId) {
+  const base = createDefaultState(playerId || raw?.playerId);
+  if (!raw || typeof raw !== "object") return base;
+  const s = {
+    ...base, ...raw,
+    profile: { ...base.profile, ...(raw.profile || {}) },
+    economy: { ...base.economy, ...(raw.economy || {}) },
+    boosters: {
+      preGame: { ...base.boosters.preGame, ...(raw.boosters?.preGame || {}) },
+      inGame: { ...base.boosters.inGame, ...(raw.boosters?.inGame || {}) }
+    },
+    saga: {
+      unlocked: Math.max(1, raw.saga?.unlocked || 1),
+      levels: raw.saga?.levels || {}
+    },
+    settings: { ...base.settings, ...(raw.settings || {}) },
+    pendingOutbox: Array.isArray(raw.pendingOutbox) ? raw.pendingOutbox : []
+  };
+  s.schemaVersion = SCHEMA_VERSION;
+  return s;
+}
+
+/**
+ * Merge two states: saga progress is max-wins (stars/highScore/unlocked,
+ * attempts max, earliest clearedAt kept); profile/settings are
+ * timestamp-wins; economy/boosters take the newer state's values.
+ */
+function mergeSagaProgress(local, remote) {
+  if (!remote) return migrateState(local);
+  if (!local) return migrateState(remote);
+  const a = migrateState(local), b = migrateState(remote);
+  const newer = b.updatedAt >= a.updatedAt ? b : a;
+  const merged = migrateState(newer, a.playerId);
+  merged.revision = Math.max(a.revision, b.revision);
+  merged.updatedAt = Math.max(a.updatedAt, b.updatedAt);
+  merged.profile = (b.profile.updatedAt || 0) >= (a.profile.updatedAt || 0)
+    ? b.profile : a.profile;
+  merged.settings = (b.settings.updatedAt || 0) >= (a.settings.updatedAt || 0)
+    ? b.settings : a.settings;
+  merged.saga.unlocked = Math.max(a.saga.unlocked, b.saga.unlocked);
+  merged.saga.levels = {};
+  const keys = new Set([...Object.keys(a.saga.levels), ...Object.keys(b.saga.levels)]);
+  for (const k of keys) {
+    const x = a.saga.levels[k] || {}, y = b.saga.levels[k] || {};
+    merged.saga.levels[k] = {
+      stars: Math.max(x.stars || 0, y.stars || 0),
+      highScore: Math.max(x.highScore || 0, y.highScore || 0),
+      attempts: Math.max(x.attempts || 0, y.attempts || 0),
+      clearedAt: [x.clearedAt, y.clearedAt].filter(Boolean).sort()[0] || null
+    };
+  }
+  merged.pendingOutbox = [...a.pendingOutbox, ...b.pendingOutbox]
+    .filter((e, i, arr) => arr.findIndex((x) => x.eventId === e.eventId) === i);
+  return merged;
+}
+
+/** Build a BridgeEnvelope. @returns {BridgeEnvelope} */
+function makeEnvelope(type, payload, sessionId) {
+  return {
+    version: "1.0",
+    eventId: uid(),
+    type,
+    gameId: GAME_ID,
+    sessionId: sessionId || "local",
+    timestamp: Date.now(),
+    payload: payload || {}
+  };
+}
+
+/**
+ * Host bridge: talks to window.GameHubBridge when present, otherwise
+ * postMessage to the parent frame (WebView host). Every emit resolves
+ * {accepted, serverRevision}.
+ */
+class HostBridge {
+  constructor(opts = {}) {
+    this.sessionId = opts.sessionId || uid();
+    this.host = opts.host ||
+      (typeof window !== "undefined" ? window.GameHubBridge : null);
+    this._commandCbs = [];
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("message", (e) => {
+        const env = e.data;
+        if (env && env.gameId === GAME_ID && env.type === "CONFIG_UPDATE") {
+          this._dispatchCommand(env.payload || {});
+        }
+      });
+    }
+  }
+
+  /** @returns {Promise<{playerId?:string, state?:PlayerState, config?:object}>} */
+  async getSession() {
+    try {
+      if (this.host?.getSession) return (await this.host.getSession()) || {};
+    } catch (e) {}
+    return {};
+  }
+
+  /** @returns {Promise<{accepted:boolean, serverRevision?:number}>} */
+  async emit(type, payload) {
+    const envelope = makeEnvelope(type, payload, this.sessionId);
+    try {
+      if (this.host?.emit) {
+        const res = await this.host.emit(envelope);
+        return { accepted: res?.accepted !== false, serverRevision: res?.serverRevision, envelope };
+      }
+      if (typeof window !== "undefined" && window.parent && window.parent !== window) {
+        window.parent.postMessage(envelope, "*");
+        return { accepted: true, envelope };
+      }
+    } catch (e) {
+      return { accepted: false, envelope };
+    }
+    return { accepted: true, envelope }; // standalone: local-only accept
+  }
+
+  /** Ask the host to close the game (flush first via the store). */
+  async requestExit() {
+    try {
+      if (this.host?.requestExit) return await this.host.requestExit();
+      if (this.host?.onExit) this.host.onExit();
+    } catch (e) {}
+    return this.emit("EXIT_REQUEST", {});
+  }
+
+  /**
+   * Subscribe to host CONFIG_UPDATE commands {muted, reducedMotion, paused}.
+   * @returns {Function} unsubscribe
+   */
+  onHostCommand(cb) {
+    this._commandCbs.push(cb);
+    return () => {
+      this._commandCbs = this._commandCbs.filter((c) => c !== cb);
+    };
+  }
+
+  _dispatchCommand(config) {
+    this._commandCbs.forEach((cb) => { try { cb(config); } catch (e) {} });
+  }
+}
+
+/**
+ * GameStateStore — localStorage-backed player state with optimistic
+ * mutations, rollback on emit rejection, and a retrying pendingOutbox.
+ * Storage key: gamehub:candy_pop:v1:<playerId>
+ */
+class GameStateStore {
+  /**
+   * @param {object} opts
+   * @param {string} opts.playerId
+   * @param {HostBridge} [opts.bridge]
+   * @param {Storage} [opts.storage] defaults to localStorage when available
+   * @param {Function} [opts.isIdle] SCORE_FLUSH debounce gate (animation FSM)
+   */
+  constructor(opts = {}) {
+    this.bridge = opts.bridge || new HostBridge();
+    this.storage = opts.storage ||
+      (typeof localStorage !== "undefined" ? localStorage : null);
+    this.isIdle = opts.isIdle || (() => true);
+    this._subs = [];
+    this._flushTimer = null;
+    this._pendingScore = null;
+    const loaded = this._load(opts.playerId);
+    this.state = migrateState(loaded, opts.playerId);
+    this.key = STORAGE_PREFIX + this.state.playerId;
+    if (typeof document !== "undefined" && document.addEventListener) {
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) this.flushScore("EXIT");
+      });
+      window.addEventListener("pagehide", () => this.flushScore("EXIT"));
+    }
+  }
+
+  _load(playerId) {
+    if (!this.storage) return null;
+    try {
+      if (playerId) {
+        const raw = this.storage.getItem(STORAGE_PREFIX + playerId);
+        if (raw) return JSON.parse(raw);
+      }
+      // find any existing player slot
+      for (let i = 0; i < this.storage.length; i++) {
+        const k = this.storage.key(i);
+        if (k && k.startsWith(STORAGE_PREFIX)) {
+          return JSON.parse(this.storage.getItem(k));
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  /** Quota-safe persist: on quota error, trim outbox and retry once. */
+  _persist() {
+    if (!this.storage) return false;
+    try {
+      this.storage.setItem(this.key, JSON.stringify(this.state));
+      return true;
+    } catch (e) {
+      try {
+        this.state.pendingOutbox = this.state.pendingOutbox.slice(-10);
+        this.storage.setItem(this.key, JSON.stringify(this.state));
+        return true;
+      } catch (e2) { return false; }
+    }
+  }
+
+  getState() { return this.state; }
+
+  /** @returns {Function} unsubscribe */
+  subscribe(cb) {
+    this._subs.push(cb);
+    return () => { this._subs = this._subs.filter((c) => c !== cb); };
+  }
+
+  _notify() {
+    this._subs.forEach((cb) => { try { cb(this.state); } catch (e) {} });
+  }
+
+  /** Optimistic mutation: applies locally, persists, notifies. */
+  mutate(fn) {
+    fn(this.state);
+    this.state.revision++;
+    this.state.updatedAt = Date.now();
+    this._persist();
+    this._notify();
+    return this.state;
+  }
+
+  snapshot() { return JSON.parse(JSON.stringify(this.state)); }
+
+  rollbackSnapshot(snap) {
+    this.state = migrateState(snap, snap?.playerId);
+    this._persist();
+    this._notify();
+  }
+
+  /**
+   * Consume a booster optimistically; if the host rejects the
+   * BOOSTER_MUTATION emit, roll back to the pre-mutation snapshot.
+   */
+  async consumeBooster(scope, name) {
+    const bucket = this.state.boosters[scope];
+    if (!bucket || !(bucket[name] > 0)) return { ok: false, reason: "empty" };
+    const snap = this.snapshot();
+    this.mutate((s) => { s.boosters[scope][name]--; });
+    const res = await this.bridge.emit("BOOSTER_MUTATION", {
+      scope, name, delta: -1, remaining: this.state.boosters[scope][name],
+      playerId: this.state.playerId, revision: this.state.revision
+    });
+    if (!res.accepted) {
+      this.rollbackSnapshot(snap);
+      this._queueOutbox(res.envelope);
+      return { ok: false, reason: "rejected-rolled-back" };
+    }
+    return { ok: true, remaining: this.state.boosters[scope][name] };
+  }
+
+  /** Record a level result (max-wins stars/highScore) + LEVEL_COMPLETE emit. */
+  async recordLevelResult(level, { stars = 0, score = 0, cleared = false } = {}) {
+    const snap = this.snapshot();
+    this.mutate((s) => {
+      const cur = s.saga.levels[level] ||
+        { stars: 0, highScore: 0, attempts: 0, clearedAt: null };
+      cur.attempts++;
+      cur.stars = Math.max(cur.stars, stars);
+      cur.highScore = Math.max(cur.highScore, score);
+      if (cleared && !cur.clearedAt) cur.clearedAt = Date.now();
+      s.saga.levels[level] = cur;
+      if (cleared) s.saga.unlocked = Math.max(s.saga.unlocked, level + 1);
+    });
+    if (!cleared) return { ok: true };
+    const res = await this.bridge.emit("LEVEL_COMPLETE", {
+      level, stars, score, playerId: this.state.playerId,
+      revision: this.state.revision
+    });
+    if (!res.accepted) {
+      this.rollbackSnapshot(snap);
+      this._queueOutbox(res.envelope);
+      return { ok: false, reason: "rejected-rolled-back" };
+    }
+    if (res.serverRevision) {
+      this.state.revision = Math.max(this.state.revision, res.serverRevision);
+      this._persist();
+    }
+    return { ok: true };
+  }
+
+  /**
+   * Debounced SCORE_FLUSH: waits until the animation FSM is IDLE
+   * (or a LEVEL_END/EXIT reason forces it), coalescing rapid scores.
+   * @param {"CASCADE_SETTLED"|"LEVEL_END"|"EXIT"} reason
+   */
+  flushScore(reason, scorePayload) {
+    if (scorePayload) this._pendingScore = scorePayload;
+    const force = reason === "LEVEL_END" || reason === "EXIT";
+    clearTimeout(this._flushTimer);
+    const attempt = async () => {
+      if (!force && !this.isIdle()) {
+        this._flushTimer = setTimeout(attempt, 250);
+        return;
+      }
+      const payload = this._pendingScore || {};
+      this._pendingScore = null;
+      const res = await this.bridge.emit("SCORE_FLUSH", {
+        reason, playerId: this.state.playerId,
+        revision: this.state.revision, ...payload
+      });
+      if (!res.accepted) this._queueOutbox(res.envelope);
+    };
+    if (force) attempt();
+    else this._flushTimer = setTimeout(attempt, 400);
+  }
+
+  _queueOutbox(envelope) {
+    if (!envelope) return;
+    this.state.pendingOutbox.push({ ...envelope, retries: 0 });
+    this._persist();
+  }
+
+  /** Retry pending outbox envelopes, max 5 attempts each. */
+  async retryOutbox() {
+    const keep = [];
+    for (const env of this.state.pendingOutbox) {
+      if ((env.retries || 0) >= MAX_OUTBOX_RETRIES) continue; // give up
+      const res = await this.bridge.emit(env.type, env.payload);
+      if (!res.accepted) keep.push({ ...env, retries: (env.retries || 0) + 1 });
+    }
+    this.state.pendingOutbox = keep;
+    this._persist();
+    return keep.length;
+  }
+
+  /**
+   * Hydrate from the host session: merge host state (max-wins saga,
+   * timestamp-wins profile/settings), apply host config, retry outbox.
+   */
+  async hydrate() {
+    const session = await this.bridge.getSession();
+    if (session?.state) {
+      this.state = mergeSagaProgress(this.state, session.state);
+      this.key = STORAGE_PREFIX + this.state.playerId;
+      this._persist();
+      this._notify();
+    }
+    if (session?.config) this.bridge._dispatchCommand(session.config);
+    await this.retryOutbox();
+    return this.state;
+  }
+}
+
+
+
+window.PersistenceAdapter={GAME_ID,createDefaultState,migrateState,mergeSagaProgress,makeEnvelope,HostBridge,GameStateStore};
+})();
+</script>
+<script>
+(function(){
+/**
+ * selectors.js — pure view-model selectors for Candy Pop Mania HUD.
+ * Zero dependencies, ES module. Input is PlayerState (see
+ * persistenceAdapter.js) plus small runtime extras.
+ */
+
+const MAX_LIVES = 5;
+const LIFE_REGEN_MS = 30 * 60 * 1000;
+const TOTAL_LEVELS = 10000;
+
+const mmss = (ms) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" +
+    String(s % 60).padStart(2, "0");
+};
+
+/** Profile card view-model (home hub). */
+function selectProfileCard(state) {
+  const levels = state?.saga?.levels || {};
+  const stars = Object.values(levels).reduce((a, l) => a + (l.stars || 0), 0);
+  const unlocked = state?.saga?.unlocked || 1;
+  return {
+    playerId: state?.playerId || "GH-000000",
+    name: state?.profile?.name || "Player",
+    avatar: state?.profile?.avatar || "🍬",
+    frame: state?.profile?.frame || "",
+    coins: state?.economy?.coins || 0,
+    level: Math.min(unlocked, TOTAL_LEVELS),
+    totalLevels: TOTAL_LEVELS,
+    stars,
+    maxStars: TOTAL_LEVELS * 3,
+    progressPct: Math.max(0, Math.min(100, (unlocked - 1) / TOTAL_LEVELS * 100))
+  };
+}
+
+/**
+ * Saga map view-model. Only a window around the current level is
+ * materialised (virtualised map); boundaries are clamped.
+ * @param {object} state @param {number} [totalLevels]
+ * @param {object} [opts] {center, radius}
+ */
+function selectSagaMapView(state, totalLevels = TOTAL_LEVELS, opts = {}) {
+  const unlocked = Math.max(1, Math.min(totalLevels, state?.saga?.unlocked || 1));
+  const center = Math.max(1, Math.min(totalLevels, opts.center || unlocked));
+  const radius = opts.radius ?? 30;
+  const from = Math.max(1, center - radius);
+  const to = Math.min(totalLevels, center + radius);
+  const levels = state?.saga?.levels || {};
+  const nodes = [];
+  for (let n = from; n <= to; n++) {
+    nodes.push({
+      level: n,
+      locked: n > unlocked,
+      current: n === unlocked,
+      boss: n % 20 === 0,
+      stars: levels[n]?.stars || 0,
+      highScore: levels[n]?.highScore || 0
+    });
+  }
+  return { unlocked, current: unlocked, from, to, totalLevels, nodes };
+}
+
+/**
+ * Lives HUD: count, FULL flag, nextLifeAt epoch, MM:SS countdown.
+ * @param {object} state @param {number} [nowMs]
+ */
+function selectLivesHud(state, nowMs = Date.now()) {
+  let lives = Math.max(0, Math.min(MAX_LIVES, state?.economy?.lives ?? MAX_LIVES));
+  const livesTs = state?.economy?.livesTs || 0;
+  let nextLifeAt = null;
+  if (lives < MAX_LIVES && livesTs) {
+    const gained = Math.floor((nowMs - livesTs) / LIFE_REGEN_MS);
+    if (gained > 0) lives = Math.min(MAX_LIVES, lives + gained);
+    if (lives < MAX_LIVES) {
+      nextLifeAt = livesTs + (gained + 1) * LIFE_REGEN_MS;
+    }
+  }
+  const full = lives >= MAX_LIVES;
+  return {
+    lives,
+    maxLives: MAX_LIVES,
+    full,
+    nextLifeAt: full ? null : nextLifeAt,
+    countdown: full ? "FULL" : mmss((nextLifeAt || nowMs) - nowMs),
+    label: full ? "❤️ FULL" : "❤️ " + lives + " · " + mmss((nextLifeAt || nowMs) - nowMs)
+  };
+}
+
+const PRE_GAME = [
+  ["striped_wrapped_start", "stripedWrapped", "⚡🎀 Striped + Wrapped start"],
+  ["color_bomb_start", "colorBomb", "💣 Colour Bomb start"],
+  ["lucky_candy", "lucky", "🍀 Lucky Candy"],
+  ["extra_moves", "extraMoves", "➕ Extra Moves +5"]
+];
+const IN_GAME = [
+  ["lollipop_hammer", "hammer", "🍭 Lollipop Hammer"],
+  ["free_switch", "freeSwitch", "🔀 Free Switch"],
+  ["color_brush", "colorBrush", "🖌️ Colour Brush"]
+];
+
+/**
+ * Booster toggles for lobby (preGame) and in-game bar.
+ * @param {object} state
+ * @param {object} [ui] {selected:Set|object, inputLocked:boolean}
+ */
+function selectBoosterToggles(state, ui = {}) {
+  const selected = ui.selected || {};
+  const isSel = (id) => selected instanceof Set ? selected.has(id) : !!selected[id];
+  const map = (defs, bucket) => defs.map(([id, key, label]) => {
+    const count = state?.boosters?.[bucket]?.[key] || 0;
+    return {
+      id, key, label, count,
+      selected: isSel(id),
+      enabled: count > 0 && !ui.inputLocked
+    };
+  });
+  return {
+    preGame: map(PRE_GAME, "preGame"),
+    inGame: map(IN_GAME, "inGame")
+  };
+}
+
+const COMBO_LABELS = ["", "", "Sweet!", "Tasty!", "Delicious!", "Divine!"];
+
+/**
+ * Gameplay HUD view-model.
+ * @param {object} state
+ * @param {object} runtime {score,target,movesLeft,cascade,inputLocked}
+ */
+function selectGameplayHud(state, runtime = {}) {
+  const score = runtime.score || 0, target = runtime.target || 0;
+  const ratio = target > 0 ? score / target : 0;
+  return {
+    score,
+    target,
+    movesLeft: runtime.movesLeft ?? 0,
+    movesLow: (runtime.movesLeft ?? 99) <= 5,
+    comboLabel: COMBO_LABELS[Math.min(runtime.cascade || 0, COMBO_LABELS.length - 1)] || "",
+    starProgress: {
+      stars: ratio >= 1.6 ? 3 : ratio >= 1.2 ? 2 : ratio >= 1 ? 1 : 0,
+      pct: Math.max(0, Math.min(100, ratio / 1.6 * 100)),
+      nextStarAt: ratio < 1 ? target : ratio < 1.2 ? Math.round(target * 1.2)
+        : ratio < 1.6 ? Math.round(target * 1.6) : null
+    },
+    muted: !!state?.settings?.muted,
+    reducedMotion: !!state?.settings?.reducedMotion,
+    inputLocked: !!runtime.inputLocked
+  };
+}
+
+
+
+/**
+ * hudBindings.js — bind GameStateStore + animation engine to HUD DOM.
+ * Zero dependencies, ES module. DOM writes are rAF-batched; a 1000ms
+ * lives ticker pauses while the document is hidden or the game paused,
+ * and grants a life when nextLifeAt passes. destroy() removes every
+ * listener/subscription/timer it created.
+ */
+
+const $ = (root, sel) => root?.querySelector ? root.querySelector(sel) : null;
+
+/**
+ * @param {object} opts
+ * @param {object} opts.store GameStateStore (getState/subscribe/mutate/consumeBooster)
+ * @param {object} [opts.engine] match3AnimationEngine (state/isInputLocked/onTransition)
+ * @param {object} [opts.bridge] HostBridge (requestExit)
+ * @param {Element} [opts.root] defaults to document
+ * @param {Function} [opts.getRuntime] () => {score,target,movesLeft,cascade}
+ * @param {object} [opts.callbacks] {onBooster(id,scope), onScrollToCurrent(level)}
+ * @returns {{destroy:Function, refresh:Function}}
+ */
+function bindGameHubHud(opts = {}) {
+  const store = opts.store;
+  const engine = opts.engine || null;
+  const bridge = opts.bridge || store?.bridge || null;
+  const root = opts.root || (typeof document !== "undefined" ? document : null);
+  const getRuntime = opts.getRuntime || (() => ({}));
+  const callbacks = opts.callbacks || {};
+  let destroyed = false;
+  let rafId = null;
+  let paused = false;
+  const selected = new Set();
+
+  const els = {
+    profileName: $(root, "#homeName"),
+    profileId: $(root, "#homePlayerId"),
+    profileAvatar: $(root, "#homeAvatar"),
+    profileProgress: $(root, "#homeProgress"),
+    livesPills: root?.querySelectorAll ?
+      [...root.querySelectorAll("#livesPill,#mapLivesPill,#lobbyLivesPill")] : [],
+    board: $(root, "#board"),
+    score: $(root, "#scoreVal"),
+    moves: $(root, "#movesVal"),
+    target: $(root, "#targetVal"),
+    mapWrap: $(root, "#mapWrap"),
+    backButtons: root?.querySelectorAll ?
+      [...root.querySelectorAll("#homeBtn,#lbBackBtn")] : []
+  };
+
+  function render() {
+    if (destroyed || !store) return;
+    const state = store.getState();
+    const profile = selectProfileCard(state);
+    if (els.profileName) els.profileName.textContent = profile.name;
+    if (els.profileId) els.profileId.textContent = "ID: " + profile.playerId;
+    if (els.profileAvatar) els.profileAvatar.textContent = profile.avatar;
+    if (els.profileProgress) els.profileProgress.style.width = profile.progressPct + "%";
+
+    const lives = selectLivesHud(state, Date.now());
+    els.livesPills.forEach((el) => { el.textContent = lives.label; });
+
+    const runtime = getRuntime();
+    const hud = selectGameplayHud(state, {
+      ...runtime,
+      inputLocked: engine ? engine.isInputLocked() : !!runtime.inputLocked
+    });
+    if (els.moves) els.moves.textContent = hud.movesLeft;
+    if (els.target) els.target.textContent = hud.target;
+    if (els.board) {
+      els.board.dataset.boardState = engine?.state || "IDLE";
+      els.board.dataset.locked = hud.inputLocked ? "true" : "false";
+      els.board.setAttribute("aria-disabled", hud.inputLocked ? "true" : "false");
+    }
+    // booster buttons: count/enabled/selected reflected for a11y + styling
+    const toggles = selectBoosterToggles(state, {
+      selected, inputLocked: hud.inputLocked
+    });
+    [...toggles.preGame, ...toggles.inGame].forEach((t) => {
+      const btn = $(root, '[data-booster="' + t.id + '"]');
+      if (!btn) return;
+      btn.dataset.count = t.count;
+      btn.dataset.locked = t.enabled ? "false" : "true";
+      btn.setAttribute("aria-disabled", t.enabled ? "false" : "true");
+      btn.classList.toggle("armed", t.selected);
+    });
+    return { profile, lives, hud, toggles };
+  }
+
+  /** rAF-batch DOM writes: many store/engine events -> one render. */
+  function schedule() {
+    if (destroyed || rafId != null) return;
+    if (typeof requestAnimationFrame === "undefined") { render(); return; }
+    rafId = requestAnimationFrame(() => { rafId = null; render(); });
+  }
+
+  const unsubStore = store?.subscribe ? store.subscribe(schedule) : null;
+  const unsubEngine = engine?.onTransition ? engine.onTransition(schedule) : null;
+
+  // Lives ticker: 1000ms, paused when hidden/paused, grants on nextLifeAt.
+  const ticker = setInterval(() => {
+    if (destroyed || paused) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    const state = store.getState();
+    const lives = selectLivesHud(state, Date.now());
+    if (lives.nextLifeAt && Date.now() >= lives.nextLifeAt &&
+        state.economy.lives < MAX_LIVES) {
+      store.mutate((s) => {
+        s.economy.lives = Math.min(MAX_LIVES, lives.lives);
+        s.economy.livesTs = s.economy.lives >= MAX_LIVES ? 0 : lives.nextLifeAt;
+      });
+    }
+    schedule();
+  }, 1000);
+
+  // Booster clicks: gated by input lock, consume through the store.
+  const boosterHandlers = [];
+  if (root?.querySelectorAll) {
+    root.querySelectorAll("[data-booster]").forEach((btn) => {
+      const handler = async () => {
+        if (destroyed) return;
+        if (engine?.isInputLocked()) return;
+        const id = btn.dataset.booster;
+        const scope = btn.dataset.scope || "inGame";
+        const toggles = selectBoosterToggles(store.getState(), { selected });
+        const all = [...toggles.preGame, ...toggles.inGame];
+        const t = all.find((x) => x.id === id);
+        if (!t || t.count <= 0) { callbacks.onBoosterEmpty?.(id); return; }
+        if (scope === "preGame") {
+          selected.has(id) ? selected.delete(id) : selected.add(id);
+          schedule();
+          callbacks.onBooster?.(id, scope, selected.has(id));
+          return;
+        }
+        const res = await store.consumeBooster(scope, t.key);
+        if (res.ok) callbacks.onBooster?.(id, scope, true);
+        schedule();
+      };
+      btn.addEventListener("click", handler);
+      boosterHandlers.push([btn, handler]);
+    });
+  }
+
+  // Map scroll-to-current + profile/back exit (USER_BACK).
+  function scrollToCurrent() {
+    const view = selectSagaMapView(store.getState());
+    if (callbacks.onScrollToCurrent) callbacks.onScrollToCurrent(view.current);
+    return view.current;
+  }
+  const backHandlers = [];
+  els.backButtons.forEach((btn) => {
+    const handler = () => {
+      if (bridge?.requestExit) bridge.requestExit("USER_BACK");
+      callbacks.onExit?.("USER_BACK");
+    };
+    btn.addEventListener("click", handler);
+    backHandlers.push([btn, handler]);
+  });
+
+  render();
+
+  return {
+    refresh: schedule,
+    scrollToCurrent,
+    setPaused(v) { paused = !!v; },
+    destroy() {
+      destroyed = true;
+      clearInterval(ticker);
+      if (rafId != null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(rafId);
+      }
+      rafId = null;
+      if (unsubStore) unsubStore();
+      // engine.onTransition returns the cb; no unsubscribe in engine API,
+      // the destroyed flag makes schedule() a no-op after destroy.
+      boosterHandlers.forEach(([btn, h]) => btn.removeEventListener("click", h));
+      backHandlers.forEach(([btn, h]) => btn.removeEventListener("click", h));
+    }
+  };
+}
+
+
+
+window.HudSelectors={selectProfileCard,selectSagaMapView,selectLivesHud,selectBoosterToggles,selectGameplayHud};window.bindGameHubHud=bindGameHubHud;
+})();
+</script>
+<script>
 "use strict";
 /* Candy Pop Mania v3 — original match-3 by Yash. No third-party assets/level data.
    Architecture: ENGINE = genLevel/setupBoard · RESOLVER = findMatches/expandClears/
@@ -1434,6 +2189,40 @@ window.AnimEngine=AnimEngine;
    resolveMove(grid,moveA,moveB,engine,audio) is available via CascadeResolver. */
 const ComboAudio=new ComboAudioSynth({muted:!save.sound,bridge:{}});
 window.ComboAudio=ComboAudio;
+/* Persistence store + host bridge (gamehub:candy_pop:v1:<playerId>) */
+const HostBridgeInst=new PersistenceAdapter.HostBridge({host:window.GameHubBridge});
+const GameStore=new PersistenceAdapter.GameStateStore({
+ playerId:save.playerId,bridge:HostBridgeInst,
+ isIdle:()=>AnimEngine.state==="IDLE"&&!busy});
+window.GameStore=GameStore;window.HostBridgeInst=HostBridgeInst;
+GameStore.mutate(st=>{
+ st.profile={name:save.playerName,avatar:save.avatar,frame:save.frame||"",updatedAt:Date.now()};
+ st.economy={coins:save.coins,lives:save.lives,livesTs:save.livesTs||0};
+ st.boosters={preGame:{...save.equip},inGame:{...save.boosters}};
+ st.saga.unlocked=save.unlocked;
+ st.settings={muted:!save.sound,reducedMotion:save.motion==="reduced",haptics:save.haptics,
+  quality:save.quality,lang:save.lang,updatedAt:Date.now()};
+ for(const k in save.best){const lv=st.saga.levels[k]||{stars:0,highScore:0,attempts:0,clearedAt:null};
+  lv.stars=Math.max(lv.stars,starsOf(+k));lv.highScore=Math.max(lv.highScore,save.best[k]||0);
+  st.saga.levels[k]=lv;}
+});
+window.GameHubBridge.getSession=async()=>({playerId:save.playerId,state:GameStore.getState()});
+window.GameHubBridge.emit=async(env)=>{console.debug("[bridge]",env.type,env.payload);return{accepted:true};};
+window.GameHubBridge.requestExit=async()=>{GameStore.flushScore("EXIT",{score,level:cur?cur.n:0});};
+window.GameHubBridge.onHostCommand=cb=>HostBridgeInst.onHostCommand(cb);
+HostBridgeInst.onHostCommand(cfg=>{
+ if(typeof cfg.muted==="boolean"){save.sound=!cfg.muted;ComboAudio.setMuted(cfg.muted);}
+ if(typeof cfg.reducedMotion==="boolean"){save.motion=cfg.reducedMotion?"reduced":"normal";
+  AnimEngine.setReducedMotion(cfg.reducedMotion);}
+ if(cfg.paused&&cur&&!over)showPause();
+ persist();applyLang();
+});
+GameStore.hydrate().catch(()=>{});
+/* HUD bindings: rAF-batched DOM, lives ticker, data-board-state/aria */
+window.HudBinding=bindGameHubHud({store:GameStore,engine:AnimEngine,bridge:HostBridgeInst,
+ getRuntime:()=>({score,target:cur?cur.target:0,movesLeft,cascade:0}),
+ callbacks:{onScrollToCurrent:n=>scrollToLevel(n,true),
+  onBoosterEmpty:()=>comboText(L().noBooster)}});
 const _emitCue=AnimEngine.emitCue.bind(AnimEngine);
 AnimEngine.emitCue=function(name,data){_emitCue(name,data);
  const map={banner:"banner",invalid:"invalid_swap",hammer:"hammer_swing",shuffle:"board_shuffle"};
@@ -1868,6 +2657,7 @@ async function trySwap(a,b){
 }
 async function afterMove(){
  render();
+ GameStore.flushScore("CASCADE_SETTLED",{score,level:cur?cur.n:0});
  if(goalMet()){await winLevel();return;}
  if(movesLeft<=0){loseLevel();return;}
  if(!findMove()){comboText(L().noMoves);await wait(900);shuffleBoard();}
@@ -2004,6 +2794,8 @@ async function winLevel(){
  const ts=totalStars(),mile=Math.floor(ts/30);
  if(mile>save.starMilestone){save.starMilestone=mile;save.boosters.hammer++;save.boosters.shuffle++;save.boosters.moves++;reward+=" 🎁";}
  haptic([40,60,40]);try{window.GameHubBridge.onLevelComplete(cur.n,st,score);}catch(e){}
+ GameStore.recordLevelResult(cur.n,{stars:st,score,cleared:true});
+ GameStore.flushScore("LEVEL_END",{score,level:cur.n,stars:st});
  const coinGain=10+st*5+(cur.boss?25:0);save.coins+=coinGain;reward+=" 🪙+"+coinGain;
  persist();applyLang();if(window.__cpSyncLeaderboard)window.__cpSyncLeaderboard();
  const t=L();
