@@ -2,7 +2,7 @@
 <title>Dancing Ball — ArcadeHub</title><meta name="description" content="Roll the neon ball along the glowing path to the beat. 12 original Bollywood-style and Hollywood-pop tracks. Tap to turn!">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#07031f;font-family:system-ui,-apple-system,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#game{position:fixed;top:0;left:0;width:100vw;height:100dvh;display:block;touch-action:none;background:#160a3a}
 #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5}
 #scoreBox{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 14px;min-width:150px}#score{font-size:26px;font-weight:900;line-height:1}#sub{font-size:13px;opacity:.92;margin-top:3px}
 #prog{height:6px;background:rgba(255,255,255,.2);border-radius:99px;margin-top:7px;overflow:hidden}#progBar{height:100%;width:0;background:linear-gradient(90deg,#ff5fa2,#ffd98a);border-radius:99px}
@@ -28,7 +28,7 @@
 <p>Roll along the neon path to the beat. <b>Tap to turn</b> at every corner, grab gems, finish the song!</p>
 <div id="songList"></div>
 <button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button>
-<p style="font-size:12px;opacity:.65">All 12 tracks are original, generated in-game in Bollywood &amp; Hollywood pop styles.</p></div></div>
+<p style="font-size:12px;opacity:.65">Dancing Ball v3.5 · All 12 tracks are original, generated in-game in Bollywood &amp; Hollywood pop styles.</p></div></div>
 <div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true"><div class="card"><div class="big" id="tutIcon"></div><h1 id="tutTitle" style="font-size:30px"></h1><p id="tutText"></p><div class="dots" id="tutDots"></div><button class="btn" id="tutNext">Next →</button></div></div>
 <div class="overlay hidden" id="pauseMenu"><div class="card"><h1 data-pause-title>⏸ PAUSED</h1>
 <button class="btn" id="resumeBtn" data-pause="resume">▶ RESUME</button><button class="btn secondary" id="pauseRestartBtn" data-pause="restart">↻ RESTART</button>
@@ -38,8 +38,14 @@
 <script>
 "use strict";
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
-let W=0,H=0,DPR=1;function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
-addEventListener('resize',resize);resize();
+let W=0,H=0,DPR=1;function resize(){DPR=Math.min(devicePixelRatio||1,2);
+ W=Math.max(320,(window.visualViewport&&visualViewport.width)||innerWidth||document.documentElement.clientWidth||360);
+ H=Math.max(480,(window.visualViewport&&visualViewport.height)||innerHeight||document.documentElement.clientHeight||640);
+ canvas.style.width=W+'px';canvas.style.height=H+'px';
+ canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,120));
+if(window.visualViewport)visualViewport.addEventListener('resize',resize);
+resize();setTimeout(resize,100);setTimeout(resize,600);
 
 /* ---------- 12 original generated tracks (no copyrighted songs) ----------
    Bollywood style: phrygian-dominant / harmonic-minor flavour, dhol-like
@@ -284,7 +290,7 @@ function draw(){const hue=track.hue,now=performance.now()/1000;
   ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;
   ctx.beginPath();ctx.arc(bp[0],by,R,0,7);ctx.stroke();ctx.shadowBlur=0;}
 function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
-  if(state==='playing'&&!tutorialOpen)update(dt);draw();requestAnimationFrame(loop);}
+  if(state==='playing'&&!tutorialOpen)update(dt);try{draw();}catch(e){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#160a3a';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText('🪩 Dancing Ball v3.5',canvas.width/2,canvas.height/2);ctx.font='18px sans-serif';ctx.fillText('Tap a song to play',canvas.width/2,canvas.height/2+36);}requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 </script>
 <script>/* ArcadeHub playtime tracking */
