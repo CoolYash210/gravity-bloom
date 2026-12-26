@@ -367,6 +367,37 @@ body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 .candy.t4 .stripes{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%)}
 .candy.t5 .stripes{inset:2% 13%;border-radius:50%}
 
+
+/* ===== v3.5 extra polish ===== */
+#app{padding-top:calc(10px + env(safe-area-inset-top));
+ padding-left:calc(12px + env(safe-area-inset-left));
+ padding-right:calc(12px + env(safe-area-inset-right))}
+.topbar,.hud,.controls{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.controls{padding-bottom:env(safe-area-inset-bottom)}
+/* multi-layer jelly: 2-layer = deep double ring + gloss; 1-layer = thin sheen */
+.cell.jelly1{box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),inset 0 -6px 10px rgba(0,180,220,.5),inset 0 5px 7px rgba(255,255,255,.55)}
+.cell.jelly2{background:radial-gradient(circle at 50% 42%,rgba(200,245,255,.95),rgba(90,200,255,.8) 58%,rgba(20,120,220,.85));
+ box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px rgba(0,150,255,.65),inset 0 -9px 13px rgba(0,90,200,.7),0 0 10px rgba(80,200,255,.8)}
+/* damaged blockers show cracks by remaining HP */
+.frost .cracks{position:absolute;inset:6%;pointer-events:none;opacity:.85;
+ background:linear-gradient(38deg,transparent 47%,rgba(60,30,10,.65) 48% 50%,transparent 52%),
+ linear-gradient(-52deg,transparent 46%,rgba(60,30,10,.55) 47% 49%,transparent 51%),
+ linear-gradient(95deg,transparent 48%,rgba(60,30,10,.45) 49% 51%,transparent 52%)}
+.frost.hp2 .cracks{opacity:.45}
+.frost.stone .cracks,.frost.choco .cracks{filter:invert(.75)}
+/* idle hint: warm glow ring, no filter repaint on the candy itself */
+.candy.hint{animation:hintGlow35 .6s ease-in-out infinite alternate;z-index:4}
+@keyframes hintGlow35{from{transform:scale(1)}to{transform:scale(1.17)}}
+.candy.hint::after{content:"";position:absolute;inset:-9%;border-radius:50%;z-index:-1;
+ border:3px solid #ffe082;box-shadow:0 0 16px 5px rgba(255,213,79,.95);animation:hintRing35 .6s ease-in-out infinite alternate}
+@keyframes hintRing35{from{opacity:.45;transform:scale(.92)}to{opacity:1;transform:scale(1.08)}}
+/* profile / leaderboard crisp, no overlap on narrow screens */
+.profileCard,.lbRow{min-width:0}
+.profileName,.playerId,.lbRow .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profileStats span{white-space:nowrap}
+.lbRow .rank,.lbRow b{flex:none}
+.drawer .row{min-width:0}.drawer .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 /* ===== v3 full-spec: lobby, drawer, lives, store, fx ===== */
 body.lowfx .decor *,body.lowfx #board::after{animation:none!important}
 #board.shakeBoard{animation:boardShake .45s ease}
@@ -2950,7 +2981,7 @@ if(!window.GameHubBridge.onCue)window.GameHubBridge.onCue=function(name,data){};
    handler was ever attached and nothing was clickable). */
 let board=[],jelly=[],frost=[],locks=[],blockerType=[],cur=null,score=0,movesLeft=0;
 let collected={},jellyLeft=0,cherriesGot=0,orderGot={striped:0,wrapped:0,bomb:0};
-let busy=false,selected=null,hintCells=null,hintTimer=null,lastSwap=null,over=false,hammerMode=false,freeSwitchMode=false,brushMode=false;
+let busy=false,selected=null,hintCells=null,hintTimer=null,lastSwap=null,over=false,hammerMode=false,freeSwitchMode=false,brushMode=false,rescueUsed=false;
 let levelRng=Math.random;
 const L=()=>I18N[save.lang]||I18N.en;
 const starsOf=n=>+(save.starsStr[n-1]||0);
@@ -3002,9 +3033,13 @@ AnimEngine.emitCue=function(name,data){_emitCue(name,data);
  const map={banner:"banner",invalid:"invalid_swap",hammer:"hammer_swing",shuffle:"board_shuffle"};
  if(map[name])ComboAudio.play(map[name],data||{});};
 /* audio */
-let AC=null;
+let AC=null;const _voiceLog=[]; // voice rate-limit: max ~14 concurrent/90ms, no clipping piles
 function beep(f,d,type,vol,when){
  if(!save.sound)return;
+ const nowMs=performance.now();
+ while(_voiceLog.length&&nowMs-_voiceLog[0]>90)_voiceLog.shift();
+ if(_voiceLog.length>=14)return;
+ _voiceLog.push(nowMs);
  try{
   if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
   if(AC.state==="suspended")AC.resume();
@@ -3160,6 +3195,7 @@ function render(){
   if(frost[r][c]>0){const bt=blockerType[r][c];
    html+='<div class="frost'+(bt===2?" choco":bt===3?" stone":frost[r][c]>1?" hp2":"")+'">'
     +(bt===2?"🍫":bt===3?"🪨":"🧁")
+    +((bt===2&&frost[r][c]<2)||(bt===3&&frost[r][c]<3)||(bt!==2&&bt!==3&&frost[r][c]>1)?'<span class="cracks"></span>':"")
     +(frost[r][c]>1?'<span class="hpPips">'+"●".repeat(frost[r][c])+"</span>":"")+"</div>";}
   else if(board[r][c]){
    let cls=candyHTML(board[r][c],r,c);
@@ -3225,15 +3261,15 @@ function expandClears(clear){
  while(queue.length){
   const[r,c]=queue.pop().split(",").map(Number),cell=board[r][c];
   if(frost[r][c]>0||!cell)continue;
-  if(cell.s===1){spawnBeam(r,c,true,(r+c)*15);for(let cc=0;cc<C;cc++)add(r,cc);}
-  else if(cell.s===2){spawnBeam(r,c,false,(r+c)*15);for(let rr=0;rr<R;rr++)add(rr,c);}
+  if(cell.s===1){spawnBeam(r,c,true,(r+c)*15);haptic(30);for(let cc=0;cc<C;cc++)add(r,cc);}
+  else if(cell.s===2){spawnBeam(r,c,false,(r+c)*15);haptic(30);for(let rr=0;rr<R;rr++)add(rr,c);}
   else if(cell.s===4){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)add(r+dr,c+dc);
     pendingWrapped.push([r,c]);const bd=$("board");if(bd){bd.classList.remove("shakeBoard");void bd.offsetWidth;bd.classList.add("shakeBoard");}haptic(45);}
   else if(cell.s===3){
    const counts={};
    for(let rr=0;rr<R;rr++)for(let cc=0;cc<C;cc++){const x=board[rr][cc];if(x&&x.t>=0)counts[x.t]=(counts[x.t]||0)+1;}
    let bt=0,bn=-1;for(const ty in counts)if(counts[ty]>bn){bn=counts[ty];bt=+ty;}
-   fxTethers=[];for(let rr=0;rr<R;rr++)for(let cc=0;cc<C;cc++)if(board[rr][cc]&&board[rr][cc].t===bt){
+   haptic([50,30,80]);fxTethers=[];for(let rr=0;rr<R;rr++)for(let cc=0;cc<C;cc++)if(board[rr][cc]&&board[rr][cc].t===bt){
     add(rr,cc);fxTethers.push({x1:(c+.5)/C,y1:(r+.5)/R,x2:(cc+.5)/C,y2:(rr+.5)/R});}
    if(!fxRaf)fxRaf=requestAnimationFrame(fxLoop);
    setTimeout(()=>{fxTethers=[];},save.motion==="reduced"?60:420);
@@ -3462,7 +3498,7 @@ async function afterMove(){
  render();
  GameStore.flushScore("CASCADE_SETTLED",{score,level:cur?cur.n:0});
  if(goalMet()){await winLevel();return;}
- if(movesLeft<=0){loseLevel();return;}
+ if(movesLeft<=0){if(!rescueUsed){showRescue();return;}loseLevel();return;}
  if(!findMove()){comboText(L().noMoves);await wait(900);shuffleBoard();}
  render();armHint();
 }
@@ -3479,7 +3515,7 @@ function shuffleBoard(){
 }
 function clearHint(){hintCells=null;if(hintTimer){clearTimeout(hintTimer);hintTimer=null;}}
 function armHint(){clearHint();
- hintTimer=setTimeout(()=>{if(!busy&&!over){hintCells=findMove();render();}},6000);}
+ hintTimer=setTimeout(()=>{if(!busy&&!over){hintCells=findMove();render();}},4500);}
 /* ---------- screens / flow ---------- */
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");}
 function applyLang(){
@@ -3581,7 +3617,7 @@ function startLevel(n){
  HostBridgeInst.emit("LEVEL_START",{level:n,playerId:save.playerId,livesLeft:save.lives});
  cur=genLevel(n);score=0;movesLeft=cur.moves;collected={};cherriesGot=0;
  orderGot={striped:0,wrapped:0,bomb:0};
- over=false;busy=false;selected=null;hammerMode=false;clearHint();
+ over=false;busy=false;selected=null;hammerMode=false;rescueUsed=false;clearHint();
  setupBoard();applyEquipment();
  document.body.style.setProperty("--hue",episodeInfo(cur.ep).hue);
  show("scrGame");applyLang();render();armHint();
@@ -3624,17 +3660,33 @@ async function winLevel(){
  if(cur.n<TOTAL_LEVELS)$("pNext").onclick=()=>{hidePanel();openLobby(cur.n+1);};
  $("pMap").onclick=()=>{hidePanel();goMap();};
 }
+/* Out-of-moves rescue: offered ONCE before game over. +5 via booster,
+   or 100 coins, or give up. Goal already met is checked before this. */
+function showRescue(){
+ over=true;clearHint();haptic([60,40,60]);sLose();
+ const t=L(),canBooster=save.boosters.moves>0,canCoins=save.coins>=100;
+ showPanel("<h2>😱 "+(save.lang==="hi"?"Moves khatam!":"Out of moves!")+"</h2>"
+  +"<p>"+goalText(cur)+"<br>"+t.yourScore+": <b>"+score+"</b> / "+cur.target+"<br>"
+  +(save.lang==="hi"?"Bas thoda aur! +5 moves leke jeet sakte ho.":"So close! Take +5 moves and finish it.")+"</p>"
+  +(canBooster?'<button class="bigbtn" id="pRescueBooster">+5 '+t.moves+" ("+save.boosters.moves+")</button>":"")
+  +(canCoins?'<button class="bigbtn" id="pRescueCoins">+5 '+t.moves+" · 🪙100</button>":"")
+  +'<button class="bigbtn pink" id="pRescueGiveUp">'+(save.lang==="hi"?"Chhodo, haar maan lo":"Give up")+"</button>");
+ const rescue=()=>{rescueUsed=true;movesLeft+=5;over=false;hidePanel();persist();render();armHint();comboText("+5");sSpecial();};
+ if(canBooster)$("pRescueBooster").onclick=()=>{save.boosters.moves--;rescue();};
+ if(canCoins)$("pRescueCoins").onclick=()=>{save.coins-=100;rescue();};
+ $("pRescueGiveUp").onclick=()=>{rescueUsed=true;hidePanel();loseLevel();};
+}
 function loseLevel(){
  over=true;clearHint();hammerMode=false;sLose();haptic(120);
 
  save.best[cur.n]=Math.max(save.best[cur.n]||0,score);persist();
  const t=L();
  showPanel("<h2>"+t.lose+"</h2><p>"+goalText(cur)+"<br>"+t.yourScore+": <b>"+score+"</b></p>"
-  +(save.boosters.moves>0?'<button class="bigbtn" id="pPlus5">+5 '+t.moves+" ("+save.boosters.moves+")</button>":"")
+  +(!rescueUsed&&save.boosters.moves>0?'<button class="bigbtn" id="pPlus5">+5 '+t.moves+" ("+save.boosters.moves+")</button>":"")
   +'<button class="bigbtn" id="pRetry">'+t.retry+"</button>"
   +'<button class="bigbtn pink" id="pMap">'+t.map+"</button>");
- if(save.boosters.moves>0)$("pPlus5").onclick=()=>{
-  save.boosters.moves--;persist();movesLeft+=5;over=false;hidePanel();render();armHint();};
+ if(!rescueUsed&&save.boosters.moves>0)$("pPlus5").onclick=()=>{
+  rescueUsed=true;save.boosters.moves--;persist();movesLeft+=5;over=false;hidePanel();render();armHint();};
  $("pRetry").onclick=()=>{hidePanel();startLevel(cur.n);};
  $("pMap").onclick=()=>{hidePanel();goMap();};
 }
@@ -3644,7 +3696,7 @@ function goMap(){
  clearHint();applyLang();show("scrMap");buildMap();
  scrollToLevel(Math.min(save.unlocked,TOTAL_LEVELS),true);
 }
-function goHome(){clearHint();applyLang();show("scrHome");}
+function goHome(){clearHint();document.body.style.setProperty("--hue",episodeInfo(Math.floor((Math.min(save.unlocked,TOTAL_LEVELS)-1)/EP_SIZE)).hue);applyLang();show("scrHome");}
 function showPause(){
  const t=L(),info=episodeInfo(cur.ep);
  showPanel("<h2>"+t.paused+"</h2><p>"+t.level+" "+cur.n+" • "+info.name+"<br>"+goalText(cur)+"</p>"
@@ -3988,7 +4040,8 @@ function renderDrawer(){
  $("drawerLives").textContent=livesText();
  $("drawerStreak").textContent="🔥 "+(save.streak||0);
  const need=(save.starChest+1)*30;
- $("starChestBtn").textContent=totalStars()>=need?"Claim 🎁":"★ "+totalStars()+"/"+need;
+ $("starChestBtn").textContent=totalStars()>=need?"Claim 🎁":"★ "+totalStars()+"/"+need
+  +" ("+Math.min(100,Math.round(totalStars()/need*100))+"%)";
  $("setSoundTgl").classList.toggle("on",!!save.sound);
  $("setHapticsTgl").classList.toggle("on",!!save.haptics);
  $("setQualityBtn").textContent=save.quality==="low"?"Low":"High";
@@ -4260,7 +4313,10 @@ $("editProfileBtn").onclick=showEditProfile;
 $("homeLangBtn").onclick=()=>$("langBtn").click();
 $("homeSoundBtn").onclick=()=>$("soundBtn").click();
 $("langBtn").onclick=()=>{save.lang=save.lang==="en"?"hi":"en";persist();applyLang();buildMap();if(cur)render();};
-$("soundBtn").onclick=()=>{save.sound=!save.sound;ComboAudio.setMuted(!save.sound);persist();applyLang();if(save.sound)beep(880,.1,"triangle",.1);};
+$("soundBtn").onclick=()=>{save.sound=!save.sound;ComboAudio.setMuted(!save.sound);persist();applyLang();
+ try{HostBridgeInst.emit("CONFIG_UPDATE",{muted:!save.sound});}catch(e){} // tell host (bi-directional mute sync)
+ try{if(window.GameHubBridge.setMuted)window.GameHubBridge.setMuted(!save.sound);}catch(e){}
+ if(save.sound)beep(880,.1,"triangle",.1);};
 $("continueBtn").onclick=()=>openLobby(Math.min(save.unlocked,TOTAL_LEVELS));
 function doJump(){
  const n=Math.floor(+$("jumpInput").value);
@@ -4300,7 +4356,18 @@ window.__candyBack=function(){
  return false;
 };
 LobbyStore.bindAccessibleModal($("ovl"),{onClose:()=>{if(!over)hidePanel();}});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){fxParts.length=0;fxTethers=[];clearHint();}});
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){fxParts.length=0;fxTethers=[];clearHint();
+  if(AC&&AC.state==="running")AC.suspend(); // pause audio, no zombie tones
+  try{GameStore.flushScore("EXIT",{score,level:cur?cur.n:0});}catch(e){}
+  persist();
+ }else if(AC&&AC.state==="suspended"&&save.sound)AC.resume();
+});
+window.addEventListener("pagehide",()=>{ // cleanup + no data loss on close
+ try{GameStore.flushScore("EXIT",{score,level:cur?cur.n:0});}catch(e){}
+ persist();clearHint();fxParts.length=0;fxTethers=[];
+ if(AC&&AC.state==="running")AC.suspend();
+});
 buildDecor("homeDecor");buildDecor("mapDecor");buildDecor("lbDecor");buildDecor("lobbyDecor");
 buildMap();applyLang();goHome();initCloud();
 setInterval(()=>{if(cloudUser)cloudSave();},30000);
