@@ -248,7 +248,7 @@ h1.logo{animation:logoFloat 3s ease-in-out infinite}
 .mapBush{position:absolute;pointer-events:none;z-index:0;filter:drop-shadow(0 5px 7px rgba(0,0,0,.35))}
 .mapFlower{position:absolute;pointer-events:none;z-index:0;font-size:17px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
 .mapNode{z-index:2}
-.epBanner{z-index:2}
+.epBanner{z-index:3;pointer-events:none}
 #scrLobby>*:not(.decor){position:relative;z-index:1}
 #lobbyDecor .floatCandy{display:none!important}
 /* v3.4 smoothness: GPU transforms, containment, no tap delay/highlight */
@@ -678,7 +678,7 @@ body::before{opacity:.16}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v4.2 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.3 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -698,7 +698,7 @@ body::before{opacity:.16}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div><button class="iconbtn wide" id="mapJumpCurrent" aria-label="Jump to current level">◎ Current</button>
-    <div class="foot">Candy Pop Mania v4.2 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.3 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -3014,7 +3014,7 @@ const $=id=>document.getElementById(id);
 const R=8,C=8;
 /*PURE-START*/
 const TOTAL_LEVELS=10000,EP_SIZE=20;
-const GAME_VERSION="4.2",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
+const GAME_VERSION="4.3",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const EP_A=["Candy","Sugar","Jelly","Lollipop","Cupcake","Bubblegum","Caramel","Marshmallow","Peppermint","Frosting","Gummy","Chocolate","Rainbow","Honey","Berry","Vanilla","Toffee","Sherbet","Meringue","Bonbon","Sprinkle","Licorice","Pudding","Waffle","Donut"];
 const EP_B=["Meadows","Mountains","Beach","Forest","Castle","Village","Harbour","Gardens","Caves","Island","Valley","Bakery","Market","Lagoon","Summit","Orchard","Falls","Desert","Reef","Tower"];
@@ -3238,6 +3238,16 @@ const L=()=>I18N[save.lang]||I18N.en;
 const starsOf=n=>+(save.starsStr[n-1]||0);
 function setStars(n,st){let s=save.starsStr;while(s.length<n)s+="0";save.starsStr=s.slice(0,n-1)+Math.max(st,starsOf(n))+s.slice(n);}
 function totalStars(){let t=0;for(const ch of save.starsStr)t+=+ch;return t;}
+/* v4.3 progress sync: unlocked must never lag behind cleared levels.
+   Screenshot bug: Level 8 cleared (stars saved) but button showed Level 4
+   because save.unlocked was stale (cloud/old save merge). Derive the
+   next level from the highest level with stars and max-wins it. */
+function syncUnlocked(){let hi=0;const str=save.starsStr||"";
+ for(let i=0;i<str.length;i++)if(+str[i]>0)hi=i+1;
+ if(hi>0)save.unlocked=Math.max(save.unlocked||1,Math.min(TOTAL_LEVELS,hi+1));
+ save.unlocked=Math.max(1,Math.min(TOTAL_LEVELS,save.unlocked||1));
+ return save.unlocked;}
+syncUnlocked();
 function starTotalText(){return "★ "+totalStars()+" / "+MAX_STARS;}
 /* Animation engine (inline module above): FSM + FIFO queue + VFX layer */
 const AnimEngine=new Match3AnimationEngine({reducedMotion:save.motion==="reduced",turbo:save.motion==="turbo"});
@@ -3803,7 +3813,7 @@ function applyLang(){
  $("soundBtn").style.opacity=save.sound?1:.55;
  $("starPill").textContent=starTotalText();const _hp=$("homeStarPill");if(_hp)_hp.textContent=starTotalText();
  document.querySelectorAll(".foot").forEach(f=>f.textContent="Candy Pop Mania v"+GAME_VERSION+" • "+TOTAL_LEVELS.toLocaleString("en-IN")+" levels • by Yash");
- $("continueBtn").textContent="▶ "+t.level+" "+Math.min(save.unlocked,TOTAL_LEVELS);
+ syncUnlocked();$("continueBtn").textContent="▶ "+t.level+" "+Math.min(save.unlocked,TOTAL_LEVELS);
  renderHome();
  if(cur)$("lvlPill").textContent=t.level+" "+cur.n+(cur.boss?" 👑":"");
  renderGoals();
@@ -3813,14 +3823,17 @@ function applyLang(){
    path/trees recreated, flicker/glitch while sliding. Now elements are
    created once per level, reused while in window, removed when far;
    re-render only when the visible level range actually changes. */
-const NODE_GAP=92;
-const yFor=n=>(TOTAL_LEVELS-n)*NODE_GAP+70;
+const NODE_GAP=92,EP_GAP=118; /* v4.3: banner gets its OWN row between episodes */
+/* Extra EP_GAP space is inserted at every episode boundary (between level
+   20 boss and level 21, etc.) so the episode banner sits in empty space
+   and never overlaps a node, crown, tree or the path nodes. */
+const yFor=n=>(TOTAL_LEVELS-n)*NODE_GAP+70+(Math.floor((TOTAL_LEVELS-1)/EP_SIZE)-Math.floor((n-1)/EP_SIZE))*EP_GAP;
 let mapRaf=false,flashLevel=0;
 const _mapPool=new Map();
 let _mapRange="",_mapEp=-1,_mapPathEl=null;
 function buildMap(){
  const map=$("map");
- map.style.height=(TOTAL_LEVELS*NODE_GAP+160)+"px";
+ map.style.height=(TOTAL_LEVELS*NODE_GAP+220+Math.floor((TOTAL_LEVELS-1)/EP_SIZE)*EP_GAP)+"px";
  _mapRange="";renderMapWindow(true);
 }
 function _poolEl(key,create){
@@ -3832,8 +3845,11 @@ function renderMapWindow(force){
  const wrap=$("mapWrap"),map=$("map");
  if(!wrap.clientHeight)return;
  const top=wrap.scrollTop-1400,bottom=wrap.scrollTop+wrap.clientHeight+1400;
- let nHi=Math.ceil(TOTAL_LEVELS-(top-70)/NODE_GAP);
- let nLo=Math.floor(TOTAL_LEVELS-(bottom-70)/NODE_GAP);
+ /* invert yFor (incl. EP_GAP banner rows) by binary search */
+ const levelAtY=y=>{let lo=1,hi=TOTAL_LEVELS;while(lo<hi){const mid=(lo+hi)>>1;
+   if(yFor(mid)>y)lo=mid+1;else hi=mid;}return lo;};
+ let nHi=levelAtY(top)+2;
+ let nLo=levelAtY(bottom)-2;
  nLo=Math.max(1,nLo);nHi=Math.min(TOTAL_LEVELS,nHi);
  const range=nLo+"-"+nHi+"-"+save.unlocked+"-"+flashLevel;
  if(!force&&range===_mapRange)return;
@@ -3862,7 +3878,7 @@ function renderMapWindow(force){
   const info=episodeInfo(ep),key="ep"+ep;want.add(key);
   _poolEl(key,()=>{
    const el=document.createElement("div");el.className="epBanner";
-   el.style.top=(yFor(info.from)+52)+"px";
+   el.style.top=(yFor(info.from)+NODE_GAP/2+EP_GAP/2-24)+"px"; /* centred in banner row */
    el.textContent="🍬 "+L().episode+" "+info.n+" • "+info.name+" ✨";
    return el;});
  }
@@ -3876,7 +3892,8 @@ function renderMapWindow(force){
    el.style.cssText="left:"+tx+"%;top:"+(y-6)+"px;width:"+sz+"px;height:"+Math.round(sz*1.35)+"px;margin-left:-"+Math.round(sz/2)+"px";
    el.innerHTML=treeSVG(n%3,(info2.hue+110)%360);
    return el;});
-  const t2Key="tree2-"+n;want.add(t2Key);
+  const _pos=(n-1)%EP_SIZE;
+  if(_pos!==0){const t2Key="tree2-"+n;want.add(t2Key);
   _poolEl(t2Key,()=>{
    const el=document.createElement("div");el.className="mapTree";
    const tx2=onLeft?(86-(n%2)*4):(7+(n%2)*4),sz2=38+((n*13)%22);
@@ -3891,6 +3908,7 @@ function renderMapWindow(force){
    _poolEl(fKey,()=>{const el=document.createElement("div");el.className="mapFlower";
     el.style.cssText="left:"+(onLeft?16:78)+"%;top:"+(y+58)+"px";
     el.textContent=["🌸","🌼","🌷","🌻"][n%4];return el;});}
+  } /* end banner-row decor guard */
   const nKey="node"+n;want.add(nKey);
   const locked=n>save.unlocked,st=starsOf(n);
   const sig=(locked?"L":"U")+st+(n===save.unlocked?"C":"")+(n===flashLevel?"F":"");
@@ -4200,7 +4218,7 @@ function confettiBurst(){
 function escHtml(x){return String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function cleanName(x){return String(x||"Player").replace(/[<>\n\r]/g,"").trim().slice(0,20)||"Player";}
 function renderHome(){
- const t=L(),ts=totalStars(),lvl=Math.min(save.unlocked,TOTAL_LEVELS);
+ syncUnlocked();const t=L(),ts=totalStars(),lvl=Math.min(save.unlocked,TOTAL_LEVELS);
  if(!$("homeName"))return;
  $("homeTagline").textContent=t.tag;
  $("homeAvatar").textContent=save.avatar||"🍬";
@@ -4462,7 +4480,7 @@ function applyCloudData(d){
  const cs=String(d.starsStr||"");let merged="";
  for(let i=0;i<Math.max(cs.length,save.starsStr.length);i++)
   merged+=Math.max(+(save.starsStr[i]||0),+(cs[i]||0));
- save.starsStr=merged.replace(/0+$/,"");
+ save.starsStr=merged.replace(/0+$/,"");syncUnlocked();
  save.coins=Math.max(save.coins,+d.coins||0);
  if(d.best)for(const k in d.best)save.best[k]=Math.max(save.best[k]||0,+d.best[k]||0);
  if(d.playerName&&save.playerName==="Player")save.playerName=cleanName(d.playerName);
@@ -4517,8 +4535,8 @@ async function loadLeaderboard(){
 function openChromeAuth(){
  const st=$("cloudStatus");st.textContent=L().chromeOpening;
  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
- const url=HOSTED_GAME+"?chromeauth=1&v=42&lang="+save.lang+"&state="+encodeURIComponent(state);
- window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=42&lang="+save.lang
+ const url=HOSTED_GAME+"?chromeauth=1&v=43&lang="+save.lang+"&state="+encodeURIComponent(state);
+ window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=43&lang="+save.lang
   +"&state="+encodeURIComponent(state)
   +"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";
 }
