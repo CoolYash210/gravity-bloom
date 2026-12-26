@@ -686,7 +686,7 @@ body::before{opacity:.16}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v4.4 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.5 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -706,7 +706,7 @@ body::before{opacity:.16}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div><button class="iconbtn wide" id="mapJumpCurrent" aria-label="Jump to current level">◎ Current</button>
-    <div class="foot">Candy Pop Mania v4.4 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.5 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -3022,7 +3022,7 @@ const $=id=>document.getElementById(id);
 const R=8,C=8;
 /*PURE-START*/
 const TOTAL_LEVELS=10000,EP_SIZE=20;
-const GAME_VERSION="4.4",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
+const GAME_VERSION="4.5",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const EP_A=["Candy","Sugar","Jelly","Lollipop","Cupcake","Bubblegum","Caramel","Marshmallow","Peppermint","Frosting","Gummy","Chocolate","Rainbow","Honey","Berry","Vanilla","Toffee","Sherbet","Meringue","Bonbon","Sprinkle","Licorice","Pudding","Waffle","Donut"];
 const EP_B=["Meadows","Mountains","Beach","Forest","Castle","Village","Harbour","Gardens","Caves","Island","Valley","Bakery","Market","Lagoon","Summit","Orchard","Falls","Desert","Reef","Tower"];
@@ -3045,8 +3045,8 @@ function genLevel(n){
  let types=n<=5?4:n<=10?5:(rng()<0.6+tier*0.35?6:5); /* v4 pacing ramp: L6-10 five colours, no sudden 6-colour spike */
  if(kind==="order"&&types>5&&rng()<0.55)types=5; // specials need room to form
  let moves=n<=5?20:15+Math.floor(rng()*5); // very hard: 15..19 after learning levels
- if(kind==="ingredients")moves+=2;
- if(kind==="jelly")moves+=2;
+ if(kind==="ingredients")moves+=5;
+ if(kind==="jelly")moves+=2; /* v4.5 sim: jelly/cherry goals were unreachable in move limit */
  if(boss)moves+=1;
  if(milestone)moves+=1;
  if(n<=10)moves=Math.max(moves,17); /* early pacing floor */
@@ -3062,11 +3062,11 @@ function genLevel(n){
     target). Target/move now scales by colour count, set near the 25th
     percentile of greedy play so it is difficult but beatable with specials;
     blockers + human (non-greedy) play eat into the margin. */
- const perMove={4:2600,5:1500,6:1250}[types]||1250; /* v3.7: 5/6-colour targets were far too low (L6 showed 5,900) — now tens of thousands; lobby/HUD/config all read lv.target */
+ const perMove={4:1900,5:1100,6:950}[types]||950; /* v4.5 sim: first-move play ~1200/move, best-move higher; difficult not impossible */ /* v3.7: 5/6-colour targets were far too low (L6 showed 5,900) — now tens of thousands; lobby/HUD/config all read lv.target */
  lv.target=Math.round(moves*perMove*(0.92+tier*0.22+rng()*0.14)*(boss?1.12:1)*(kind==="score"?1.08:1)/100)*100;
  if(kind==="collect"){
   const c1=Math.floor(rng()*types);let c2=Math.floor(rng()*types);if(c2===c1)c2=(c2+1)%types;
-  const each=Math.max(9,Math.round(moves*((n<=5?0.36:0.60)+tier*0.16)));
+  const each=Math.max(8,Math.round(moves*((n<=5?0.32:0.55)+tier*0.14)));
   lv.collect={};lv.collect[c1]=each;lv.collect[c2]=each;
   if(n>20&&rng()<0.65){let c3=Math.floor(rng()*types);if(!(c3 in lv.collect))lv.collect[c3]=Math.round(each*0.55);}
  }
@@ -3076,9 +3076,9 @@ function genLevel(n){
   lv.jellyLayers=(n>10&&["corners","cross","ring","diamond","checker","stripes"].includes(lv.jellyPattern)&&rng()<0.7+tier*0.25)?2:1;
   if(lv.jellyPattern==="full")lv.moves=Math.min(25,lv.moves+3);
  }
- if(kind==="ingredients")lv.ingredients=n<=5?1:Math.min(4,3+(rng()<0.3+tier*0.35?1:0));
+ if(kind==="ingredients")lv.ingredients=n<=5?1:Math.min(3,2+(rng()<0.25+tier*0.3?1:0));
  if(kind==="order"){
-  lv.order=n<=5?{striped:1,wrapped:0,bomb:0}:{striped:4,wrapped:1+(rng()<0.5?1:0),bomb:rng()<0.6?1:0};
+  lv.order=n<=5?{striped:1,wrapped:0,bomb:0}:{striped:3,wrapped:1,bomb:rng()<0.6?1:0} /* wrapped is rare: max 1 */;
  }
  /* v4.0: blockers ONLY in blocks/jelly levels. Score/collect/cherry/
     order boards are clean - goal is the challenge there. */
@@ -3385,8 +3385,8 @@ function setupBoard(){
  if(cur.kind==="ingredients"){
   const cols=[...Array(C).keys()].sort(()=>rng()-.5);
   for(let i=0;i<cur.ingredients;i++){
-   const c=cols[i];let r=0;while(r<R&&frost[r][c]>0)r++;
-   if(r<R)board[r][c]={t:-2,s:0};
+   const c=cols[i];let r=Math.min(2,R-2);while(r<R&&frost[r][c]>0)r++; /* cherries start mid-board: reachable drop */
+   if(r<R){board[r][c]={t:-2,s:0};locks[r][c]=false;}
   }
  }
  if(!findMove()){ // extremely defensive: clear blockers that choke the board
@@ -3419,22 +3419,40 @@ function findMatches(b){
  return groups;
 }
 function swapCells(a,b){const tmp=board[a[0]][a[1]];board[a[0]][a[1]]=board[b[0]][b[1]];board[b[0]][b[1]]=tmp;}
-function movable(r,c){return board[r][c]&&!isFixed(r,c);}
+function movable(r,c){return inB(r,c)&&board[r]&&board[r][c]&&board[r][c].t!==-2&&!isFixed(r,c);} /* cherries fall, never swap */ /* v4.5 guard: stale buffered/drag cells */
 function findMove(){
+ /* v4.5: hint/shuffle check returns the BEST move, not the first —
+    first-move hints were weak and made score/jelly levels feel impossible. */
+ let best=null,bestScore=-1;
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
   if(!movable(r,c))continue;
   for(const[dr,dc]of[[0,1],[1,0]]){
    const r2=r+dr,c2=c+dc;if(!inB(r2,c2)||!movable(r2,c2))continue;
    const a=board[r][c],b=board[r2][c2];
-   if(a.s===3||b.s===3)return[[r,c],[r2,c2]];
-   if(a.s>0&&b.s>0)return[[r,c],[r2,c2]]; // special combo
-   swapCells([r,c],[r2,c2]);
-   const ok=findMatches().length>0;
-   swapCells([r,c],[r2,c2]);
-   if(ok)return[[r,c],[r2,c2]];
+   let sc=0;
+   if(a.s===3||b.s===3)sc=900;
+   else if(a.s>0&&b.s>0)sc=800;
+   else{
+    swapCells([r,c],[r2,c2]);
+    const groups=findMatches();
+    swapCells([r,c],[r2,c2]);
+    if(!groups.length)continue;
+    const cells=new Set();let maxLen=0;
+    groups.forEach(g=>{maxLen=Math.max(maxLen,g.cells.length);
+     g.cells.forEach(([gr,gc])=>{cells.add(gr+","+gc);
+      if(cur&&cur.kind==="collect"&&cur.collect[g.t])sc+=26;
+      if(jelly[gr][gc]>0)sc+=34;
+      if(frost[gr][gc]>0)sc+=20;});});
+    sc+=cells.size*30+(maxLen>=5?260:maxLen===4?150:0)+groups.length*18;
+    /* moves under a cherry help it drop */
+    for(let rr=0;rr<R;rr++)for(let cc=0;cc<C;cc++)
+     if(board[rr][cc]&&board[rr][cc].t===-2&&(c===cc||c2===cc)&&r>rr)sc+=45;
+    sc+=(r+r2)*2; /* lower matches cascade more */
+   }
+   if(sc>bestScore){bestScore=sc;best=[[r,c],[r2,c2]];}
   }
  }
- return null;
+ return best;
 }
 /* ---------- rendering ---------- */
 function candyHTML(cell,r,c){
@@ -3595,13 +3613,15 @@ async function applyClears(clear,cascade,keep){
   if(cell.t>=0)collected[cell.t]=(collected[cell.t]||0)+1;
   if(jelly[r][c]>0){jelly[r][c]--;if(jelly[r][c]===0)jellyLeft--;}
   board[r][c]=null;
-  for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]])
+  for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){
    if(inB(r+dr,c+dc)&&frost[r+dr][c+dc]>0)frostHit.add(key(r+dr,c+dc));
+   else if(inB(r+dr,c+dc)&&jelly[r+dr][c+dc]>0&&board[r+dr][c+dc])frostHit.add(key(r+dr,c+dc));} /* v4.5 adjacent match cracks jelly */
  }
  for(const k of frostHit){
   const[r,c]=k.split(",").map(Number);
   if(frost[r][c]>0){frost[r][c]--;gained+=80*Math.min(cascade,4);
    if(jelly[r][c]>0){jelly[r][c]--;if(jelly[r][c]===0)jellyLeft--;}}
+  else if(jelly[r][c]>0){jelly[r][c]--;gained+=40;if(jelly[r][c]===0)jellyLeft--;}
  }
  score+=gained;
  if(gained>0){const fx=$("fx");if(fx){const el=document.createElement("div");el.className="floatScore";
@@ -3762,33 +3782,40 @@ function glideInvalid(a,b,startFrac){
  });
 }
 async function trySwap(a,b,startFrac){
- if(over)return;
+ if(over||!cur||!a||!b||!inB(a[0],a[1])||!inB(b[0],b[1]))return;
+ if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])!==1)return;
  if(busy){bufferedMove=[a,b];return;}
  if(!movable(a[0],a[1])||!movable(b[0],b[1])){sBad();return;}
  clearHint();
  const ca=board[a[0]][a[1]],cb=board[b[0]][b[1]];
+ if(!ca||!cb)return;
  const special=ca.s===3||cb.s===3||(ca.s>0&&cb.s>0);
  let matches=false;
  if(!special){swapCells(a,b);matches=findMatches().length>0;swapCells(a,b);}
  busy=true;selected=null;sSwap();setState("SWAPPING");AnimEngine.queueSwap(a,b);
- if(!special&&!matches){
-  sBad();beep(90,.18,"sine",.22);haptic(35);AnimEngine.queueInvalidBounce(a,b);
-  glideInvalid(a,b,startFrac);
-  await wait(320);render();
- }else{
-  swapCells(a,b);lastSwap=[a,b];render();
-  glideSwap(a,b,startFrac);
-  await wait(Math.round(230*(1-Math.max(0,Math.min(1,startFrac||0))*.55)));
-  movesLeft--;movesUsed++;render();
-  if(special)await specialSwap(a,b);
-  else await resolveBoard();
-  await afterMove();
- }
- busy=false;setState("IDLE");
+ try{
+  if(!special&&!matches){
+   sBad();beep(90,.18,"sine",.22);haptic(35);AnimEngine.queueInvalidBounce(a,b);
+   glideInvalid(a,b,startFrac);
+   await wait(320);render();
+  }else{
+   swapCells(a,b);lastSwap=[a,b];render();
+   glideSwap(a,b,startFrac);
+   await wait(Math.round(230*(1-Math.max(0,Math.min(1,startFrac||0))*.55)));
+   movesLeft--;movesUsed++;render();
+   if(special)await specialSwap(a,b);
+   else await resolveBoard();
+   await afterMove();
+  }
+ }catch(err){logGameError("trySwap",err);recoverGameplay();}
+ finally{busy=false;setState("IDLE");}
  if(bufferedMove&&!over){const bm=bufferedMove;bufferedMove=null;
-  if(movable(bm[0][0],bm[0][1])&&movable(bm[1][0],bm[1][1]))trySwap(bm[0],bm[1]);}
+  if(bm&&bm[0]&&bm[1]&&movable(bm[0][0],bm[0][1])&&movable(bm[1][0],bm[1][1])
+     &&Math.abs(bm[0][0]-bm[1][0])+Math.abs(bm[0][1]-bm[1][1])===1)
+   safeAsync(trySwap(bm[0],bm[1]));}
 }
 async function afterMove(){
+ if(!cur)return;
  render();
  GameStore.flushScore("CASCADE_SETTLED",{score,level:cur?cur.n:0});
  if(goalMet()){await winLevel();return;}
@@ -3851,8 +3878,8 @@ function _poolEl(key,create){
 }
 function renderMapWindow(force){
  const wrap=$("mapWrap"),map=$("map");
- if(!wrap.clientHeight)return;
- const top=wrap.scrollTop-1400,bottom=wrap.scrollTop+wrap.clientHeight+1400;
+ const vh=wrap.clientHeight||window.innerHeight||800; /* v4.5: never blank map on 0-height layout */
+ const top=wrap.scrollTop-1400,bottom=wrap.scrollTop+vh+1400;
  /* invert yFor (incl. EP_GAP banner rows) by binary search */
  const levelAtY=y=>{let lo=1,hi=TOTAL_LEVELS;while(lo<hi){const mid=(lo+hi)>>1;
    if(yFor(mid)>y)lo=mid+1;else hi=mid;}return lo;};
@@ -3984,7 +4011,7 @@ function startLevel(n){
  HostBridgeInst.emit("LEVEL_START",{level:n,playerId:save.playerId,livesLeft:save.lives});
  cur=(lobbyLv&&lobbyLv.n===n)?lobbyLv:genLevel(n);score=0;movesLeft=cur.moves; /* v4.1 lobby==board single source */movesUsed=0;collected={};cherriesGot=0;
  orderGot={striped:0,wrapped:0,bomb:0};
- over=false;busy=false;selected=null;hammerMode=false;rescueUsed=false;clearHint();
+ over=false;busy=false;selected=null;hammerMode=false;rescueUsed=false;bufferedMove=null;dragStart=null;dragEv=null;clearHint();
  setupBoard();applyEquipment();
  document.body.style.setProperty("--hue",episodeInfo(cur.ep).hue);
  show("scrGame");$("board").dataset.early=cur.n<=3?"1":"0";applyLang();render();armHint();
@@ -4093,9 +4120,10 @@ async function useBrush(r,c){
   if((collected[ty]||0)<cur.collect[ty]){target=+ty;break;}
  if(target===null)target=(cell.t+1)%cur.types;
  cell.t=target;comboText("🖌️✨");sSpecial();render();
- busy=true;await resolveBoard();busy=false;await afterMove();
+ busy=true;try{await resolveBoard();await afterMove();}catch(err){logGameError("useBrush",err);recoverGameplay();}finally{busy=false;}
 }
 async function useHammer(r,c){
+ if(board[r]&&board[r][c]&&board[r][c].t===-2){comboText("🍒 Cherry blast-proof hai!");return;}
  if(save.boosters.hammer<=0){comboText(L().noBooster);return;}
  busy=true;hammerMode=false;save.boosters.hammer--;persist();clearHint();
  comboText("💥");sSpecial();haptic(80);AnimEngine.queueHammerSlam(r,c);
@@ -4108,10 +4136,10 @@ async function useHammer(r,c){
    {transform:"translate(-50%,-62%) rotate(4deg)",opacity:1,offset:.75},
    {transform:"translate(-50%,-90%) rotate(0deg)",opacity:0}],
    {duration:520,easing:"cubic-bezier(.3,1.3,.45,1)"}).onfinish=()=>hi.remove();}spawnBeam(r,c,true,0);const bd2=$("board");bd2.classList.remove("shakeBoard");void bd2.offsetWidth;bd2.classList.add("shakeBoard");
- await applyClears(new Set([key(r,c)]),1,null);
- await resolveBoard();
- busy=false;
- await afterMove();
+ try{await applyClears(new Set([key(r,c)]),1,null);
+ await resolveBoard();await afterMove();}
+ catch(err){logGameError("useHammer",err);recoverGameplay();}
+ finally{busy=false;}
 }
 
 /* ---------- premium FX: particles, rings, confetti ---------- */
@@ -4547,8 +4575,8 @@ async function loadLeaderboard(){
 function openChromeAuth(){
  const st=$("cloudStatus");st.textContent=L().chromeOpening;
  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
- const url=HOSTED_GAME+"?chromeauth=1&v=43&lang="+save.lang+"&state="+encodeURIComponent(state);
- window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=43&lang="+save.lang
+ const url=HOSTED_GAME+"?chromeauth=1&v=45&lang="+save.lang+"&state="+encodeURIComponent(state);
+ window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=45&lang="+save.lang
   +"&state="+encodeURIComponent(state)
   +"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";
 }
@@ -4583,7 +4611,7 @@ async function initCloud(){
  const btn=$("googleBtn"),st=$("cloudStatus");
  if(CHROME_AUTH){showChromeAuth();return;}
  btn.textContent=L().signIn;st.textContent=L().notConnected;
- btn.onclick=()=>{if(cloudUser&&window.firebase)firebase.auth().signOut();else if(IN_APP)openChromeAuth();};
+ btn.onclick=()=>{if(cloudUser&&window.firebase)safeAsync(firebase.auth().signOut());else if(IN_APP)openChromeAuth();};
  if(location.protocol==="file:")return; // bundled offline copy: login via Chrome handoff to hosted game
  try{
   await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
@@ -4615,7 +4643,7 @@ async function initCloud(){
    }
   });
   btn.onclick=async()=>{
-   if(cloudUser){await firebase.auth().signOut();return;}
+   if(cloudUser){try{await firebase.auth().signOut();}catch(e){logGameError("signOut",e);}return;}
    if(IN_APP){openChromeAuth();return;}
    st.textContent=L().signingIn;
    const provider=new firebase.auth.GoogleAuthProvider();
@@ -4671,14 +4699,14 @@ function dragVisual(){
  if(Math.abs(frac)>=0.42&&inB(pr,pc)){
   const start=[r,c],target=[pr,pc],f=Math.abs(frac);
   dragStart=null;dragEv=null;clearDragVisual();
-  trySwap(start,target,f);
+  safeAsync(trySwap(start,target,f));
  }
 }
 grid.addEventListener("pointerdown",e=>{
  if(busy||over)return;
  const cell=cellOf(e);if(!cell)return;
- if(hammerMode){useHammer(cell[0],cell[1]);return;}
- if(brushMode){useBrush(cell[0],cell[1]);return;}
+ if(hammerMode){safeAsync(useHammer(cell[0],cell[1]));return;}
+ if(brushMode){safeAsync(useBrush(cell[0],cell[1]));return;}
  const rect=grid.getBoundingClientRect();
  dragStart={cell,x:e.clientX,y:e.clientY,cellPx:rect.width/C,frac:0,target:null,axis:null};
  try{grid.setPointerCapture(e.pointerId);}catch(err){}
@@ -4695,7 +4723,7 @@ grid.addEventListener("pointerup",e=>{
  const cell=dragStart.cell,frac=dragStart.frac||0,target=dragStart.target;
  dragStart=null;dragEv=null;
  if(frac>=0.18&&target&&inB(target[0],target[1])){
-  clearDragVisual();trySwap(cell,target,frac);return;
+  clearDragVisual();safeAsync(trySwap(cell,target,frac));return;
  }
  document.querySelectorAll(".candy.dragging,.candy.dragPartner").forEach(el=>{
   el.classList.add("slideBack");el.style.transform="translate(0,0) scale(1)";
@@ -4706,8 +4734,8 @@ grid.addEventListener("pointerup",e=>{
    if(freeSwitchMode){freeSwitchMode=false;save.boosters.freeSwitch--;persist();
     const from=selected;selected=null;busy=true;
     swapCells(from,cell);render();glideSwap(from,cell,0);sSpecial();
-    setTimeout(()=>{resolveBoard().then(async()=>{busy=false;await afterMove();});},240);return;}
-   trySwap(selected,cell);return;}
+    setTimeout(()=>{safeAsync((async()=>{try{await resolveBoard();await afterMove();}catch(err){logGameError("freeSwitch",err);recoverGameplay();}finally{busy=false;}})());},240);return;}
+   safeAsync(trySwap(selected,cell));return;}
  }
  selected=(selected&&selected[0]===cell[0]&&selected[1]===cell[1])?null:cell;
  beep(760,.06,"triangle",.07);render();
@@ -4780,9 +4808,9 @@ $("brushBtn").onclick=()=>{
  if(brushMode)comboText("🖌️ Ek candy tap karke colour badlo");};
 $("homePlayBtn").onclick=()=>openLobby(Math.min(save.unlocked,TOTAL_LEVELS));
 $("homeMapBtn").onclick=goMap;
-$("homeLbBtn").onclick=()=>{show("scrLeaderboard");loadLeaderboard();};
+$("homeLbBtn").onclick=()=>{show("scrLeaderboard");safeAsync(loadLeaderboard());};
 $("lbBackBtn").onclick=goHome;
-$("lbRefreshBtn").onclick=loadLeaderboard;
+$("lbRefreshBtn").onclick=()=>safeAsync(loadLeaderboard());
 $("editProfileBtn").onclick=showEditProfile;
 $("homeLangBtn").onclick=()=>$("langBtn").click();
 $("homeSoundBtn").onclick=()=>$("soundBtn").click();
@@ -4975,8 +5003,44 @@ async function preloadSprites(){
  }
 }
 preloadSprites();
-let _errShown=false;
-function globalErrorFallback(){
+/* v4.5 crash fix: Oops modal fired for ANY error/rejection — Firebase/
+   network/auth, sprite decode, resource loads, audio — mid-gameplay
+   (Level 6 screenshot). Now: log locally, ignore non-fatal, recover
+   gameplay in place; Oops only for repeated fatal errors / pre-init. */
+let _errShown=false,_errTimes=[];
+function logGameError(kind,err){
+ try{
+  const msg=String((err&&(err.message||err.code))||err||"unknown").slice(0,200);
+  const log=JSON.parse(localStorage.getItem("candypop_error_log")||"[]");
+  log.push({ts:Date.now(),kind:String(kind||"error").slice(0,40),msg,
+   level:cur?cur.n:0,movesLeft,score});
+  localStorage.setItem("candypop_error_log",JSON.stringify(log.slice(-20)));
+ }catch(e){}
+}
+function safeAsync(p){try{return Promise.resolve(p).catch(e=>logGameError("async",e));}
+ catch(e){logGameError("async",e);return Promise.resolve();}}
+function recoverGameplay(){
+ try{busy=false;bufferedMove=null;selected=null;dragStart=null;dragEv=null;
+  hammerMode=false;brushMode=false;freeSwitchMode=false;setState("IDLE");
+  clearDragVisual();if(cur&&!over){render();armHint();}}catch(e){}
+}
+function isNonFatalError(ev){
+ const reason=ev&&("reason" in ev?ev.reason:ev&&ev.error);
+ const target=ev&&ev.target;
+ if(target&&target!==window&&target.tagName)return true; /* resource load */
+ const txt=String((reason&&(reason.code||reason.message))||(ev&&ev.message)||reason||"");
+ return /firebase|firestore|auth\/|network|fetch|load failed|failed to fetch|permission-denied|unavailable|deadline-exceeded|popup|abort|resizeobserver|decode|image|script error|chunk|quota|not-allowed|play\(\)|audio/i.test(txt);
+}
+function globalErrorFallback(ev){
+ logGameError(ev&&ev.type,ev&&("reason" in ev?ev.reason:ev.error||ev.message));
+ if(isNonFatalError(ev)){if(ev&&ev.preventDefault)ev.preventDefault();return;}
+ const now=Date.now();_errTimes=_errTimes.filter(t=>now-t<60000);_errTimes.push(now);
+ if(cur&&board.length&&_errTimes.length<=3){
+  recoverGameplay();
+  try{toast(save.lang==="hi"?"Chhota glitch — game chal raha hai 🍬":"Small glitch — keep playing 🍬");}catch(e){}
+  if(ev&&ev.preventDefault)ev.preventDefault();
+  return;
+ }
  if(_errShown)return;_errShown=true;
  try{emitTelemetry("ERROR");}catch(e){}
  try{window.GameHubBridge.requestExit("ERROR");}catch(e){}
@@ -4986,7 +5050,7 @@ function globalErrorFallback(){
   +'<button class="bigbtn" id="pErrReload">↻ Reload</button>'
   +'<button class="bigbtn pink" id="pErrHome">🏠 Home</button>');
   $("pErrReload").onclick=()=>location.reload();
-  $("pErrHome").onclick=()=>{_errShown=false;hidePanel();goHome();};
+  $("pErrHome").onclick=()=>{_errShown=false;_errTimes=[];hidePanel();goHome();};
  }catch(e){}
 }
 window.addEventListener("error",globalErrorFallback);
@@ -5004,9 +5068,9 @@ window.addEventListener("pagehide",()=>{ // cleanup + no data loss on close
  if(AC&&AC.state==="running")AC.suspend();
 });
 buildDecor("homeDecor");buildDecor("mapDecor");buildDecor("lbDecor");buildDecor("lobbyDecor");
-buildMap();applyLang();goHome();initCloud();
-setInterval(()=>{if(cloudUser)cloudSave();},30000);
-setInterval(()=>{refreshLives();renderHome();},30000);
+buildMap();applyLang();goHome();safeAsync(initCloud());
+setInterval(()=>{try{if(cloudUser)safeAsync(cloudSave());}catch(e){logGameError("cloudInterval",e);}},30000);
+setInterval(()=>{try{refreshLives();renderHome();}catch(e){logGameError("livesInterval",e);}},30000);
 </script>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>
