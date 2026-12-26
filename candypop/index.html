@@ -3097,7 +3097,7 @@ function genLevel(n){
  lv.starThresholds=kind==="score"
   ?[lv.target,Math.round(lv.target*1.35),Math.round(lv.target*1.9)]
   :[Math.round(lv.starBase*.7/100)*100,lv.starBase,Math.round(lv.starBase*1.35/100)*100];
- lv.starMoves3=Math.max(3,Math.ceil(lv.moves*.25)); /* 3 stars: this many moves left */
+ lv.starMoves3=7; /* Yash rule: 7+ moves left = 3 stars, 2-6 = 2, 0-1 = 1, lose = 0 */
  return lv;
 }
 /* Deterministic blocked-cell layout: replicates setupBoard's seeded
@@ -3966,13 +3966,12 @@ function startLevel(n){
  if(n===1)setTimeout(()=>comboText(L().match3),350);
 }
 function starsFor(){
- /* v4.2: goal complete hamesha min 2 stars. 3 stars = bahut moves bache
-    OR high score (objective ke achievable marks par). Pehle jelly level
-    19,500 score + 6 moves bache par bhi 1 star milta tha kyunki marks
-    score-target (29,700) se bane the. */
- const th=cur.starThresholds||[cur.target,cur.target*1.35,cur.target*1.9];
- if(score>=th[2]||movesLeft>=(cur.starMoves3||3)||(movesLeft>=2&&score>=th[1]))return 3;
- return 2;
+ /* Yash ka exact rule (v4.2): achhe se jeeto = 3 stars.
+    7+ moves bache = 3 star, 2-6 moves bache = 2 star, 0-1 move bacha = 1 star.
+    Haarne par 0 stars (winLevel sirf jeet par chalta hai). */
+ if(movesLeft>=7)return 3;
+ if(movesLeft>=2)return 2;
+ return 1;
 }
 async function winLevel(){
  over=true;clearHint();hammerMode=false;emitTelemetry("WIN");
@@ -3999,7 +3998,7 @@ async function winLevel(){
  showPanel("<h2>"+t.win+"</h2><div class=\"bigstars\">"
   +[1,2,3].map(i=>'<span class="starIn'+(i>st?" off":"")+'" style="animation-delay:'+(i*0.28)+'s">★</span>').join("")+"</div>"
   +"<p>"+t.level+" "+cur.n+" • "+episodeInfo(cur.ep).name+"<br>"
-  +t.yourScore+": <b>"+fmtN(score)+"</b> • "+t.best+": <b>"+fmtN(save.best[cur.n])+"</b><br>🎯 Goal complete · "+movesLeft+" moves bache"
+  +t.yourScore+": <b>"+fmtN(score)+"</b> • "+t.best+": <b>"+fmtN(save.best[cur.n])+"</b><br>🎯 Goal complete · "+movesLeft+" moves bache = "+st+"★"
   +(reward?"<br>"+reward:"")+"</p>"
   +(cur.n<TOTAL_LEVELS?'<button class="bigbtn" id="pNext">'+t.next+" ›</button>":"")
   +'<button class="bigbtn pink" id="pMap">'+t.map+"</button>");
@@ -4364,7 +4363,7 @@ function openLobby(n){
  $("lobbyRibbon").innerHTML='<span class="ribbon '+_rib[0]+'">'+_rib[1]+(lv.boss?" · Boss":"")+"</span>";
  refreshLobbyGoal();
  const _th=lv.starThresholds||[lv.target,Math.round(lv.target*1.35),Math.round(lv.target*1.9)];
- $("lobbyStarNote").textContent="⭐ Goal complete = 2★ pakka · 3★: "+(lv.starMoves3||3)+"+ moves bache ya score "+fmtN(_th[2])+"+ (score marks: "+fmtN(_th[0])+" / "+fmtN(_th[1])+" / "+fmtN(_th[2])+")";
+ $("lobbyStarNote").textContent="⭐ Stars moves par: 7+ moves bache = 3★ · 2-6 bache = 2★ · 0-1 bacha = 1★ · haarne par 0★";
  $("lobbyBest").textContent=save.best[n]?(t.best+": "+fmtN(save.best[n])):"";
  $("lobbyRecommend").textContent="💡 Recommended: "+
   ({score:"🔨 Hammer + 🎀 Wrapped",collect:"🖌️ Colour Brush",jelly:"⚡ Striped candies",
