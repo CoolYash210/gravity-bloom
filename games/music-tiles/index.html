@@ -1,0 +1,114 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Music Tiles — ArcadeHub</title><meta name="description" content="Tap the falling tiles on the beat and play the melody. Miss 3 and it ends!">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#1b1040;font-family:system-ui,-apple-system,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5}
+#scoreBox{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 14px}#score{font-size:26px;font-weight:900;line-height:1}#sub{font-size:13px;opacity:.9;margin-top:3px}
+#btns{display:flex;gap:8px;pointer-events:auto}#btns button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:#fff;font-size:20px;cursor:pointer}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;z-index:10;background:rgba(5,2,24,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hidden{display:none!important}.card{width:min(440px,100%);text-align:center;background:rgba(14,8,48,.94);border:1px solid rgba(255,255,255,.22);border-radius:24px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.card h1{margin:0 0 8px;font-size:clamp(32px,8vw,48px)}.card p{opacity:.92;line-height:1.45}.big{font-size:52px}
+.btn{display:block;width:100%;margin:10px 0;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#ffd98a,#ff9d2e);color:#2a1400;font-size:18px;font-weight:900;cursor:pointer}
+.btn.secondary{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.dots{display:flex;gap:7px;justify-content:center;margin:16px 0 4px}.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3)}.dot.on{background:#ffd98a}
+#toast{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);font-size:30px;font-weight:900;text-shadow:0 3px 12px #000;opacity:0;transition:opacity .15s;pointer-events:none;z-index:6}
+</style></head><body>
+<canvas id="game"></canvas>
+<div id="hud"><div id="scoreBox"><div id="score">0</div><div id="sub"></div></div>
+<div id="btns"><button id="pauseBtn" aria-label="Pause">⏸</button><button id="muteBtn" aria-label="Mute">🔊</button></div></div>
+<div id="toast"></div>
+<div class="overlay" id="menu"><div class="card"><div class="big">🎹</div><h1>Music Tiles</h1><p>Tap the falling tiles on the beat and play the melody. Miss 3 and it ends!</p><p id="bestMenu"></p>
+<button class="btn" id="playBtn">▶ PLAY</button><button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button></div></div>
+<div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true"><div class="card"><div class="big" id="tutIcon"></div><h1 id="tutTitle" style="font-size:30px"></h1><p id="tutText"></p><div class="dots" id="tutDots"></div><button class="btn" id="tutNext">Next →</button></div></div>
+<div class="overlay hidden" id="pauseMenu"><div class="card"><h1 data-pause-title>⏸ PAUSED</h1>
+<button class="btn" id="resumeBtn" data-pause="resume">▶ RESUME</button><button class="btn secondary" id="pauseRestartBtn" data-pause="restart">↻ RESTART</button>
+<button class="btn secondary howBtn" data-pause="how">❓ How to play</button><button class="btn secondary" id="pauseMenuBtn" data-pause="menu">🏠 MENU</button></div></div>
+<div class="overlay hidden" id="over"><div class="card"><div class="big">🏁</div><h1>Game Over</h1><p id="finalScore"></p><p id="bestOver"></p>
+<button class="btn" id="againBtn">↻ PLAY AGAIN</button><button class="btn secondary" id="overMenuBtn">🏠 MENU</button></div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1;function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize);resize();
+let state='menu',score=0,best=0,muted=false,tutorialOpen=false,tutStep=0,lastT=performance.now();
+try{best=parseInt(localStorage.getItem('musicTilesBest')||'0',10)||0;}catch(e){}
+const TUT=[['🎹','Tap the tiles','Coloured tiles fall down 4 lanes. Tap a tile when it reaches the golden line.'],['🎵','Play the melody','Every correct tap plays the next note of an original tune. Perfect timing scores more.'],['⌨️','Keys work too','On a keyboard use D F J K, or the arrow keys.'],['❤️','3 hearts','A missed or wrong tile costs a heart. Lose all 3 and the song ends. Speed keeps rising!']];
+function showTut(){const s=TUT[tutStep];$('tutIcon').textContent=s[0];$('tutTitle').textContent=s[1];$('tutText').textContent=s[2];
+ $('tutDots').innerHTML=TUT.map((_,i)=>'<span class="dot'+(i===tutStep?' on':'')+'"></span>').join('');
+ $('tutNext').textContent=tutStep===TUT.length-1?'▶ Start playing':'Next →';}
+function openTutorial(){tutorialOpen=true;tutStep=0;showTut();$('tutorial').classList.remove('hidden');}
+function closeTutorial(){tutorialOpen=false;$('tutorial').classList.add('hidden');try{localStorage.setItem('musicTilesBestTutorialSeen','1');}catch(e){}}
+$('tutNext').onclick=()=>{if(tutStep<TUT.length-1){tutStep++;showTut();}else closeTutorial();};
+document.querySelectorAll('.howBtn').forEach(b=>b.onclick=openTutorial);
+let AC=null;function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(freq,dur,type,vol,when){if(muted)return;const ac=audio();if(!ac)return;const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();
+ o.type=type||'sine';o.frequency.value=freq;g.gain.setValueAtTime(vol||.18,t);g.gain.exponentialRampToValueAtTime(.001,t+(dur||.25));
+ o.connect(g).connect(ac.destination);o.start(t);o.stop(t+(dur||.25)+.02);}
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(e._h);e._h=setTimeout(()=>e.style.opacity=0,650);}
+function saveBest(){if(score>best){best=Math.floor(score);try{localStorage.setItem('musicTilesBest',String(best));}catch(e){}}}
+function hud(sub){$('score').textContent=Math.floor(score);$('sub').textContent=sub||'';}
+function startGame(){audio();score=0;resetGame();state='playing';['menu','over','pauseMenu'].forEach(i=>$(i).classList.add('hidden'));}
+function gameOver(msg){state='over';saveBest();$('finalScore').textContent=(msg?msg+' ':'')+'Score: '+Math.floor(score);$('bestOver').textContent='Best: '+best+' pts';$('over').classList.remove('hidden');tone(196,.4,'triangle',.15);tone(147,.5,'triangle',.15,.15);}
+function togglePause(){if(tutorialOpen)return;if(state==='playing'){state='paused';$('pauseMenu').classList.remove('hidden');}else if(state==='paused'){state='playing';$('pauseMenu').classList.add('hidden');lastT=performance.now();}}
+function goHub(){saveBest();const p=location.pathname;if(location.protocol==='file:')location.href='index.html';else if(p.indexOf('/games/')>=0)location.href='../';else location.href='games/';}
+$('playBtn').onclick=startGame;$('againBtn').onclick=startGame;$('resumeBtn').onclick=togglePause;
+$('pauseRestartBtn').onclick=startGame;$('pauseMenuBtn').onclick=goHub;$('overMenuBtn').onclick=goHub;$('menuHubBtn').onclick=goHub;
+$('pauseBtn').onclick=togglePause;$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&state==='playing')togglePause();});
+addEventListener('keydown',e=>{if(e.key==='p'||e.key==='P'||e.key==='Escape')togglePause();onKey(e);});
+if(best>0)$('bestMenu').textContent='Best: '+best+' pts';
+try{if(localStorage.getItem('musicTilesBestTutorialSeen')!=='1')openTutorial();}catch(e){}
+function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;if(state==='playing'&&!tutorialOpen)update(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+
+// Original generated melody (pentatonic) — no copyrighted songs.
+const LANES=4,NOTES=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,783.99,880];
+const MEL=[4,5,7,5,4,2,4,5, 7,8,7,5,4,5,2,1, 4,5,7,9,8,7,5,4, 2,4,5,4,2,1,0,1];
+let tiles=[],spawnT=0,noteI=0,speed=260,combo=0,lives=3,flash=[0,0,0,0],particles=[];
+function laneW(){return Math.min(W,520)/LANES;} function laneX(i){return (W-Math.min(W,520))/2+i*laneW();}
+function resetGame(){tiles=[];spawnT=0;noteI=0;speed=260;combo=0;lives=3;particles=[];hud('❤️❤️❤️ · Combo 0');}
+function spawn(){const lane=Math.floor(Math.random()*LANES);tiles.push({lane,y:-140,h:130,note:MEL[noteI%MEL.length],hit:false});noteI++;}
+function update(dt){speed=260+score*1.6;spawnT-=dt;const interval=Math.max(.34,150/speed);
+ if(spawnT<=0){spawn();spawnT=interval;}
+ for(const t of tiles)t.y+=speed*dt;
+ for(const t of tiles){if(!t.hit&&t.y>H){t.hit=true;lives--;combo=0;tone(110,.3,'sawtooth',.12);toast(lives>0?'Miss! ❤️ '+lives:'Miss!');
+   if(lives<=0){gameOver('Tiles slipped away!');return;}}}
+ tiles=tiles.filter(t=>t.y<H+160);flash=flash.map(f=>Math.max(0,f-dt*4));
+ particles=particles.filter(p=>(p.life-=dt)>0);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;});
+ hud('❤️'.repeat(lives)+' · Combo '+combo);}
+function tapLane(lane){if(state!=='playing'||tutorialOpen)return;flash[lane]=1;
+ const hitY=H-110;let cand=null,bestD=1e9;
+ for(const t of tiles){if(t.lane===lane&&!t.hit){const d=Math.abs(t.y+t.h/2-hitY);if(d<bestD){bestD=d;cand=t;}}}
+ if(cand&&bestD<150){cand.hit=true;combo++;const perfect=bestD<45;score+=perfect?15:10;
+  tone(NOTES[cand.note],.45,'triangle',.22);tone(NOTES[cand.note]*2,.2,'sine',.06);
+  if(perfect)toast('PERFECT ✨');else if(combo%10===0)toast(combo+' combo 🔥');
+  for(let i=0;i<14;i++)particles.push({x:laneX(lane)+laneW()/2,y:hitY,vx:(Math.random()-.5)*320,vy:-Math.random()*320,life:.6});
+  tiles=tiles.filter(t=>t!==cand);}
+ else{combo=0;lives--;tone(98,.3,'sawtooth',.12);toast(lives>0?'Wrong tile! ❤️ '+lives:'Wrong tile!');
+  if(lives<=0)gameOver('Wrong tile!');}}
+canvas.addEventListener('pointerdown',e=>{const x=e.clientX-(W-Math.min(W,520))/2;const lane=Math.floor(x/laneW());if(lane>=0&&lane<LANES)tapLane(lane);});
+function onKey(e){const m={d:0,f:1,j:2,k:3,D:0,F:1,J:2,K:3,ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3};if(e.key in m){e.preventDefault();tapLane(m[e.key]);}}
+function draw(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b1040');g.addColorStop(1,'#3b0f4f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const lw=laneW(),hitY=H-110,cols=['#ff5a8a','#ffb03a','#3ddc97','#4da3ff'];
+ for(let i=0;i<LANES;i++){ctx.fillStyle='rgba(255,255,255,'+(0.04+flash[i]*.18)+')';ctx.fillRect(laneX(i),0,lw,H);
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.strokeRect(laneX(i),0,lw,H);
+  ctx.fillStyle=cols[i];ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(laneX(i)+lw/2,hitY,Math.min(30,lw*.32),0,7);ctx.fill();ctx.globalAlpha=1;}
+ ctx.strokeStyle='#ffd98a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(laneX(0),hitY);ctx.lineTo(laneX(3)+lw,hitY);ctx.stroke();
+ for(const t of tiles){const x=laneX(t.lane)+6;ctx.fillStyle=cols[t.lane];ctx.shadowColor=cols[t.lane];ctx.shadowBlur=18;
+  ctx.beginPath();ctx.roundRect(x,t.y,lw-12,t.h,18);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='900 30px system-ui';ctx.textAlign='center';ctx.fillText('♪',x+(lw-12)/2,t.y+t.h/2+11);}
+ for(const p of particles){ctx.fillStyle='#ffd98a';ctx.globalAlpha=Math.max(0,p.life*1.6);ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();ctx.globalAlpha=1;}}
+
+</script>
+<script>/* ArcadeHub playtime tracking */
+(function(){var KEY='arcadeTime_music',pending=0;function flush(){if(pending<=0)return;try{localStorage.setItem(KEY,String((parseInt(localStorage.getItem(KEY)||'0',10)||0)+pending));}catch(e){}pending=0;}
+setInterval(function(){if(document.visibilityState==='visible'&&typeof state!=='undefined'&&state==='playing'){pending+=5;flush();}},5000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flush();});addEventListener('pagehide',flush);})();
+</script>
+<script>/* ArcadeHub pause-menu language */
+(function(){try{if(localStorage.getItem('arcadeLang')!=='hi')return;}catch(e){return;}
+var m={resume:'▶ Wapas khelo',restart:'↻ Dobara shuru',menu:'🏠 Menu',how:'❓ Kaise khelein'};
+document.querySelectorAll('[data-pause]').forEach(function(b){var k=b.getAttribute('data-pause');if(m[k])b.textContent=m[k];});
+document.querySelectorAll('[data-pause-title]').forEach(function(h){h.textContent='⏸ Ruka hua';});})();
+</script></body></html>

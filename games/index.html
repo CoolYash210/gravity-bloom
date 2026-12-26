@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ArcadeHub — Play Free</title>
-<meta name="description" content="Play free browser games on ArcadeHub: Gravity Bloom, Void Survivor, Emberfall Survival, Prism Dash and Neon Snake.">
+<meta name="description" content="Play free browser games on ArcadeHub: Gravity Bloom, Void Survivor, Emberfall Survival, Prism Dash, Neon Snake, Music Tiles and Dancing Ball.">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#2b3677,#0b1026 60%);color:#fff;min-height:100vh;padding:26px 16px 40px}
 .wrap{max-width:640px;margin:0 auto}h1{margin:0;font-size:38px;text-align:center}.tag{text-align:center;opacity:.85;margin:6px 0 18px}
@@ -61,7 +61,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="row"><input id="q" type="search" placeholder="🔍 Search games…"><button id="randomBtn">🎲 Random</button></div>
 <div class="chips" id="chips"></div>
 <div class="grid" id="grid"></div>
-<p class="foot"><span id="lblMadeBy">Made by</span> <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v3.2</p>
+<p class="foot"><span id="lblMadeBy">Made by</span> <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br>ArcadeHub v3.3</p>
 </div>
 <script>
 const GAMES=[
@@ -69,6 +69,8 @@ const GAMES=[
  {id:'void',icon:'🛸',name:'Void Survivor',desc:'Arena survival — waves, upgrades, boss fights',cat:'Survival',url:'void-survivor/',bestKey:'voidSurvivorBest',bestSuffix:'s'},
  {id:'ember',icon:'🔥',name:'Emberfall Survival',desc:'Guard the campfire, chop wood, scare wolves',cat:'Survival',url:'emberfall-survival/',bestKey:'emberfallBest'},
  {id:'prism',icon:'💎',name:'Prism Dash',desc:'Neon runner — dodge, jump, slide, go faster',cat:'Arcade',url:'prism-dash/',bestKey:'prismDashBest'},
+ {id:'music',icon:'🎹',name:'Music Tiles',desc:'Tap falling tiles on the beat, play the melody',cat:'Arcade',url:'music-tiles/',bestKey:'musicTilesBest'},
+ {id:'dancing',icon:'🪩',name:'Dancing Ball',desc:'Tap to turn the bouncing ball on rainbow tiles',cat:'Arcade',url:'dancing-ball/',bestKey:'dancingBallBest'},
  {id:'snake',icon:'🐍',name:'Neon Snake',desc:'Classic snake, neon style, touch controls',cat:'Arcade',url:'https://coolyash210.github.io/snake-game/',bestKey:'neonSnakeBest'},
  {id:'portfolio',icon:'🌐',name:'Portfolio',desc:'Yash Sharma — projects & skills',cat:'Apps',url:'https://coolyash210.github.io/yash-portfolio/'},
  {id:'study',icon:'📚',name:'Study Planner',desc:'Tasks, due dates, progress',cat:'Apps',url:'https://coolyash210.github.io/study-planner/'},
@@ -79,14 +81,14 @@ const GAMES=[
  {id:'dsa',icon:'🧠',name:'DSA Tracker',desc:'Interview prep tracker',cat:'Apps',url:'https://coolyash210.github.io/dsa-tracker/'},
  {id:'resume',icon:'📄',name:'Resume Analyzer',desc:'Keyword match score',cat:'Apps',url:'https://coolyash210.github.io/resume-analyzer/'}
 ];
-/*GAMES_ONLY_IN_APP: APK menu shows only 5 games; web hub keeps Apps*/
+/*GAMES_ONLY_IN_APP: APK menu shows only 7 games; web hub keeps Apps*/
 const _INAPP_EARLY=(()=>{try{return location.protocol==='file:'||navigator.userAgent.includes('ArcadeHubApp')||new URLSearchParams(location.search).get('app')==='1'||sessionStorage.getItem('arcadeInApp')==='1';}catch(e){return false;}})();
 const CATALOG=_INAPP_EARLY?GAMES.filter(g=>g.cat!=='Apps'):GAMES;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function cleanName(v){return String(v==null?'':v).replace(/[<>'"&\u0000-\u001f\u007f]/g,'').trim().slice(0,30)||'Player';}
 /* ---- Language: English / Hinglish (persisted arcadeLang, synced in cloud settings) ---- */
 const LANG={
- en:{tagWeb:'Free browser games. No download. Tap and play.',tagApp:'5 games, leaderboard & cloud save — works offline.',edit:'✏️ Edit',character:'🧑 Character',colour:'🎨 Colour',controls:'🕹️ Controls',settings:'⚙️ Settings',
+ en:{tagWeb:'Free browser games. No download. Tap and play.',tagApp:'7 games, leaderboard & cloud save — works offline.',edit:'✏️ Edit',character:'🧑 Character',colour:'🎨 Colour',controls:'🕹️ Controls',settings:'⚙️ Settings',
  chooseChar:'🧑 Choose your character',playerName:'Player name',yourName:'Your name',menuColour:'🎨 Menu colour theme',cardStyle:'Card style',glass:'Glass',solid:'Solid',neon:'Neon glow',
  controlSettings:'🕹️ Control settings',touchControl:'Touch control',floating:'Floating finger joystick',fixed:'Fixed joystick',drag:'Drag to move',sens:'Joystick sensitivity',vibe:'Vibration on hit',leftHand:'Left-hand mode',
  language:'🌐 Language',sound:'Sound',music:'Music',fullscreen:'Fullscreen',enter:'⛶ Enter',cloudSave:'☁️ Google cloud save',notConnected:'Not connected',loginOnce:'Log in once, it stays saved',signIn:'G Sign in',signInAgain:'G Sign in again',signOut:'Sign out',
@@ -97,7 +99,7 @@ const LANG={
  chromeOpening:'Chrome is opening for login…',loginChromeBack:'Login happens in Chrome, then back to the app',setupPending:'Setup pending — ask Muse to connect Firebase',signingIn:'Signing you in…',signedInAs:'Signed in as ',connected:'Connected: ',savedGoogle:'Saved to Google ✓ ',cloudFailed:'Cloud save failed — data safe on phone',cloudUnavailable:'Cloud unavailable right now',signInFailed:'Sign-in failed',pleaseRetry:' — please try again',
  loginTitle:'ArcadeHub Login',loginOneTap:'Log in with one tap in Chrome,<br>then you will return straight to the app.',loginSuccess:'Login successful, returning to the app…',returnApp:'▶ Return to app',tapReturn:'Tap Return to app to finish signing in.',loginIncomplete:'Login did not complete — please try again.',loginLoadFail:'Google login could not load — check your internet and refresh the page.',
  share:'📤 Share',madeBy:'Made by',linkCopied:'Link copied!'},
- hi:{tagWeb:'Muft browser games. Download nahi chahiye. Tap karo aur khelo.',tagApp:'5 games, leaderboard aur cloud save — offline bhi chalta hai.',edit:'✏️ Badlo',character:'🧑 Character',colour:'🎨 Rang',controls:'🕹️ Controls',settings:'⚙️ Settings',
+ hi:{tagWeb:'Muft browser games. Download nahi chahiye. Tap karo aur khelo.',tagApp:'7 games, leaderboard aur cloud save — offline bhi chalta hai.',edit:'✏️ Badlo',character:'🧑 Character',colour:'🎨 Rang',controls:'🕹️ Controls',settings:'⚙️ Settings',
  chooseChar:'🧑 Apna character chuno',playerName:'Player ka naam',yourName:'Tumhara naam',menuColour:'🎨 Menu ka rang',cardStyle:'Card style',glass:'Glass',solid:'Solid',neon:'Neon chamak',
  controlSettings:'🕹️ Control settings',touchControl:'Touch control',floating:'Floating finger joystick',fixed:'Fixed joystick',drag:'Drag karke chalao',sens:'Joystick sensitivity',vibe:'Hit par vibration',leftHand:'Left-hand mode',
  language:'🌐 Bhasha / Language',sound:'Awaaz',music:'Music',fullscreen:'Fullscreen',enter:'⛶ Chalao',cloudSave:'☁️ Google cloud save',notConnected:'Connect nahi hai',loginOnce:'Ek baar login karo, save rahega',signIn:'G Sign in karo',signInAgain:'G Sign in phir karo',signOut:'Sign out karo',
