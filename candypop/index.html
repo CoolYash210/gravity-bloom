@@ -545,7 +545,7 @@ body{transition:none!important}
 .decor .spark,.decor .flower{animation:none!important;opacity:.4!important}
 .candy.sH,.candy.sV,.candy.wrapped,.candy.bomb{animation:none!important;filter:none!important}
 .candy.hint,.candy.hint::after,#board[data-early="1"] .candy.hint::before{animation:none!important}
-.candy.hint{outline:3px solid #ffe082;outline-offset:-3px;border-radius:22%}
+.candy.hint{outline:none!important}
 .candy.hint::after{opacity:.85!important;transform:scale(1)!important}
 .candy.sel,.candy.sel::after{animation:none!important}
 .candy.sel::after{opacity:.9!important;transform:scale(1)!important}
@@ -558,6 +558,22 @@ body{transition:none!important}
 .controls .iconbtn.armed{animation:none!important;box-shadow:0 0 0 4px #ffd54f,0 4px 0 #880e4f}
 .beam{box-shadow:0 0 8px rgba(255,224,130,.8)!important}
 body,#scrMap{transition:none!important}
+
+/* ===== v3.9: highlight = candy-shaped glow (drop-shadow follows sprite
+   alpha), NO square box / circle ring. Frosting/jelly = soft blob, not box. */
+.candy.sel::after,.candy.hint::after{content:none!important;display:none!important}
+.candy.sel{transform:scale(1.16);z-index:5;
+ filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #ffe082) brightness(1.18)!important}
+.candy.hint{transform:scale(1.13);z-index:4;
+ filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px #ffd54f) brightness(1.22)!important}
+.frost{inset:9% 7%;border-radius:52% 48% 55% 45%/62% 60% 40% 38%;
+ background:radial-gradient(circle at 38% 28%,#ffffff,#ffe3f1 55%,rgba(248,187,208,.92));
+ box-shadow:inset 0 -6px 9px rgba(194,24,91,.30),0 3px 6px rgba(0,0,0,.30)}
+.frost.hp2{background:radial-gradient(circle at 38% 28%,#fff,#f48fb1 55%,rgba(194,24,91,.94))}
+.cell.jelly1,.cell.jelly2{border-radius:50%;box-shadow:none!important}
+.cell.jelly1{background:radial-gradient(circle at 50% 46%,rgba(210,250,255,.75),rgba(140,220,255,.38) 62%,transparent 78%)}
+.cell.jelly2{background:radial-gradient(circle at 50% 44%,rgba(225,252,255,.95),rgba(100,205,255,.72) 58%,rgba(30,130,225,.45) 76%,transparent 84%)}
+.ring{border-width:2px}
 </style>
 </head>
 <body>
@@ -596,7 +612,7 @@ body,#scrMap{transition:none!important}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v3.8 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v3.9 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -616,7 +632,7 @@ body,#scrMap{transition:none!important}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div>
-    <div class="foot">Candy Pop Mania v3.8 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v3.9 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -965,14 +981,14 @@ body,#scrMap{transition:none!important}
   };
   Match3AnimationEngine.prototype.burst = function (r, c, colorIdx) {
     var colors = ["#e53935", "#1e88e5", "#43a047", "#ffb300", "#8e24aa", "#fb8c00"];
-    var n = this.reducedMotion ? 4 : 10;
+    var n = this.reducedMotion ? 2 : 4;
     for (var i = 0; i < n; i++) {
       var ang = Math.random() * Math.PI * 2, sp = 0.6 + Math.random() * 1.8;
       this.vfx.particles.push({
         x: (c + 0.5) / 8, y: (r + 0.5) / 8,
         vx: Math.cos(ang) * sp / 8, vy: Math.sin(ang) * sp / 8 - 0.08,
-        sz: 3 + Math.random() * 6, col: colors[colorIdx >= 0 ? colorIdx : 3],
-        ttl: 420 + Math.random() * 320, max: 740, shard: i % 3 === 0,
+        sz: 2 + Math.random() * 2.5, col: i % 2 ? "#ffffff" : colors[colorIdx >= 0 ? colorIdx : 3],
+        ttl: 200 + Math.random() * 170, max: 370, shard: true,
         rot: Math.random() * 3, vr: (Math.random() - 0.5) * 0.02
       });
     }
@@ -3919,7 +3935,7 @@ function fxLoop(now){
  const rawDt=now-(fxLast||now);
  if(rawDt>20){if(++_slowFrames>24&&particleScale>0.35){particleScale*=0.6;_slowFrames=0;}} // auto-downgrade
  else if(_slowFrames>0)_slowFrames--;
- const dt=Math.min(33,rawDt); // dt clamped <=33ms, delta-based at 60/90/120HzfxLast=now; // delta-based: smooth at 60/90/120Hz, clamp only vs tab-switch jumps
+ const dt=Math.min(33,rawDt);fxLast=now; // delta-based 60/90/120Hz, clamp vs tab-switch
  const cv=$("fxCanvas");if(!cv){fxRaf=null;return;}
  if(!fxLoop._ctx||fxLoop._cv!==cv){fxLoop._cv=cv;fxLoop._ctx=cv.getContext("2d");fxLoop._sz=0;}
  const board=$("board");
@@ -3932,10 +3948,12 @@ function fxLoop(now){
  for(let i=fxParts.length-1;i>=0;i--){const q=fxParts[i];q.life-=dt;
   if(q.life<=0){fxParts.splice(i,1);if(fxPool.length<400)fxPool.push(q);continue;}
   q.x+=q.vx*dt/16.7;q.y+=q.vy*dt/16.7;q.vy+=.32*dt/16.7;q.rot+=q.vr*dt/16.7;
-  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.rot);ctx.globalAlpha=Math.max(0,q.life/q.max);
-  ctx.fillStyle=q.col;ctx.shadowColor=q.col;ctx.shadowBlur=0;
-  if(q.shard){ctx.beginPath();ctx.moveTo(0,-q.sz);ctx.lineTo(q.sz*.55,q.sz*.6);ctx.lineTo(-q.sz*.55,q.sz*.6);ctx.closePath();ctx.fill();}
-  else{ctx.beginPath();ctx.arc(0,0,q.sz*.55,0,7);ctx.fill();}
+  const fade=Math.max(0,q.life/q.max),sz=q.sz*(.35+.65*fade);
+  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.rot);ctx.globalAlpha=.85*fade;
+  ctx.fillStyle=q.col;
+  ctx.beginPath();ctx.moveTo(0,-sz);ctx.quadraticCurveTo(sz*.16,-sz*.16,sz,0);
+  ctx.quadraticCurveTo(sz*.16,sz*.16,0,sz);ctx.quadraticCurveTo(-sz*.16,sz*.16,-sz,0);
+  ctx.quadraticCurveTo(-sz*.16,-sz*.16,0,-sz);ctx.closePath();ctx.fill();
   ctx.restore();}
  // colour-bomb tethers
  for(const t of fxTethers){ctx.save();ctx.strokeStyle="rgba(255,234,0,.9)";ctx.lineWidth=3;
@@ -3948,14 +3966,14 @@ let fxTethers=[];
 function spawnCanvasParticles(cells){
  const board=$("board");if(!board)return;
  const W=board.clientWidth-12,H=board.clientHeight-12;
- const per=Math.max(2,Math.round((save.quality==="low"?4:save.quality==="medium"?7:10)*particleScale));
+ const per=Math.max(1,Math.round((save.quality==="low"?2:save.quality==="medium"?3:4)*particleScale)); /* v3.9: few tiny sparkles, no blobs */
  for(const[r,c,t]of cells.slice(0,20)){
   const col=t>=0?CANDY_COLORS[t]:"#ffd54f";
-  for(let i=0;i<per;i++){const ang=Math.random()*Math.PI*2,sp=1.8+Math.random()*4.4;
+  for(let i=0;i<per;i++){const ang=Math.random()*Math.PI*2,sp=.7+Math.random()*1.7;
    const q=fxPool.pop()||{};
-   q.x=(c+.5)/C*W;q.y=(r+.5)/R*H;q.vx=Math.cos(ang)*sp;q.vy=Math.sin(ang)*sp-1.6;
-   q.sz=3+Math.random()*8;q.col=col;q.life=480+Math.random()*360;q.max=840;
-   q.rot=Math.random()*3;q.vr=(Math.random()-.5)*.35;q.shard=i%3===0;
+   q.x=(c+.5)/C*W;q.y=(r+.5)/R*H;q.vx=Math.cos(ang)*sp;q.vy=Math.sin(ang)*sp-.7;
+   q.sz=2.2+Math.random()*2.6;q.col=i%2?"#ffffff":col;q.life=200+Math.random()*170;q.max=370;
+   q.rot=Math.random()*3;q.vr=(Math.random()-.5)*.2;q.shard=true; /* 4-point sparkle */
    fxParts.push(q);}
  }
  if(!fxRaf)fxRaf=requestAnimationFrame(fxLoop);
@@ -3974,14 +3992,14 @@ function spawnParticles(cells){
  spawnCanvasParticles(cells);
  const fx=$("fx");if(!fx||!cells.length)return;
  const frag=document.createDocumentFragment();
- cells.slice(0,save.quality==="low"?6:save.quality==="medium"?10:14).forEach(([r,c,t])=>{
+ cells.slice(0,save.quality==="low"?3:save.quality==="medium"?5:7).forEach(([r,c,t])=>{
   const col=t>=0?CANDY_COLORS[t]:"#ffd54f";
   const x=(c+.5)/C*100,y=(r+.5)/R*100;
   const ring=document.createElement("div");ring.className="ring";
   ring.style.left=x+"%";ring.style.top=y+"%";ring.style.borderColor=col;
   frag.appendChild(ring);
-  ring.animate([{transform:"scale(.35)",opacity:1},{transform:"scale(4.2)",opacity:0}],
-   {duration:460,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>ring.remove();
+  ring.animate([{transform:"scale(.4)",opacity:.8},{transform:"scale(2.1)",opacity:0}],
+   {duration:300,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>ring.remove();
  });
  fx.appendChild(frag);
 }
@@ -4334,8 +4352,8 @@ async function loadLeaderboard(){
 function openChromeAuth(){
  const st=$("cloudStatus");st.textContent=L().chromeOpening;
  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
- const url=HOSTED_GAME+"?chromeauth=1&v=38&lang="+save.lang+"&state="+encodeURIComponent(state);
- window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=38&lang="+save.lang
+ const url=HOSTED_GAME+"?chromeauth=1&v=39&lang="+save.lang+"&state="+encodeURIComponent(state);
+ window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=39&lang="+save.lang
   +"&state="+encodeURIComponent(state)
   +"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";
 }
