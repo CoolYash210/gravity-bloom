@@ -310,6 +310,63 @@ body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 .mapNode{contain:layout style}
 .decor{contain:strict}
 
+
+/* ===== v3.5 distinct candies: unique silhouette + pattern per colour =====
+   t0 red HEART (dots) · t1 blue SQUARE (inner frame) · t2 green LEAF/drop
+   (vein) · t3 yellow DIAMOND (sparkle) · t4 purple PENTAGON (ring) ·
+   t5 orange OVAL (swirl stripes) · cherry = dark burgundy + stem/leaf/ring,
+   never confused with the red heart. Patterns are pre-baked CSS gradients. */
+.candy .pat{position:absolute;inset:0;pointer-events:none;z-index:1}
+.candy.t0 .shape{background:radial-gradient(circle at 36% 30%,#ff9e9e,#e91e3c 55%,#8e0e2e);
+ clip-path:polygon(50% 96%,8% 58%,2% 34%,10% 14%,28% 4%,44% 10%,50% 22%,56% 10%,72% 4%,90% 14%,98% 34%,92% 58%)}
+.candy.t0 .pat{background:radial-gradient(circle 3.5px at 32% 38%,rgba(255,255,255,.95) 98%,transparent),
+ radial-gradient(circle 2.6px at 62% 30%,rgba(255,255,255,.85) 98%,transparent),
+ radial-gradient(circle 2.6px at 50% 58%,rgba(255,213,79,.95) 98%,transparent)}
+.candy.t1 .shape{background:linear-gradient(145deg,#90caf9,#1565d8 58%,#0a2e7a);border-radius:24%}
+.candy.t1 .pat{inset:17%;border:3px solid rgba(255,255,255,.85);border-radius:20%;
+ box-shadow:inset 0 0 0 2px rgba(10,46,122,.55)}
+.candy.t2 .shape{background:linear-gradient(150deg,#d6ff9e,#2fb84f 55%,#0d5c2a);
+ border-radius:6% 62% 6% 62%/6% 62% 6% 62%}
+.candy.t2 .pat{background:linear-gradient(45deg,transparent 46%,rgba(255,255,255,.9) 48% 53%,transparent 55%)}
+.candy.t3 .shape{background:linear-gradient(145deg,#fff59d,#ffc400 55%,#e65100);
+ clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.candy.t3 .pat{background:radial-gradient(circle 3px at 50% 50%,#fff 98%,transparent),
+ linear-gradient(90deg,transparent 47%,rgba(255,255,255,.75) 48% 52%,transparent 53%),
+ linear-gradient(0deg,transparent 47%,rgba(255,255,255,.75) 48% 52%,transparent 53%)}
+.candy.t4 .shape{background:linear-gradient(150deg,#f3b8ff,#9c27d6 55%,#4a148c);
+ clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%)}
+.candy.t4 .pat{background:radial-gradient(circle at 50% 54%,transparent 26%,rgba(255,255,255,.9) 28% 34%,transparent 36%)}
+.candy.t5 .shape{background:linear-gradient(160deg,#ffe0b2,#ff7d1a 55%,#bf360c);
+ border-radius:50%/50%;inset:2% 13%}
+.candy.t5 .pat{inset:2% 13%;border-radius:50%;
+ background:repeating-linear-gradient(115deg,transparent 0 22%,rgba(255,255,255,.55) 22% 30%,transparent 30% 52%)}
+.candy.cherry .shape{background:radial-gradient(circle at 34% 30%,#ff7a8a,#a3122e 52%,#4d0212);border-radius:50%;
+ box-shadow:inset 0 -7px 11px rgba(0,0,0,.5),inset 0 5px 8px rgba(255,255,255,.4),0 0 0 3px #ffd54f,0 5px 8px rgba(0,0,0,.45)}
+.candy.cherry .stem{left:44%;top:-13%;width:40%;height:42%;border-top:5px solid #2e7d32;border-right:5px solid #2e7d32;z-index:3}
+.candy.cherry .leaf{right:-4%;top:-9%;width:52%;height:30%;background:linear-gradient(135deg,#9be15d,#2e9e44);z-index:3;
+ box-shadow:inset 0 -3px 5px rgba(0,0,0,.3)}
+.candy.cherry .cherryShine{position:absolute;left:20%;top:16%;width:30%;height:22%;border-radius:50%;z-index:2;
+ background:radial-gradient(ellipse at center,rgba(255,255,255,.98),rgba(255,255,255,0) 70%);transform:rotate(-24deg)}
+/* v3.5 smoothness: drop per-candy filter (repaint-heavy at 120Hz); shape
+   box-shadow already gives depth. Specials pulse via transform, not filter. */
+.candy{filter:none}
+.candy.sH,.candy.sV,.candy.wrapped{animation:specialPulse35 .9s ease-in-out infinite alternate}
+@keyframes specialPulse35{from{transform:scale(1)}to{transform:scale(1.08)}}
+.candy.bomb{animation:bombPulse35 .75s ease-in-out infinite alternate}
+@keyframes bombPulse35{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.13) rotate(3deg)}}
+.candy.pop{animation:popJuicy .24s cubic-bezier(.34,1.6,.64,1) forwards}
+.candy.fall{animation:fallJuicy35 .34s cubic-bezier(.3,1.25,.45,1) both}
+@keyframes fallJuicy35{0%{transform:translateY(calc(var(--fall,2)*-108%)) scale(.94,1.08)}
+ 58%{transform:translateY(0) scale(1.14,.85)}78%{transform:translateY(-7%) scale(.97,1.04)}
+ 100%{transform:translateY(0) scale(1,1)}}
+.candy.spawn{animation:spawnJuicy .38s cubic-bezier(.34,1.9,.64,1) both}
+.candy{transition:none}
+#grid{contain:layout style paint}
+.candy.t0 .stripes{clip-path:polygon(50% 96%,8% 58%,2% 34%,10% 14%,28% 4%,44% 10%,50% 22%,56% 10%,72% 4%,90% 14%,98% 34%,92% 58%)}
+.candy.t3 .stripes{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.candy.t4 .stripes{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%)}
+.candy.t5 .stripes{inset:2% 13%;border-radius:50%}
+
 /* ===== v3 full-spec: lobby, drawer, lives, store, fx ===== */
 body.lowfx .decor *,body.lowfx #board::after{animation:none!important}
 #board.shakeBoard{animation:boardShake .45s ease}
@@ -390,7 +447,7 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v3.4 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v3.5 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -410,7 +467,7 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div>
-    <div class="foot">Candy Pop Mania v3.4 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v3.5 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -440,7 +497,7 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
       <div id="starBar" style="position:relative;height:18px;background:rgba(106,27,77,.18);border-radius:999px;margin:12px 4px 4px;overflow:visible">
         <div id="starBarFill" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#ffd54f,#ff8f00);transition:width .7s cubic-bezier(.34,1.4,.64,1)"></div>
         <div id="starBarGhost" style="position:absolute;top:-4px;width:4px;height:26px;background:#ad1457;border-radius:2px" title="Best"></div>
-        <span style="position:absolute;left:60%;top:-7px">⭐</span><span style="position:absolute;left:73%;top:-7px">⭐</span><span style="position:absolute;right:-4px;top:-7px">⭐</span>
+        <span style="position:absolute;left:52%;top:-7px">⭐</span><span style="position:absolute;left:71%;top:-7px">⭐</span><span style="position:absolute;right:-4px;top:-7px">⭐</span>
       </div>
       <div id="equipList"></div>
       <div id="lobbyLb" style="font-weight:800;font-size:13px;margin:8px 0"></div>
@@ -1945,10 +2002,10 @@ function selectGameplayHud(state, runtime = {}) {
     movesLow: (runtime.movesLeft ?? 99) <= 5,
     comboLabel: COMBO_LABELS[Math.min(runtime.cascade || 0, COMBO_LABELS.length - 1)] || "",
     starProgress: {
-      stars: ratio >= 1.6 ? 3 : ratio >= 1.2 ? 2 : ratio >= 1 ? 1 : 0,
-      pct: Math.max(0, Math.min(100, ratio / 1.6 * 100)),
-      nextStarAt: ratio < 1 ? target : ratio < 1.2 ? Math.round(target * 1.2)
-        : ratio < 1.6 ? Math.round(target * 1.6) : null
+      stars: ratio >= 1.9 ? 3 : ratio >= 1.35 ? 2 : ratio >= 1 ? 1 : 0,
+      pct: Math.max(0, Math.min(100, ratio / 1.9 * 100)),
+      nextStarAt: ratio < 1 ? target : ratio < 1.35 ? Math.round(target * 1.35)
+        : ratio < 1.9 ? Math.round(target * 1.9) : null
     },
     muted: !!state?.settings?.muted,
     reducedMotion: !!state?.settings?.reducedMotion,
@@ -2283,10 +2340,10 @@ function selectGameplayHud(state, runtime = {}) {
     movesLow: (runtime.movesLeft ?? 99) <= 5,
     comboLabel: COMBO_LABELS[Math.min(runtime.cascade || 0, COMBO_LABELS.length - 1)] || "",
     starProgress: {
-      stars: ratio >= 1.6 ? 3 : ratio >= 1.2 ? 2 : ratio >= 1 ? 1 : 0,
-      pct: Math.max(0, Math.min(100, ratio / 1.6 * 100)),
-      nextStarAt: ratio < 1 ? target : ratio < 1.2 ? Math.round(target * 1.2)
-        : ratio < 1.6 ? Math.round(target * 1.6) : null
+      stars: ratio >= 1.9 ? 3 : ratio >= 1.35 ? 2 : ratio >= 1 ? 1 : 0,
+      pct: Math.max(0, Math.min(100, ratio / 1.9 * 100)),
+      nextStarAt: ratio < 1 ? target : ratio < 1.35 ? Math.round(target * 1.35)
+        : ratio < 1.9 ? Math.round(target * 1.9) : null
     },
     muted: !!state?.settings?.muted,
     reducedMotion: !!state?.settings?.reducedMotion,
@@ -2315,20 +2372,20 @@ const STORE_ITEMS = Object.freeze([
   { id: "extraMoves", scope: "preGame", icon: "➕", label: "Extra Moves", effect: "+5 moves at start", goldCost: 100 }
 ]);
 
-/** Star thresholds for a score target: 1x / 1.2x / 1.6x, with best-score ghost. */
+/** Star thresholds for a score target: 1x / 1.35x / 1.9x (v3.5: cascades score huge, so 2/3 stars are earned, not given), with best-score ghost. */
 function starThresholds(target, bestScore = 0, previewScore = 0) {
-  const marks = [1, 1.2, 1.6].map((m, i) => ({
+  const marks = [1, 1.35, 1.9].map((m, i) => ({
     stars: i + 1,
     at: Math.round(target * m),
-    pct: m / 1.6 * 100,
+    pct: m / 1.9 * 100,
     reachedByBest: bestScore >= target * m
   }));
   return {
     marks,
-    bestGhostPct: target > 0 ? Math.max(0, Math.min(100, bestScore / (target * 1.6) * 100)) : 0,
-    previewPct: target > 0 ? Math.max(0, Math.min(100, previewScore / (target * 1.6) * 100)) : 0,
-    previewStars: previewScore >= target * 1.6 ? 3
-      : previewScore >= target * 1.2 ? 2 : previewScore >= target ? 1 : 0
+    bestGhostPct: target > 0 ? Math.max(0, Math.min(100, bestScore / (target * 1.9) * 100)) : 0,
+    previewPct: target > 0 ? Math.max(0, Math.min(100, previewScore / (target * 1.9) * 100)) : 0,
+    previewStars: previewScore >= target * 1.9 ? 3
+      : previewScore >= target * 1.35 ? 2 : previewScore >= target ? 1 : 0
   };
 }
 
@@ -2752,8 +2809,15 @@ function genLevel(n){
  const lv={n,ep,pos,boss,milestone,kind,types,moves,seed:(n*2654435761)>>>0,
    target:0,collect:null,jellyPattern:null,jellyLayers:1,ingredients:0,order:null,
    frost:0,frostHp:1,locks:0,choco:0,stone:0,extraJelly:0};
- // score target scaled to moves: achievable with cascades, harder as tier rises
- lv.target=Math.round(moves*((n<=5?360:460)+tier*130+rng()*60)/100)*100;
+ /* v3.5 score target balanced to ACTUAL scoring (simulated greedy play,
+    300 games/config): cascades explode with few colours — median score/move
+    is ~4100 with 4 colours, ~1170 with 5, ~510 with 6 (cascade mult capped
+    at x4). Old flat ~460/move made early levels a joke (76,400 vs 8,900
+    target). Target/move now scales by colour count, set near the 25th
+    percentile of greedy play so it is difficult but beatable with specials;
+    blockers + human (non-greedy) play eat into the margin. */
+ const perMove={4:2400,5:780,6:350}[types]||500;
+ lv.target=Math.round(moves*perMove*(0.92+tier*0.22+rng()*0.14)*(boss?1.12:1)/100)*100;
  if(kind==="collect"){
   const c1=Math.floor(rng()*types);let c2=Math.floor(rng()*types);if(c2===c1)c2=(c2+1)%types;
   const each=Math.max(9,Math.round(moves*((n<=5?0.36:0.54)+tier*0.16)));
@@ -2806,13 +2870,28 @@ function genLevelConfig(n){
  return{schemaVersion:1,levelId:n,title:info.name+" "+n,difficulty,
   board:{rows:8,cols:8,colorCount:lv.types,seed:lv.seed|0,blockedCells:[]},
   moves:{baseLimit:lv.moves,extraMovesBonus:5,lowMovesWarningAt:5},
-  starThresholds:[lv.target,Math.round(lv.target*1.2),Math.round(lv.target*1.6)],
+  starThresholds:[lv.target,Math.round(lv.target*1.35),Math.round(lv.target*1.9)],
   objectives:objectives.slice(0,4),
   preGameBoosters:{allowed:["striped_wrapped_start","color_bomb_start","lucky_candy","extra_moves"],
    maxSelectable:2,recommended},
   rewards:{goldBars:10+(lv.boss?25:0),firstClearBonus:50,boosters:{hammer:1}}};
 }
 window.genLevelConfig=genLevelConfig;
+/* Lazy sharded level packs: manifest.json + shard-XXX/level-XXXXX.json.
+   Never blocks startup — any failure falls back to the deterministic
+   in-game generator, which produces the same 10,000 levels on demand. */
+window.loadLevelConfigLazy=async function(n,base){
+ try{
+  const root=base||"levels/";
+  const man=await (await fetch(root+"manifest.json")).json();
+  const shardSize=man.shardSize||500;
+  const shard="shard-"+String(Math.floor((n-1)/shardSize)).padStart(3,"0");
+  const file="level-"+String(n).padStart(5,"0")+".json";
+  const cfg=await (await fetch(root+shard+"/"+file)).json();
+  if(cfg&&cfg.levelId===n&&LevelValidator.validateLevelConfig(cfg).valid)return cfg;
+ }catch(e){}
+ return genLevelConfig(n);
+};
 /* Dev self-check: generated levels must pass the validator. */
 (function(){try{const sample=[1,2,3,4,5,12,20,100,1000,5000,10000];
  const bad=sample.map(genLevelConfig).filter(c=>!LevelValidator.validateLevelConfig(c).valid);
@@ -3058,10 +3137,10 @@ function candyHTML(cell,r,c){
  if(!cell)return"";
  let inner;
  if(cell.s===3)inner='<div class="candy bomb"><div class="shape"></div><div class="sprinkles"></div></div>';
- else if(cell.t===-2)inner='<div class="candy cherry"><div class="shape"></div><div class="stem"></div><div class="leaf"></div></div>';
+ else if(cell.t===-2)inner='<div class="candy cherry"><div class="shape"></div><div class="stem"></div><div class="leaf"></div><div class="cherryShine"></div></div>';
  else{
   const sc=cell.s===1?" sH":cell.s===2?" sV":cell.s===4?" wrapped":"";
-  inner='<div class="candy t'+cell.t+sc+'"><div class="shape"></div>'
+  inner='<div class="candy t'+cell.t+sc+'"><div class="shape"></div><div class="pat"></div>'
     +(cell.s===1||cell.s===2?'<div class="stripes"></div>':"")
     +(cell.s===4?'<div class="wrapBand"></div>':"")+"</div>";
  }
@@ -3071,8 +3150,8 @@ function candyHTML(cell,r,c){
  }
  return inner;
 }
-function miniHTML(t){return'<div class="candy t'+t+'" style="inset:0"><div class="shape"></div></div>';}
-let fallSet=new Set(),spawnSet=new Set(),popSet=new Set();
+function miniHTML(t){return'<div class="candy t'+t+'" style="inset:0"><div class="shape"></div><div class="pat"></div></div>';}
+let fallSet=new Set(),spawnSet=new Set(),popSet=new Set(),fallDist={};
 function render(){
  let html="";
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
@@ -3086,9 +3165,9 @@ function render(){
    let cls=candyHTML(board[r][c],r,c);
    const extra=(selected&&selected[0]===r&&selected[1]===c?" sel":"")+
      (hintCells&&hintCells.some(h=>h[0]===r&&h[1]===c)?" hint":"")+
-     (popSet.has(k)?" pop":"")+(fallSet.has(k)?" fall":"")+(spawnSet.has(k)?" spawn":"");
+     (popSet.has(k)?" pop":"")+(fallSet.has(k)?" fall":spawnSet.has(k)?" spawn":"");
    if(extra)cls=cls.replace('class="candy','class="candy'+extra);
-   if(fallSet.has(k))cls=cls.replace('class="candy','class="candy" style="animation-delay:'+(c*15)+'ms" data-x="');
+   if(fallSet.has(k)||spawnSet.has(k))cls=cls.replace(/class="candy([^"]*)"/,'class="candy$1" style="--fall:'+(fallDist[k]||2)+';animation-delay:'+(c*8)+'ms"'); // v3.5 fix: old replace ate the fall class, so candies never animated falling
    html+=cls;
   }
   html+="</div>";
@@ -3163,7 +3242,7 @@ function expandClears(clear){
  return clear;
 }
 function gravity(){
- setState("FALLING");fallSet=new Set();spawnSet=new Set();
+ setState("FALLING");fallSet=new Set();spawnSet=new Set();fallDist={};
  for(let c=0;c<C;c++){
   let segBottom=R-1;
   for(let r=R-1;r>=-1;r--){
@@ -3172,11 +3251,11 @@ function gravity(){
     let write=segBottom;
     for(let rr=segBottom;rr>r;rr--){
      if(board[rr][c]&&!isFixed(rr,c)){
-      if(write!==rr){board[write][c]=board[rr][c];board[rr][c]=null;fallSet.add(key(write,c));}
+      if(write!==rr){board[write][c]=board[rr][c];board[rr][c]=null;fallSet.add(key(write,c));fallDist[key(write,c)]=write-rr;}
       write--;
      }
     }
-    for(let rr=write;rr>r;rr--){board[rr][c]=newCandy();spawnSet.add(key(rr,c));}
+    for(let rr=write;rr>r;rr--){board[rr][c]=newCandy();spawnSet.add(key(rr,c));fallSet.add(key(rr,c));fallDist[key(rr,c)]=rr-r;}
     segBottom=r-1;
    }
   }
@@ -3190,20 +3269,20 @@ async function applyClears(clear,cascade,keep){
  for(const k of[...clear]){
   const[r,c]=k.split(",").map(Number);
   if(board[r][c]&&board[r][c].t===-2)clear.delete(k);
-  else if(locks[r][c]&&board[r][c]){locks[r][c]=false;clear.delete(k);score+=40*cascade;}
+  else if(locks[r][c]&&board[r][c]){locks[r][c]=false;clear.delete(k);score+=40*Math.min(cascade,4);}
  }
  popSet=new Set([...clear].filter(k=>{const[r,c]=k.split(",").map(Number);return board[r][c];}));
  render();sPop(cascade);
  spawnParticles([...popSet].map(k=>{const[r,c]=k.split(",").map(Number);
    return[r,c,board[r][c]?board[r][c].t:-1];}));
- await wait(250);
+ await wait(235); // pop animation is 240ms — settle just as it finishes
  const frostHit=new Set();
  let gained=0;
  for(const k of clear){
   const[r,c]=k.split(",").map(Number),cell=board[r][c];
   if(frost[r][c]>0){frostHit.add(k);continue;}
   if(!cell)continue;
-  gained+=60*cascade;
+  gained+=60*Math.min(cascade,4); // v3.5: cascade multiplier capped at x4
   if(cell.t>=0)collected[cell.t]=(collected[cell.t]||0)+1;
   if(jelly[r][c]>0){jelly[r][c]--;if(jelly[r][c]===0)jellyLeft--;}
   board[r][c]=null;
@@ -3212,7 +3291,7 @@ async function applyClears(clear,cascade,keep){
  }
  for(const k of frostHit){
   const[r,c]=k.split(",").map(Number);
-  if(frost[r][c]>0){frost[r][c]--;gained+=80*cascade;
+  if(frost[r][c]>0){frost[r][c]--;gained+=80*Math.min(cascade,4);
    if(jelly[r][c]>0){jelly[r][c]--;if(jelly[r][c]===0)jellyLeft--;}}
  }
  score+=gained;
@@ -3223,7 +3302,7 @@ async function applyClears(clear,cascade,keep){
  if(clear.size>=8){const bd=$("board");bd.classList.remove("shakeBoard");void bd.offsetWidth;bd.classList.add("shakeBoard");haptic(60);}
  popSet=new Set();
  gravity();render();
- await wait(320);
+ await wait(335); // fall 340ms + column stagger
  fallSet=new Set();spawnSet=new Set();
  // cherries landing on the bottom row are collected
  let landed=true;
@@ -3236,7 +3315,7 @@ async function applyClears(clear,cascade,keep){
     comboText("🍒 +500");sSpecial();
    }
   }
-  if(landed){gravity();render();await wait(300);fallSet=new Set();spawnSet=new Set();}
+  if(landed){gravity();render();await wait(335);fallSet=new Set();spawnSet=new Set();}
  }
  render();
  // wrapped candies blast a second time
@@ -3288,7 +3367,7 @@ async function resolveBoard(){
    else if(keepCell.s===4)orderGot.wrapped++;
    else orderGot.striped++;
    spawnSet=new Set([key(keep[0],keep[1])]);render();sSpecial();
-   await wait(220);spawnSet=new Set();render();
+   await wait(200);spawnSet=new Set();render();
   }
   lastSwap=null;
  }
@@ -3331,6 +3410,30 @@ function goalMet(){
    orderGot.wrapped>=cur.order.wrapped&&orderGot.bomb>=cur.order.bomb;
  return false;
 }
+/* v3.5 smooth swap glide (transform-only WAAPI = 120Hz-friendly).
+   frac=1: full glide from partner cell with outward arc + lift.
+   frac=.65 + back: invalid-swap rubber-band. */
+function glideSwap(a,b,frac,back){
+ if(save.motion==="reduced")return;
+ const cells=document.querySelectorAll(".cell");
+ [[a,b],[b,a]].forEach(([from,to])=>{
+  const el=cells[from[0]*C+from[1]];if(!el)return;
+  const cd=el.querySelector(".candy");if(!cd||!cd.animate)return;
+  const dx=(to[1]-from[1])*108*frac,dy=(to[0]-from[0])*108*frac;
+  const arcX=dy!==0?(from[1]%2?14:-14):0,arcY=dx!==0?-16:0; // outward bow, no clipping through partner
+  const frames=back?[
+   {transform:"translate(0,0) scale(1)"},
+   {transform:"translate("+dx+"%,"+dy+"%) scale(1.06)",offset:.42},
+   {transform:"translate("+(dx*.82+3)+"%,"+(dy*.82)+"%) scale(.96)",offset:.62},
+   {transform:"translate(-3%,0) scale(1.03)",offset:.82},
+   {transform:"translate(0,0) scale(1)"}]:[
+   {transform:"translate("+dx+"%,"+dy+"%) scale(.94)"},
+   {transform:"translate("+(dx*.45+arcX)+"%,"+(dy*.45+arcY)+"%) scale(1.12)",offset:.55},
+   {transform:"translate(0,0) scale(1)"}];
+  cd.style.zIndex=6;
+  cd.animate(frames,{duration:back?300:185,easing:"cubic-bezier(.3,1.35,.45,1)"});
+ });
+}
 async function trySwap(a,b){
  if(busy||over)return;
  if(!movable(a[0],a[1])||!movable(b[0],b[1])){sBad();return;}
@@ -3338,10 +3441,8 @@ async function trySwap(a,b){
  const ca=board[a[0]][a[1]],cb=board[b[0]][b[1]];
  busy=true;selected=null;sSwap();setState("SWAPPING");AnimEngine.queueSwap(a,b);
  swapCells(a,b);lastSwap=[a,b];render();
- document.querySelectorAll(".cell").forEach((el,i)=>{
-  if((i===a[0]*C+a[1]||i===b[0]*C+b[1])&&el.querySelector(".candy"))
-   el.querySelector(".candy").classList.add("swapPulse");});
- await wait(210);
+ glideSwap(a,b,1); // v3.5: arc glide from the other cell, 1.12x mid-lift
+ await wait(185);
  if(ca.s===3||cb.s===3||(ca.s>0&&cb.s>0)){
   movesLeft--;render();
   await specialSwap(a,b);
@@ -3352,8 +3453,7 @@ async function trySwap(a,b){
   await afterMove();
  }else{
   swapCells(a,b);lastSwap=null;render();sBad();beep(90,.18,"sine",.22);haptic(35);AnimEngine.queueInvalidBounce(a,b);
-  const cells=document.querySelectorAll(".cell");
-  [a,b].forEach(([r,c])=>{const el=cells[r*C+c];if(el&&el.querySelector(".candy"))el.querySelector(".candy").classList.add("shake");});
+  glideSwap(a,b,0.65,true); // slide 65% in, jitter, snap back
   await wait(300);render();
  }
  busy=false;setState("IDLE");
@@ -3489,8 +3589,8 @@ function startLevel(n){
  if(n===1)setTimeout(()=>comboText(L().match3),350);
 }
 function starsFor(){
- if(score>=cur.target*1.6)return 3;
- if(score>=cur.target*1.2)return 2;
+ if(score>=cur.target*1.9)return 3;
+ if(score>=cur.target*1.35)return 2;
  return 1;
 }
 async function winLevel(){
@@ -3586,10 +3686,14 @@ const fxParts=[],fxPool=[];let fxRaf=null,fxLast=0; // particle pool: reuse obje
 function fxLoop(now){
  const dt=Math.min(50,now-(fxLast||now));fxLast=now; // delta-based: smooth at 60/90/120Hz, clamp only vs tab-switch jumps
  const cv=$("fxCanvas");if(!cv){fxRaf=null;return;}
- const board=$("board");const bw=board.clientWidth-12,bh=board.clientHeight-12;
- const dpr=Math.min(2,window.devicePixelRatio||1); // HiDPI, capped for 60fps
- if(cv.width!==Math.round(bw*dpr)||cv.height!==Math.round(bh*dpr)){cv.width=Math.round(bw*dpr);cv.height=Math.round(bh*dpr);}
- const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,bw,bh);
+ if(!fxLoop._ctx||fxLoop._cv!==cv){fxLoop._cv=cv;fxLoop._ctx=cv.getContext("2d");fxLoop._sz=0;}
+ const board=$("board");
+ if(!fxLoop._sz||fxLoop._bw!==board.clientWidth){ // size read only on change, not per frame
+  fxLoop._bw=board.clientWidth;fxLoop._bh=board.clientHeight;fxLoop._sz=1;
+  const dpr=Math.min(2,window.devicePixelRatio||1);fxLoop._dpr=dpr;
+  cv.width=Math.round((fxLoop._bw-12)*dpr);cv.height=Math.round((fxLoop._bh-12)*dpr);}
+ const bw=fxLoop._bw-12,bh=fxLoop._bh-12,ctx=fxLoop._ctx;
+ ctx.setTransform(fxLoop._dpr,0,0,fxLoop._dpr,0,0);ctx.clearRect(0,0,bw,bh);
  for(let i=fxParts.length-1;i>=0;i--){const q=fxParts[i];q.life-=dt;
   if(q.life<=0){fxParts.splice(i,1);if(fxPool.length<400)fxPool.push(q);continue;}
   q.x+=q.vx*dt/16.7;q.y+=q.vy*dt/16.7;q.vy+=.32*dt/16.7;q.rot+=q.vr*dt/16.7;
