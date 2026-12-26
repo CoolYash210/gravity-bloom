@@ -366,6 +366,11 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
       <p id="lobbyGoal" style="font-weight:900"></p>
       <p id="lobbyBest" style="font-weight:700;opacity:.8"></p>
       <p id="lobbyRecommend" style="font-weight:900;color:#ad1457"></p>
+      <div id="starBar" style="position:relative;height:18px;background:rgba(106,27,77,.18);border-radius:999px;margin:12px 4px 4px;overflow:visible">
+        <div id="starBarFill" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#ffd54f,#ff8f00);transition:width .7s cubic-bezier(.34,1.4,.64,1)"></div>
+        <div id="starBarGhost" style="position:absolute;top:-4px;width:4px;height:26px;background:#ad1457;border-radius:2px" title="Best"></div>
+        <span style="position:absolute;left:60%;top:-7px">⭐</span><span style="position:absolute;left:73%;top:-7px">⭐</span><span style="position:absolute;right:-4px;top:-7px">⭐</span>
+      </div>
       <div id="equipList"></div>
       <div id="lobbyLb" style="font-weight:800;font-size:13px;margin:8px 0"></div>
       <button class="bigbtn" id="lobbyPlayBtn">▶ Play</button>
@@ -2067,6 +2072,334 @@ window.HudSelectors={selectProfileCard,selectSagaMapView,selectLivesHud,selectBo
 })();
 </script>
 <script>
+(function(){
+/**
+ * selectors.js — pure view-model selectors for Candy Pop Mania HUD.
+ * Zero dependencies, ES module. Input is PlayerState (see
+ * persistenceAdapter.js) plus small runtime extras.
+ */
+
+const MAX_LIVES = 5;
+const LIFE_REGEN_MS = 30 * 60 * 1000;
+const TOTAL_LEVELS = 10000;
+
+const mmss = (ms) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" +
+    String(s % 60).padStart(2, "0");
+};
+
+/** Profile card view-model (home hub). */
+function selectProfileCard(state) {
+  const levels = state?.saga?.levels || {};
+  const stars = Object.values(levels).reduce((a, l) => a + (l.stars || 0), 0);
+  const unlocked = state?.saga?.unlocked || 1;
+  return {
+    playerId: state?.playerId || "GH-000000",
+    name: state?.profile?.name || "Player",
+    avatar: state?.profile?.avatar || "🍬",
+    frame: state?.profile?.frame || "",
+    coins: state?.economy?.coins || 0,
+    level: Math.min(unlocked, TOTAL_LEVELS),
+    totalLevels: TOTAL_LEVELS,
+    stars,
+    maxStars: TOTAL_LEVELS * 3,
+    progressPct: Math.max(0, Math.min(100, (unlocked - 1) / TOTAL_LEVELS * 100))
+  };
+}
+
+/**
+ * Saga map view-model. Only a window around the current level is
+ * materialised (virtualised map); boundaries are clamped.
+ * @param {object} state @param {number} [totalLevels]
+ * @param {object} [opts] {center, radius}
+ */
+function selectSagaMapView(state, totalLevels = TOTAL_LEVELS, opts = {}) {
+  const unlocked = Math.max(1, Math.min(totalLevels, state?.saga?.unlocked || 1));
+  const center = Math.max(1, Math.min(totalLevels, opts.center || unlocked));
+  const radius = opts.radius ?? 30;
+  const from = Math.max(1, center - radius);
+  const to = Math.min(totalLevels, center + radius);
+  const levels = state?.saga?.levels || {};
+  const nodes = [];
+  for (let n = from; n <= to; n++) {
+    nodes.push({
+      level: n,
+      locked: n > unlocked,
+      current: n === unlocked,
+      boss: n % 20 === 0,
+      stars: levels[n]?.stars || 0,
+      highScore: levels[n]?.highScore || 0
+    });
+  }
+  return { unlocked, current: unlocked, from, to, totalLevels, nodes };
+}
+
+/**
+ * Lives HUD: count, FULL flag, nextLifeAt epoch, MM:SS countdown.
+ * @param {object} state @param {number} [nowMs]
+ */
+function selectLivesHud(state, nowMs = Date.now()) {
+  let lives = Math.max(0, Math.min(MAX_LIVES, state?.economy?.lives ?? MAX_LIVES));
+  const livesTs = state?.economy?.livesTs || 0;
+  let nextLifeAt = null;
+  if (lives < MAX_LIVES && livesTs) {
+    const gained = Math.floor((nowMs - livesTs) / LIFE_REGEN_MS);
+    if (gained > 0) lives = Math.min(MAX_LIVES, lives + gained);
+    if (lives < MAX_LIVES) {
+      nextLifeAt = livesTs + (gained + 1) * LIFE_REGEN_MS;
+    }
+  }
+  const full = lives >= MAX_LIVES;
+  return {
+    lives,
+    maxLives: MAX_LIVES,
+    full,
+    nextLifeAt: full ? null : nextLifeAt,
+    countdown: full ? "FULL" : mmss((nextLifeAt || nowMs) - nowMs),
+    label: full ? "❤️ FULL" : "❤️ " + lives + " · " + mmss((nextLifeAt || nowMs) - nowMs)
+  };
+}
+
+const PRE_GAME = [
+  ["striped_wrapped_start", "stripedWrapped", "⚡🎀 Striped + Wrapped start"],
+  ["color_bomb_start", "colorBomb", "💣 Colour Bomb start"],
+  ["lucky_candy", "lucky", "🍀 Lucky Candy"],
+  ["extra_moves", "extraMoves", "➕ Extra Moves +5"]
+];
+const IN_GAME = [
+  ["lollipop_hammer", "hammer", "🍭 Lollipop Hammer"],
+  ["free_switch", "freeSwitch", "🔀 Free Switch"],
+  ["color_brush", "colorBrush", "🖌️ Colour Brush"]
+];
+
+/**
+ * Booster toggles for lobby (preGame) and in-game bar.
+ * @param {object} state
+ * @param {object} [ui] {selected:Set|object, inputLocked:boolean}
+ */
+function selectBoosterToggles(state, ui = {}) {
+  const selected = ui.selected || {};
+  const isSel = (id) => selected instanceof Set ? selected.has(id) : !!selected[id];
+  const map = (defs, bucket) => defs.map(([id, key, label]) => {
+    const count = state?.boosters?.[bucket]?.[key] || 0;
+    return {
+      id, key, label, count,
+      selected: isSel(id),
+      enabled: count > 0 && !ui.inputLocked
+    };
+  });
+  return {
+    preGame: map(PRE_GAME, "preGame"),
+    inGame: map(IN_GAME, "inGame")
+  };
+}
+
+const COMBO_LABELS = ["", "", "Sweet!", "Tasty!", "Delicious!", "Divine!"];
+
+/**
+ * Gameplay HUD view-model.
+ * @param {object} state
+ * @param {object} runtime {score,target,movesLeft,cascade,inputLocked}
+ */
+function selectGameplayHud(state, runtime = {}) {
+  const score = runtime.score || 0, target = runtime.target || 0;
+  const ratio = target > 0 ? score / target : 0;
+  return {
+    score,
+    target,
+    movesLeft: runtime.movesLeft ?? 0,
+    movesLow: (runtime.movesLeft ?? 99) <= 5,
+    comboLabel: COMBO_LABELS[Math.min(runtime.cascade || 0, COMBO_LABELS.length - 1)] || "",
+    starProgress: {
+      stars: ratio >= 1.6 ? 3 : ratio >= 1.2 ? 2 : ratio >= 1 ? 1 : 0,
+      pct: Math.max(0, Math.min(100, ratio / 1.6 * 100)),
+      nextStarAt: ratio < 1 ? target : ratio < 1.2 ? Math.round(target * 1.2)
+        : ratio < 1.6 ? Math.round(target * 1.6) : null
+    },
+    muted: !!state?.settings?.muted,
+    reducedMotion: !!state?.settings?.reducedMotion,
+    inputLocked: !!runtime.inputLocked
+  };
+}
+
+
+
+/**
+ * lobbyAndStore.js — pre-level lobby view-model + purchase modal helpers.
+ * Zero dependencies, ES module. Pure selectors/logic here; the game
+ * renders DOM and wires callbacks (Play, toggles, purchases).
+ */
+
+const STORE_ITEMS = Object.freeze([
+  { id: "hammer", scope: "inGame", icon: "🍭", label: "Lollipop Hammer", effect: "Smash one candy", goldCost: 60 },
+  { id: "shuffle", scope: "inGame", icon: "⇄", label: "Shuffle", effect: "Shuffle the board", goldCost: 60 },
+  { id: "moves", scope: "inGame", icon: "➕", label: "+5 Moves", effect: "Five extra moves", goldCost: 80 },
+  { id: "freeSwitch", scope: "inGame", icon: "🔀", label: "Free Switch", effect: "Swap any two candies", goldCost: 90 },
+  { id: "colorBrush", scope: "inGame", icon: "🖌️", label: "Colour Brush", effect: "Repaint one candy", goldCost: 90 },
+  { id: "lives", scope: "economy", icon: "❤️", label: "Refill Lives", effect: "+3 lives instantly", goldCost: 100 },
+  { id: "stripedWrapped", scope: "preGame", icon: "⚡🎀", label: "Striped + Wrapped", effect: "Start with both specials", goldCost: 120 },
+  { id: "colorBomb", scope: "preGame", icon: "💣", label: "Colour Bomb", effect: "Start with a colour bomb", goldCost: 150 },
+  { id: "lucky", scope: "preGame", icon: "🍀", label: "Lucky Candy", effect: "Random special at start", goldCost: 100 },
+  { id: "extraMoves", scope: "preGame", icon: "➕", label: "Extra Moves", effect: "+5 moves at start", goldCost: 100 }
+]);
+
+/** Star thresholds for a score target: 1x / 1.2x / 1.6x, with best-score ghost. */
+function starThresholds(target, bestScore = 0, previewScore = 0) {
+  const marks = [1, 1.2, 1.6].map((m, i) => ({
+    stars: i + 1,
+    at: Math.round(target * m),
+    pct: m / 1.6 * 100,
+    reachedByBest: bestScore >= target * m
+  }));
+  return {
+    marks,
+    bestGhostPct: target > 0 ? Math.max(0, Math.min(100, bestScore / (target * 1.6) * 100)) : 0,
+    previewPct: target > 0 ? Math.max(0, Math.min(100, previewScore / (target * 1.6) * 100)) : 0,
+    previewStars: previewScore >= target * 1.6 ? 3
+      : previewScore >= target * 1.2 ? 2 : previewScore >= target ? 1 : 0
+  };
+}
+
+/**
+ * Lobby view-model.
+ * @param {object} state PlayerState
+ * @param {object} level genLevel() result {n,kind,moves,target,boss}
+ * @param {object} [opts] {nowMs, selected:Set, leaderboard:Array, goalText:string}
+ */
+function selectLobbyView(state, level, opts = {}) {
+  const saved = state?.saga?.levels?.[level.n] || {};
+  const toggles = selectBoosterToggles(state, { selected: opts.selected });
+  // live preview: toggled equipment nudges expected score/stars
+  const previewBoost = toggles.preGame
+    .filter((t) => t.selected).length * 0.12;
+  const previewScore = Math.round((saved.highScore || level.target * 0.7) * (1 + previewBoost));
+  return {
+    levelId: level.n,
+    title: "Level " + level.n + (level.boss ? " 👑" : ""),
+    objective: opts.goalText || level.kind,
+    kind: level.kind,
+    moves: level.moves + (toggles.preGame.find((t) => t.id === "extra_moves")?.selected ? 5 : 0),
+    best: saved.highScore || 0,
+    priorStars: saved.stars || 0,
+    attempts: saved.attempts || 0,
+    lives: selectLivesHud(state, opts.nowMs ?? Date.now()),
+    canPlay: (state?.economy?.lives ?? 5) > 0,
+    toggles: toggles.preGame,
+    starBar: starThresholds(level.target, saved.highScore || 0, previewScore),
+    previewScore,
+    leaderboardStrip: (opts.leaderboard || []).slice(0, 3).map((d, i) => ({
+      rank: i + 1, name: d.name || "Player", stars: d.stars || 0, level: d.level || 1
+    }))
+  };
+}
+
+/** Validate a purchase against gold balance. */
+function validatePurchase(state, itemId) {
+  const item = STORE_ITEMS.find((i) => i.id === itemId);
+  if (!item) return { ok: false, reason: "unknown-item" };
+  const gold = state?.economy?.coins || 0;
+  if (gold < item.goldCost) {
+    return { ok: false, reason: "insufficient-gold", item, gold, shortBy: item.goldCost - gold };
+  }
+  return { ok: true, item, gold, goldAfter: gold - item.goldCost };
+}
+
+/**
+ * Optimistic purchase through the store: mutate locally, emit
+ * ECONOMY_PURCHASE (+ BOOSTER_MUTATION for boosters); on host
+ * rejection roll back the snapshot and queue the envelope to outbox.
+ * @param {object} store GameStateStore
+ * @param {string} itemId
+ * @param {object} [hooks] {onLoading(bool), onInsufficient(info)}
+ */
+async function purchaseItem(store, itemId, hooks = {}) {
+  const check = validatePurchase(store.getState(), itemId);
+  if (!check.ok) {
+    hooks.onInsufficient?.(check);
+    return check;
+  }
+  const { item } = check;
+  const snap = store.snapshot();
+  hooks.onLoading?.(true);
+  try {
+    store.mutate((s) => {
+      s.economy.coins -= item.goldCost;
+      if (item.id === "lives") s.economy.lives = Math.min(5, s.economy.lives + 3);
+      else s.boosters[item.scope][item.id] = (s.boosters[item.scope][item.id] || 0) + 1;
+    });
+    const res = await store.bridge.emit("ECONOMY_PURCHASE", {
+      itemId: item.id, goldCost: item.goldCost,
+      playerId: store.getState().playerId, revision: store.getState().revision
+    });
+    if (!res.accepted) {
+      store.rollbackSnapshot(snap);
+      store._queueOutbox?.(res.envelope);
+      return { ok: false, reason: "rejected-rolled-back", item };
+    }
+    if (item.scope !== "economy") {
+      await store.bridge.emit("BOOSTER_MUTATION", {
+        scope: item.scope, name: item.id, delta: 1,
+        playerId: store.getState().playerId
+      });
+    }
+    return { ok: true, item, goldAfter: store.getState().economy.coins };
+  } finally {
+    hooks.onLoading?.(false);
+  }
+}
+
+/**
+ * Accessible modal helper: aria-modal, Escape + backdrop close,
+ * simple focus trap, destroy() cleanup. Returns {close, destroy}.
+ * @param {Element} overlay backdrop element containing .panel
+ * @param {object} [opts] {onClose}
+ */
+function bindAccessibleModal(overlay, opts = {}) {
+  if (!overlay) return { close() {}, destroy() {} };
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  let destroyed = false;
+  const focusables = () => [...overlay.querySelectorAll(
+    "button,input,[tabindex]:not([tabindex='-1'])")].filter((el) => !el.disabled);
+  const previouslyFocused = typeof document !== "undefined" ? document.activeElement : null;
+  const first = focusables()[0];
+  if (first) first.focus();
+  function close() {
+    overlay.classList.remove("on");
+    opts.onClose?.();
+    if (previouslyFocused?.focus) previouslyFocused.focus();
+  }
+  function onKey(e) {
+    if (destroyed) return;
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    if (e.key === "Tab") {
+      const items = focusables();
+      if (!items.length) return;
+      const idx = items.indexOf(document.activeElement);
+      if (e.shiftKey && idx <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (!e.shiftKey && idx === items.length - 1) { e.preventDefault(); items[0].focus(); }
+    }
+  }
+  function onBackdrop(e) { if (e.target === overlay) close(); }
+  if (typeof document !== "undefined") document.addEventListener("keydown", onKey);
+  overlay.addEventListener("click", onBackdrop);
+  return {
+    close,
+    destroy() {
+      destroyed = true;
+      if (typeof document !== "undefined") document.removeEventListener("keydown", onKey);
+      overlay.removeEventListener("click", onBackdrop);
+    }
+  };
+}
+
+
+
+window.LobbyStore={STORE_ITEMS,starThresholds,selectLobbyView,validatePurchase,purchaseItem,bindAccessibleModal};
+})();
+</script>
+<script>
 "use strict";
 /* Candy Pop Mania v3 — original match-3 by Yash. No third-party assets/level data.
    Architecture: ENGINE = genLevel/setupBoard · RESOLVER = findMatches/expandClears/
@@ -2764,6 +3097,8 @@ function startLevel(n){
  if(save.lives<=0){showPanel("<h2>❤️ Lives khatam!</h2><p>Thoda wait karo, life regen ho rahi hai: "+livesText()+"</p>"
    +'<button class="bigbtn" id="pStoreLives">🛒 Store</button><button class="bigbtn pink" id="pCloseLives">'+L().close+"</button>");
   $("pStoreLives").onclick=showStore;$("pCloseLives").onclick=hidePanel;return;}
+ save.lives=Math.max(0,save.lives-1);if(!save.livesTs)save.livesTs=Date.now();persist();
+ HostBridgeInst.emit("LEVEL_START",{level:n,playerId:save.playerId,livesLeft:save.lives});
  cur=genLevel(n);score=0;movesLeft=cur.moves;collected={};cherriesGot=0;
  orderGot={striped:0,wrapped:0,bomb:0};
  over=false;busy=false;selected=null;hammerMode=false;clearHint();
@@ -2811,7 +3146,7 @@ async function winLevel(){
 }
 function loseLevel(){
  over=true;clearHint();hammerMode=false;sLose();haptic(120);
- refreshLives();save.lives=Math.max(0,save.lives-1);if(!save.livesTs)save.livesTs=Date.now();
+
  save.best[cur.n]=Math.max(save.best[cur.n]||0,score);persist();
  const t=L();
  showPanel("<h2>"+t.lose+"</h2><p>"+goalText(cur)+"<br>"+t.yourScore+": <b>"+score+"</b></p>"
@@ -3084,6 +3419,10 @@ function openLobby(n){
   ({score:"🔨 Hammer + 🎀 Wrapped",collect:"🖌️ Colour Brush",jelly:"⚡ Striped candies",
     ingredients:"🔀 Free Switch",order:"💣 Colour Bomb"})[lv.kind];
  $("lobbyLivesPill").textContent=livesText();
+ const _lv=LobbyStore.selectLobbyView(GameStore.getState(),lv,{goalText:goalText(lv),
+   selected:new Set(Object.keys(equipOn).filter(k=>equipOn[k]).map(k=>({stripedWrapped:"striped_wrapped_start",colorBomb:"color_bomb_start",lucky:"lucky_candy",extraMoves:"extra_moves"})[k]))});
+ $("starBarFill").style.width=_lv.starBar.previewPct+"%";
+ $("starBarGhost").style.left=_lv.starBar.bestGhostPct+"%";
  $("lobbyLb").textContent=lbRows&&lbRows.length?
   "🏆 "+lbRows.slice(0,3).map((d,i)=>(i+1)+". "+cleanName(d.name)+" ★"+(+d.stars||0)).join("  "):
   "🏆 "+cleanName(save.playerName)+" ★"+totalStars()+" "+t.you;
@@ -3118,13 +3457,16 @@ const STORE=[
  ["stripedWrapped","⚡🎀 Striped+Wrapped",120],["colorBomb","💣 Colour Bomb",150],
  ["lucky","🍀 Lucky Candy",100],["extraMoves","➕ Extra Moves equip",100]];
 function showStore(){
- showPanel("<h2>🛒 Store</h2><p>Mock store — sirf coins se, koi real payment nahi.<br>🪙 <b>"+save.coins+"</b></p>"
+ showPanel("<h2>🛒 Store</h2><p>Mock store — sirf coins se, koi real payment nahi.<br>🪙 <b>"+save.coins+"</b> • "+livesText()+"</p>"
   +'<div class="storeGrid">'+STORE.map(([k,label,price])=>
    '<div class="storeItem">'+label+'<br><button data-buy="'+k+'" data-price="'+price+'">🪙 '+price+"</button></div>").join("")
   +"</div>"+'<button class="bigbtn pink" id="pCloseStore">'+L().close+"</button>");
  $("panel").querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{
   const k=b.dataset.buy,price=+b.dataset.price;
-  if(save.coins<price){alert("Coins kam hain! Levels jeetkar coins kamao 🪙");return;}
+  if(save.coins<price){b.style.background="#ef9a9a";b.animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:320});
+   alert("Coins kam hain! Levels jeetkar coins kamao 🪙");return;}
+  b.disabled=true;b.textContent="⏳…";
+  LobbyStore.purchaseItem(GameStore,k,{}).catch(()=>{});
   save.coins-=price;
   if(k==="lives")save.lives=Math.min(5,save.lives+3);
   else if(k in save.equip)save.equip[k]++;
@@ -3447,6 +3789,7 @@ window.__candyBack=function(){
  try{window.GameHubBridge.onExit();}catch(e){}
  return false;
 };
+LobbyStore.bindAccessibleModal($("ovl"),{onClose:()=>{if(!over)hidePanel();}});
 buildDecor("homeDecor");buildDecor("mapDecor");buildDecor("lbDecor");buildDecor("lobbyDecor");
 buildMap();applyLang();goHome();initCloud();
 setInterval(()=>{if(cloudUser)cloudSave();},30000);
