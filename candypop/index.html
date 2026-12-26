@@ -565,10 +565,9 @@ body,#scrMap{transition:none!important}
  background:rgba(58,4,42,.78);border:3px solid rgba(255,213,79,.95);
  box-shadow:0 12px 30px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.35);
  font-size:clamp(30px,9vw,46px);font-weight:900;letter-spacing:.5px;
- background-image:linear-gradient(#fffde7,#ffd54f 55%,#ff7043);
- -webkit-background-clip:text;background-clip:text;color:transparent;
- -webkit-text-stroke:2px rgba(74,10,48,.9);paint-order:stroke fill;
- text-shadow:none;white-space:nowrap}
+ color:#ffd54f;-webkit-text-stroke:0;
+ text-shadow:0 2px 0 rgba(74,10,48,.9),0 4px 14px rgba(0,0,0,.5);
+ white-space:nowrap;overflow:visible;letter-spacing:1px}
 .equipRow span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25;flex:1;min-width:0}
 .equipRow{align-items:center}
 .storeItem{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;min-height:104px;line-height:1.25;overflow-wrap:anywhere}
@@ -640,6 +639,15 @@ body::before{opacity:.16}
  display:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #mapJumpCurrent.show{display:flex}
 #lobbyStarNote{font-size:13px;font-weight:800;opacity:.85;margin:6px 0 0;line-height:1.4}
+
+/* ===== v4.4 bug fixes ===== */
+#scrHome .settingsCard{display:none!important} /* Sound/Language live in drawer+map; no rows peeking behind Home */
+.epBanner{z-index:0!important;pointer-events:none}
+.mapNode{z-index:2!important}
+#toast{width:max-content;max-width:min(88vw,420px);box-sizing:border-box;overflow-wrap:break-word;left:50%;right:auto}
+#comboTxt{overflow:visible}
+#lobbyStarNote{white-space:normal;text-wrap:balance}
+.topbar .pill{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -678,7 +686,7 @@ body::before{opacity:.16}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v4.3 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.4 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -698,7 +706,7 @@ body::before{opacity:.16}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div><button class="iconbtn wide" id="mapJumpCurrent" aria-label="Jump to current level">◎ Current</button>
-    <div class="foot">Candy Pop Mania v4.3 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.4 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -2181,7 +2189,7 @@ function selectLivesHud(state, nowMs = Date.now()) {
     full,
     nextLifeAt: full ? null : nextLifeAt,
     countdown: full ? "FULL" : mmss((nextLifeAt || nowMs) - nowMs),
-    label: full ? "❤️ FULL" : "❤️ " + lives + " · " + mmss((nextLifeAt || nowMs) - nowMs)
+    label: full ? "❤️ " + MAX_LIVES : "❤️ " + lives + " · " + mmss((nextLifeAt || nowMs) - nowMs)
   };
 }
 
@@ -2315,7 +2323,7 @@ function bindGameHubHud(opts = {}) {
       inputLocked: engine ? engine.isInputLocked() : !!runtime.inputLocked
     });
     if (els.moves) els.moves.textContent = hud.movesLeft;
-    if (els.target) els.target.textContent = hud.target;
+    /* v4.4: targetVal is owned by render()/goalSummary (cherries 0/1 etc.) — never overwrite with score target */
     if (els.board) {
       els.board.dataset.boardState = engine?.state || "IDLE";
       els.board.dataset.locked = hud.inputLocked ? "true" : "false";
@@ -2519,7 +2527,7 @@ function selectLivesHud(state, nowMs = Date.now()) {
     full,
     nextLifeAt: full ? null : nextLifeAt,
     countdown: full ? "FULL" : mmss((nextLifeAt || nowMs) - nowMs),
-    label: full ? "❤️ FULL" : "❤️ " + lives + " · " + mmss((nextLifeAt || nowMs) - nowMs)
+    label: full ? "❤️ " + MAX_LIVES : "❤️ " + lives + " · " + mmss((nextLifeAt || nowMs) - nowMs)
   };
 }
 
@@ -3014,7 +3022,7 @@ const $=id=>document.getElementById(id);
 const R=8,C=8;
 /*PURE-START*/
 const TOTAL_LEVELS=10000,EP_SIZE=20;
-const GAME_VERSION="4.3",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
+const GAME_VERSION="4.4",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const EP_A=["Candy","Sugar","Jelly","Lollipop","Cupcake","Bubblegum","Caramel","Marshmallow","Peppermint","Frosting","Gummy","Chocolate","Rainbow","Honey","Berry","Vanilla","Toffee","Sherbet","Meringue","Bonbon","Sprinkle","Licorice","Pudding","Waffle","Donut"];
 const EP_B=["Meadows","Mountains","Beach","Forest","Castle","Village","Harbour","Gardens","Caves","Island","Valley","Bakery","Market","Lagoon","Summit","Orchard","Falls","Desert","Reef","Tower"];
@@ -4381,7 +4389,7 @@ function openLobby(n){
  $("lobbyRibbon").innerHTML='<span class="ribbon '+_rib[0]+'">'+_rib[1]+(lv.boss?" · Boss":"")+"</span>";
  refreshLobbyGoal();
  const _th=lv.starThresholds||[lv.target,Math.round(lv.target*1.35),Math.round(lv.target*1.9)];
- $("lobbyStarNote").textContent="⭐ Stars moves par: 7+ moves bache = 3★ · 2-6 bache = 2★ · 0-1 bacha = 1★ · haarne par 0★";
+ $("lobbyStarNote").textContent="⭐ 7+ moves bache = 3★ · 2–6 = 2★ · 0–1 = 1★ · Haar = 0★";
  $("lobbyBest").textContent=save.best[n]?(t.best+": "+fmtN(save.best[n])):"";
  $("lobbyRecommend").textContent="💡 Recommended: "+
   ({score:"🔨 Hammer + 🎀 Wrapped",collect:"🖌️ Colour Brush",jelly:"⚡ Striped candies",
@@ -4444,6 +4452,10 @@ function showStore(){
 }
 function renderDrawer(){
  $("drawerCoins").textContent=save.coins;
+ /* v4.4: top-bar + profile + drawer always agree */
+ if($("homeCoinPill"))$("homeCoinPill").textContent="🪙 "+save.coins;
+ if($("homeCoinStat"))$("homeCoinStat").textContent="🪙 "+save.coins;
+ syncLivesUI();
  $("drawerLives").textContent=livesText();
  $("drawerStreak").textContent="🔥 "+(save.streak||0);
  const need=(save.starChest+1)*30;
