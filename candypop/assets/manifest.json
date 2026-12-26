@@ -290,5 +290,24 @@
   "boosters": "glossy mobile game booster icon, centred, transparent background, lollipop hammer / free switch arrows / colour brush / lucky clover candy / +5 moves badge, original art",
   "hands": "cartoon gloved hand pointer for mobile game tutorial, pointing / swiping / gripping a hammer, transparent background, original art",
   "economy": "glossy mobile game economy icons, heart, gold bar, star, treasure chest closed and open, crown badge, avatar frames, transparent background, original art"
+ },
+ "license": {
+  "sprites": "Original procedural artwork generated for Candy Pop Mania (scripts/generateSprites.py, PIL). No third-party or copyrighted assets. Owned by Yash; free to ship in this game.",
+  "audio": "All sound synthesized at runtime with Web Audio API (comboAudioSynth). No audio files, no third-party samples.",
+  "fallback": "If any sprite fails to load, game logs once and uses CSS/SVG candy fallback; gameplay unaffected. Hosted copy uses assets/sprites-data.js data-URI bundle when PNG files are unavailable."
+ },
+ "audio": {
+  "engine": "WebAudio synth, unlocked on first gesture",
+  "cues": [
+   "match_pop",
+   "cascade_land",
+   "special_blast",
+   "invalid_swap",
+   "hammer_swing",
+   "board_shuffle",
+   "banner"
+  ],
+  "voiceRateLimit": "max 14 voices/90ms",
+  "muteSync": "GameHubBridge CONFIG_UPDATE both directions"
  }
 }

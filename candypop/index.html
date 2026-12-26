@@ -3009,6 +3009,7 @@ window.genLevelConfig=genLevelConfig;
    in-game generator, which produces the same 10,000 levels on demand. */
 const _shardLRU=new Map(); // episode/shard LRU: at most 3 packs resident
 window.loadLevelConfigLazy=async function(n,base){
+ if(location.protocol==="file:")return genLevelConfig(n); // WebView: no file/CORS fetch, inline fallback
  try{
   const root=base||"levels/";
   const man=await (await fetch(root+"manifest.json")).json();
