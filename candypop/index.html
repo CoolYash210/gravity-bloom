@@ -21,7 +21,7 @@ h1.logo{margin:8px 0 2px;text-align:center;font-size:clamp(34px,10vw,52px);line-
 .tag{text-align:center;opacity:.92;font-weight:600;margin:2px 0 8px;text-shadow:0 2px 4px rgba(0,0,0,.4)}
 .topbar{display:flex;align-items:center;gap:8px}
 .topbar .sp{flex:1}
-.pill{background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;backdrop-filter:blur(4px)}
+.pill{background:rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px}
 .iconbtn{min-width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:linear-gradient(#ff80ab,#d81b60);
  color:#fff;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #880e4f,0 6px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0 6px}
 .iconbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #880e4f}
@@ -55,7 +55,7 @@ h1.logo{margin:8px 0 2px;text-align:center;font-size:clamp(34px,10vw,52px);line-
  background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.55);border-radius:999px;padding:6px 18px;
  font-weight:900;font-size:15px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hud{display:flex;gap:8px;align-items:stretch;margin:6px 0}
-.hud .box{flex:1;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.35);border-radius:16px;padding:5px 8px;text-align:center;backdrop-filter:blur(4px)}
+.hud .box{flex:1;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.35);border-radius:16px;padding:5px 8px;text-align:center;}
 .hud .lab{font-size:11px;font-weight:800;letter-spacing:1px;opacity:.85;text-transform:uppercase}
 .hud .val{font-size:22px;font-weight:900;line-height:1.1}
 #goalBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:2px 0 8px;min-height:34px}
@@ -203,12 +203,12 @@ h1.logo{animation:logoFloat 3s ease-in-out infinite}
 .editBtn{border:none;cursor:pointer;background:linear-gradient(#ff80ab,#c2185b);color:#fff;font-weight:900;border-radius:999px;padding:9px 14px;box-shadow:0 4px 0 #880e4f}
 .homeBtns{display:flex;flex-direction:column;align-items:center;margin-top:8px}
 .homeRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.settingsCard{margin:10px auto 0;width:min(94vw,430px);background:rgba(0,0,0,.32);border:2px solid rgba(255,255,255,.35);border-radius:22px;padding:12px 14px;backdrop-filter:blur(5px)}
+.settingsCard{margin:10px auto 0;width:min(94vw,430px);background:rgba(0,0,0,.32);border:2px solid rgba(255,255,255,.35);border-radius:22px;padding:12px 14px;}
 .settingsCard .row{display:flex;align-items:center;gap:10px;margin:7px 0;font-weight:900}
 .settingsCard .row .sp{flex:1}
 #googleBtn{background:#fff;color:#333;box-shadow:0 5px 0 #bdbdbd,0 9px 18px rgba(0,0,0,.35);text-shadow:none}
 #cloudStatus{text-align:center;font-weight:800;font-size:13px;min-height:18px;text-shadow:0 2px 4px rgba(0,0,0,.5)}
-.lbList{flex:1;overflow-y:auto;min-height:0;margin:10px auto;width:min(94vw,460px);background:rgba(20,0,35,.42);border:2px solid rgba(255,255,255,.35);border-radius:24px;padding:10px;backdrop-filter:blur(5px)}
+.lbList{flex:1;overflow-y:auto;min-height:0;margin:10px auto;width:min(94vw,460px);background:rgba(20,0,35,.42);border:2px solid rgba(255,255,255,.35);border-radius:24px;padding:10px;}
 .lbRow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);color:#6a1b4d;border-radius:18px;padding:10px 12px;margin:8px 0;font-weight:900;box-shadow:0 5px 12px rgba(0,0,0,.28)}
 .lbRow.me{outline:3px solid #ffd54f;background:linear-gradient(#fffde7,#fff3e0)}
 .lbRow .rank{width:38px;text-align:center;font-size:19px}
@@ -238,6 +238,30 @@ h1.logo{animation:logoFloat 3s ease-in-out infinite}
 .mapNode .stars{bottom:-20px;background:rgba(40,0,45,.58);border:1.5px solid rgba(255,255,255,.55);border-radius:999px;padding:1px 7px;width:max-content;left:50%;right:auto;transform:translateX(-50%)}
 .epBanner{padding:9px 20px;font-size:16px;background:linear-gradient(90deg,hsl(var(--hue),85%,42%),hsl(calc(var(--hue) + 45),88%,52%),hsl(var(--hue),85%,42%));background-size:200% 100%;border:3px solid rgba(255,255,255,.85);box-shadow:0 8px 20px rgba(0,0,0,.38),inset 0 2px 0 rgba(255,255,255,.65);animation:bannerShine 3.2s linear infinite,nodeIn .4s ease}
 @keyframes bannerShine{to{background-position:200% 0}}
+
+
+/* ===== v3.4 trees in empty areas + no lobby bubbles ===== */
+.decor .tree,.decor .bush{position:absolute;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35));transform-origin:50% 100%;animation:treeSway ease-in-out infinite alternate}
+.decor .flower{position:absolute;pointer-events:none;font-size:18px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:sparkTw ease-in-out infinite alternate}
+@keyframes treeSway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+.mapTree{position:absolute;pointer-events:none;z-index:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.32))}
+.mapBush{position:absolute;pointer-events:none;z-index:0;filter:drop-shadow(0 5px 7px rgba(0,0,0,.35))}
+.mapFlower{position:absolute;pointer-events:none;z-index:0;font-size:17px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+.mapNode{z-index:2}
+.epBanner{z-index:2}
+#scrLobby>*:not(.decor){position:relative;z-index:1}
+#lobbyDecor .floatCandy{display:none!important}
+/* v3.4 smoothness: GPU transforms, containment, no tap delay/highlight */
+*{-webkit-tap-highlight-color:transparent}
+button,.cell{touch-action:manipulation}
+#board{touch-action:none;contain:layout style}
+.cell{contain:layout style}
+.candy{transform:translateZ(0);backface-visibility:hidden}
+#mapWrap{will-change:scroll-position;overscroll-behavior:contain}
+.decor .tree,.decor .bush{will-change:transform}
+.frost.choco{background:linear-gradient(150deg,#8d5524,#5c3317 60%,#3e2723);color:#ffe0b2;border:2px solid #2d1a0e}
+.frost.stone{background:linear-gradient(150deg,#cfd8dc,#78909c 55%,#455a64);color:#eceff1;border:2px solid #37474f;border-radius:18%}
+.frost .hpPips{position:absolute;bottom:2px;left:0;right:0;font-size:8px;letter-spacing:2px;text-align:center;line-height:1}
 
 /* ===== v3 full-spec: lobby, drawer, lives, store, fx ===== */
 body.lowfx .decor *,body.lowfx #board::after{animation:none!important}
@@ -319,7 +343,7 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v3.3 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v3.4 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -339,7 +363,7 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div>
-    <div class="foot">Candy Pop Mania v3.3 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v3.4 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -2680,7 +2704,7 @@ function genLevel(n){
  moves=Math.min(26,moves);
  const lv={n,ep,pos,boss,milestone,kind,types,moves,seed:(n*2654435761)>>>0,
    target:0,collect:null,jellyPattern:null,jellyLayers:1,ingredients:0,order:null,
-   frost:0,frostHp:1,locks:0};
+   frost:0,frostHp:1,locks:0,choco:0,stone:0,extraJelly:0};
  // score target scaled to moves: achievable with cascades, harder as tier rises
  lv.target=Math.round(moves*((n<=5?340:405)+tier*105+rng()*55)/100)*100;
  if(kind==="collect"){
@@ -2700,12 +2724,24 @@ function genLevel(n){
   lv.order=n<=5?{striped:1,wrapped:0,bomb:0}:{striped:2+Math.floor(rng()*2),wrapped:rng()<0.85?1:0,bomb:rng()<0.4?1:0};
  }
  // blockers appear gradually; never so many the board chokes
- if(n>=6&&rng()<0.72+tier*0.25)lv.frost=Math.min(10,3+Math.floor(rng()*(4+tier*5)));
- if(kind==="ingredients")lv.frost=Math.min(lv.frost,5);
- if(n>=30&&lv.frost>0&&rng()<0.55)lv.frostHp=2;
- if(n>=8&&rng()<0.68+tier*0.28)lv.locks=Math.min(8,2+Math.floor(rng()*(3+tier*4)));
- if(kind==="ingredients")lv.locks=Math.min(lv.locks,4);
- if(lv.frost+lv.locks>13)lv.locks=Math.max(0,13-lv.frost);
+ if(n>=6&&rng()<0.85+tier*0.15)lv.frost=Math.min(12,4+Math.floor(rng()*(5+tier*6)));
+ if(kind==="ingredients")lv.frost=Math.min(lv.frost,6);
+ if(n>=25&&lv.frost>0&&rng()<0.65)lv.frostHp=2;
+ if(n>=8&&rng()<0.8+tier*0.2)lv.locks=Math.min(10,3+Math.floor(rng()*(4+tier*5)));
+ if(kind==="ingredients")lv.locks=Math.min(lv.locks,5);
+ /* v3.4 new obstacles: chocolate (2 HP) from L12, stone (3 HP) from L40/boss */
+ if(n>=12&&rng()<0.75)lv.choco=Math.min(8,2+Math.floor(rng()*(3+tier*5)));
+ if((n>=40||boss)&&rng()<0.65)lv.stone=Math.min(6,1+Math.floor(rng()*(2+tier*4)));
+ if(kind==="ingredients"){lv.choco=Math.min(lv.choco,3);lv.stone=Math.min(lv.stone,2);}
+ /* extra jelly underlay on non-jelly levels (bonus obstacle, not a goal) */
+ if(kind!=="jelly"&&n>=15&&rng()<0.55)lv.extraJelly=1;
+ /* cap total fixed cells so board stays beatable; compensate with moves */
+ let fixed=lv.frost+lv.choco+lv.stone;
+ if(fixed>17){const cut=fixed-17;lv.stone=Math.max(0,lv.stone-cut);fixed=lv.frost+lv.choco+lv.stone;
+  if(fixed>17)lv.choco=Math.max(0,17-lv.frost-lv.stone);}
+ if(fixed+lv.locks>22)lv.locks=Math.max(0,22-fixed);
+ if(fixed>=10)lv.moves=Math.min(28,lv.moves+2);
+ if(boss)lv.moves=Math.min(28,lv.moves+1);
  return lv;
 }
 /* Map a generated level to the validated LevelConfig schema (v1). */
@@ -2786,7 +2822,7 @@ if(!window.GameHubBridge.onCue)window.GameHubBridge.onCue=function(name,data){};
    bindGameHubHud renders immediately and reads score/cur/movesLeft —
    declaring these later killed the whole init script, so no click
    handler was ever attached and nothing was clickable). */
-let board=[],jelly=[],frost=[],locks=[],cur=null,score=0,movesLeft=0;
+let board=[],jelly=[],frost=[],locks=[],blockerType=[],cur=null,score=0,movesLeft=0;
 let collected={},jellyLeft=0,cherriesGot=0,orderGot={striped:0,wrapped:0,bomb:0};
 let busy=false,selected=null,hintCells=null,hintTimer=null,lastSwap=null,over=false,hammerMode=false,freeSwitchMode=false,brushMode=false;
 let levelRng=Math.random;
@@ -2888,15 +2924,25 @@ function setupBoard(){
  const rng=mulberry32(cur.seed^0x9e3779b9);
  levelRng=rng;
  frost=Array.from({length:R},()=>Array(C).fill(0));
+ blockerType=Array.from({length:R},()=>Array(C).fill(0)); // 1 frosting 2 chocolate 3 stone
  locks=Array.from({length:R},()=>Array(C).fill(false));
  jelly=cur.kind==="jelly"?jellyPattern(cur.jellyPattern,cur.jellyLayers)
+   :cur.extraJelly?jellyPattern(["checker","ring","diamond","stripes"][cur.n%4],1)
    :Array.from({length:R},()=>Array(C).fill(0));
- jellyLeft=jelly.flat().reduce((a,b)=>a+(b>0?1:0),0);
+ jellyLeft=cur.kind==="jelly"?jelly.flat().reduce((a,b)=>a+(b>0?1:0),0):0;
  // place frosting (not on bottom row so cherries can always land)
  let placed=0,guard=0;
  while(placed<cur.frost&&guard++<300){
   const r=Math.floor(rng()*(R-1)),c=Math.floor(rng()*C);
-  if(!frost[r][c]){frost[r][c]=cur.frostHp;placed++;}
+  if(!frost[r][c]){frost[r][c]=cur.frostHp;blockerType[r][c]=1;placed++;}
+ }
+ /* chocolate 2HP + stone 3HP blockers (same damage rules as frosting) */
+ for(const[type,count,hp]of[[2,cur.choco||0,2],[3,cur.stone||0,3]]){
+  placed=0;guard=0;
+  while(placed<count&&guard++<300){
+   const r=Math.floor(rng()*(R-1)),c=Math.floor(rng()*C);
+   if(!frost[r][c]){frost[r][c]=hp;blockerType[r][c]=type;placed++;}
+  }
  }
  makeBoard();
  // locks on normal candies
@@ -2985,7 +3031,10 @@ function render(){
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
   const k=key(r,c);
   html+='<div class="cell'+(jelly[r][c]?" jelly"+jelly[r][c]:"")+'" data-r="'+r+'" data-c="'+c+'">';
-  if(frost[r][c]>0)html+='<div class="frost'+(frost[r][c]>1?" hp2":"")+'">🧁</div>';
+  if(frost[r][c]>0){const bt=blockerType[r][c];
+   html+='<div class="frost'+(bt===2?" choco":bt===3?" stone":frost[r][c]>1?" hp2":"")+'">'
+    +(bt===2?"🍫":bt===3?"🪨":"🧁")
+    +(frost[r][c]>1?'<span class="hpPips">'+"●".repeat(frost[r][c])+"</span>":"")+"</div>";}
   else if(board[r][c]){
    let cls=candyHTML(board[r][c],r,c);
    const extra=(selected&&selected[0]===r&&selected[1]===c?" sel":"")+
@@ -3097,7 +3146,7 @@ async function applyClears(clear,cascade,keep){
  render();sPop(cascade);
  spawnParticles([...popSet].map(k=>{const[r,c]=k.split(",").map(Number);
    return[r,c,board[r][c]?board[r][c].t:-1];}));
- await wait(240);
+ await wait(210);
  const frostHit=new Set();
  let gained=0;
  for(const k of clear){
@@ -3124,7 +3173,7 @@ async function applyClears(clear,cascade,keep){
  if(clear.size>=8){const bd=$("board");bd.classList.remove("shakeBoard");void bd.offsetWidth;bd.classList.add("shakeBoard");haptic(60);}
  popSet=new Set();
  gravity();render();
- await wait(330);
+ await wait(290);
  fallSet=new Set();spawnSet=new Set();
  // cherries landing on the bottom row are collected
  let landed=true;
@@ -3329,6 +3378,16 @@ function renderMapWindow(){
   html+='<div class="epBanner" style="top:'+(yFor(info.from)+52)+'px">🍬 '
     +L().episode+" "+info.n+" • "+info.name+" ✨</div>";
  }
+ /* v3.4 trees/bushes/flowers in empty map areas, opposite the node, pointer-events none */
+ for(let n=nLo;n<=nHi;n++){
+  const x=50+34*Math.sin((n-1)*1.15),y=yFor(n),info2=episodeInfo(Math.floor((n-1)/EP_SIZE));
+  const onLeft=x>50, tx=onLeft?(3+(n%3)*3):(84-(n%3)*3), sz=54+((n*17)%30);
+  html+='<div class="mapTree" style="left:'+tx+'%;top:'+(y-6)+'px;width:'+sz+'px;height:'+Math.round(sz*1.35)+'px;margin-left:-'+Math.round(sz/2)+'px;animation-duration:'+(2.5+(n%5)*.45)+'s">'+treeSVG(n%3,(info2.hue+110)%360)+'</div>';
+  const tx2=onLeft?(86-(n%2)*4):(7+(n%2)*4),sz2=38+((n*13)%22);
+  html+='<div class="mapTree" style="left:'+tx2+'%;top:'+(y+40)+'px;width:'+sz2+'px;height:'+Math.round(sz2*1.35)+'px;margin-left:-'+Math.round(sz2/2)+'px;opacity:.92">'+treeSVG((n+1)%3,(info2.hue+150)%360)+'</div>';
+  if(n%2===0)html+='<div class="mapBush" style="left:'+(onLeft?88:4)+'%;top:'+(y+44)+'px;width:64px;height:34px;margin-left:-32px">'+bushSVG((info2.hue+130)%360)+'</div>';
+  if(n%3===0)html+='<div class="mapFlower" style="left:'+(onLeft?16:78)+'%;top:'+(y+58)+'px">'+["🌸","🌼","🌷","🌻"][n%4]+'</div>';
+ }
  for(let n=nLo;n<=nHi;n++){
   const lv=genLevel(n),info=episodeInfo(lv.ep);
   const x=50+34*Math.sin((n-1)*1.15),y=yFor(n);
@@ -3477,19 +3536,20 @@ const fxParts=[];let fxRaf=null,fxLast=0;
 function fxLoop(now){
  const dt=Math.min(33,now-(fxLast||now));fxLast=now; // delta clamped, ~60fps
  const cv=$("fxCanvas");if(!cv){fxRaf=null;return;}
- const board=$("board");cv.width=board.clientWidth-12;cv.height=board.clientHeight-12;
+ const board=$("board");const bw=board.clientWidth-12,bh=board.clientHeight-12;
+ if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;} // resize only on change (was every frame = jank)
  const ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);
  for(let i=fxParts.length-1;i>=0;i--){const q=fxParts[i];q.life-=dt;
   if(q.life<=0){fxParts.splice(i,1);continue;}
   q.x+=q.vx*dt/16.7;q.y+=q.vy*dt/16.7;q.vy+=.32*dt/16.7;q.rot+=q.vr*dt/16.7;
   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.rot);ctx.globalAlpha=Math.max(0,q.life/q.max);
-  ctx.fillStyle=q.col;ctx.shadowColor=q.col;ctx.shadowBlur=8;
+  ctx.fillStyle=q.col;ctx.shadowColor=q.col;ctx.shadowBlur=0;
   if(q.shard){ctx.beginPath();ctx.moveTo(0,-q.sz);ctx.lineTo(q.sz*.55,q.sz*.6);ctx.lineTo(-q.sz*.55,q.sz*.6);ctx.closePath();ctx.fill();}
   else{ctx.beginPath();ctx.arc(0,0,q.sz*.55,0,7);ctx.fill();}
   ctx.restore();}
  // colour-bomb tethers
  for(const t of fxTethers){ctx.save();ctx.strokeStyle="rgba(255,234,0,.9)";ctx.lineWidth=3;
-  ctx.shadowColor="#e040fb";ctx.shadowBlur=12;ctx.beginPath();
+  ctx.shadowColor="#e040fb";ctx.shadowBlur=0;ctx.beginPath();
   ctx.moveTo(t.x1*cv.width,t.y1*cv.height);ctx.lineTo(t.x2*cv.width,t.y2*cv.height);ctx.stroke();ctx.restore();}
  if(fxParts.length||fxTethers.length)fxRaf=requestAnimationFrame(fxLoop);
  else{fxRaf=null;fxLast=0;ctx.clearRect(0,0,cv.width,cv.height);}
@@ -3498,8 +3558,8 @@ let fxTethers=[];
 function spawnCanvasParticles(cells){
  const board=$("board");if(!board)return;
  const W=board.clientWidth-12,H=board.clientHeight-12;
- const per=save.quality==="low"?4:9;
- for(const[r,c,t]of cells.slice(0,26)){
+ const per=save.quality==="low"?3:6;
+ for(const[r,c,t]of cells.slice(0,20)){
   const col=t>=0?CANDY_COLORS[t]:"#ffd54f";
   for(let i=0;i<per;i++){const ang=Math.random()*Math.PI*2,sp=1.4+Math.random()*3.6;
    fxParts.push({x:(c+.5)/C*W,y:(r+.5)/R*H,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-1.6,
@@ -3522,7 +3582,7 @@ function spawnParticles(cells){
  spawnCanvasParticles(cells);
  const fx=$("fx");if(!fx||!cells.length)return;
  const frag=document.createDocumentFragment();
- cells.slice(0,save.quality==="low"?8:26).forEach(([r,c,t])=>{
+ cells.slice(0,save.quality==="low"?6:14).forEach(([r,c,t])=>{
   const col=t>=0?CANDY_COLORS[t]:"#ffd54f";
   const x=(c+.5)/C*100,y=(r+.5)/R*100;
   const ring=document.createElement("div");ring.className="ring";
@@ -3530,20 +3590,6 @@ function spawnParticles(cells){
   frag.appendChild(ring);
   ring.animate([{transform:"scale(.4)",opacity:.95},{transform:"scale(3.4)",opacity:0}],
    {duration:380,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>ring.remove();
-  for(let i=0;i<7;i++){
-   const p=document.createElement("div");p.className="particle";
-   p.style.left=x+"%";p.style.top=y+"%";p.style.background=col;p.style.color=col;
-   const sz=5+Math.random()*8;p.style.width=sz+"px";p.style.height=sz+"px";
-   if(i%3===0)p.style.borderRadius="2px";
-   frag.appendChild(p);
-   const ang=Math.random()*Math.PI*2,dist=34+Math.random()*58;
-   const dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist-26;
-   p.animate([
-    {transform:"translate(0,0) scale(1) rotate(0deg)",opacity:1},
-    {transform:"translate("+dx*.7+"px,"+dy+"px) scale(1.1) rotate(160deg)",opacity:1,offset:.55},
-    {transform:"translate("+dx+"px,"+(dy+64)+"px) scale(.2) rotate(320deg)",opacity:0}
-   ],{duration:520+Math.random()*260,easing:"cubic-bezier(.17,.84,.44,1)"}).onfinish=()=>p.remove();
-  }
  });
  fx.appendChild(frag);
 }
@@ -3553,7 +3599,7 @@ function confettiBurst(){
  cv.width=innerWidth;cv.height=innerHeight;
  const ctx=cv.getContext("2d"),parts=[];
  const cols=["#ff5252","#ffd740","#69f0ae","#40c4ff","#e040fb","#ff8a65","#ffffff"];
- for(let i=0;i<170;i++)parts.push({
+ for(let i=0;i<110;i++)parts.push({
   x:Math.random()*cv.width,y:-30-Math.random()*cv.height*.45,
   w:6+Math.random()*8,h:8+Math.random()*10,
   vy:2.4+Math.random()*3.4,vx:-1.6+Math.random()*3.2,
@@ -3623,14 +3669,48 @@ function livesText(){
  return "❤️ "+save.lives+" · "+Math.floor(left/60000)+":"+String(Math.floor(left/1000)%60).padStart(2,"0");
 }
 function haptic(ms){if(save.haptics&&navigator.vibrate)try{navigator.vibrate(ms||25);}catch(e){}}
+function treeSVG(kind,hue){
+ const leaf="hsl("+hue+",72%,42%)",leaf2="hsl("+((hue+35)%360)+",78%,52%)",trunk="#7a4a21";
+ if(kind===0) /* candy lollipop tree */
+  return '<svg viewBox="0 0 80 110" width="100%" height="100%"><rect x="36" y="62" width="9" height="44" rx="4" fill="#fff"/><rect x="36" y="62" width="9" height="44" rx="4" fill="none" stroke="#ff80ab" stroke-width="3" stroke-dasharray="7 7"/><circle cx="40" cy="38" r="32" fill="'+leaf2+'"/><path d="M40 38 m-24 0 a24 24 0 1 1 24 24 a17 17 0 1 0 -17 -17 a10 10 0 1 1 10 10" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/><ellipse cx="28" cy="22" rx="11" ry="6" fill="rgba(255,255,255,.75)" transform="rotate(-24 28 22)"/></svg>';
+ if(kind===1) /* round candy tree */
+  return '<svg viewBox="0 0 80 110" width="100%" height="100%"><path d="M36 106 L40 58 L45 106 Z" fill="'+trunk+'"/><circle cx="40" cy="38" r="30" fill="'+leaf+'"/><circle cx="20" cy="52" r="18" fill="'+leaf2+'"/><circle cx="60" cy="52" r="18" fill="'+leaf2+'"/><circle cx="29" cy="30" r="5" fill="#ff5252"/><circle cx="50" cy="24" r="5" fill="#ffd740"/><circle cx="56" cy="44" r="5" fill="#ff80ab"/><circle cx="34" cy="50" r="5" fill="#40c4ff"/><ellipse cx="29" cy="22" rx="12" ry="6" fill="rgba(255,255,255,.65)" transform="rotate(-24 29 22)"/></svg>';
+ /* pine tree */
+ return '<svg viewBox="0 0 80 110" width="100%" height="100%"><rect x="35" y="88" width="10" height="18" rx="3" fill="'+trunk+'"/><path d="M40 4 L66 48 L52 48 L72 82 L8 82 L28 48 L14 48 Z" fill="'+leaf+'"/><path d="M40 4 L66 48 L52 48 L72 82 L40 82 Z" fill="'+leaf2+'" opacity=".75"/><circle cx="34" cy="42" r="4" fill="#ffd740"/><circle cx="48" cy="62" r="4" fill="#ff80ab"/><circle cx="30" cy="70" r="4" fill="#40c4ff"/></svg>';
+}
+function bushSVG(hue){
+ return '<svg viewBox="0 0 90 48" width="100%" height="100%"><circle cx="24" cy="32" r="17" fill="hsl('+hue+',70%,40%)"/><circle cx="46" cy="24" r="21" fill="hsl('+((hue+30)%360)+',75%,48%)"/><circle cx="68" cy="33" r="16" fill="hsl('+hue+',70%,44%)"/><circle cx="36" cy="24" r="4" fill="#ff80ab"/><circle cx="56" cy="18" r="4" fill="#ffd740"/><circle cx="66" cy="32" r="4" fill="#fff"/></svg>';
+}
 function buildDecor(id){
  const el=$(id);if(!el||el.dataset.done)return;el.dataset.done="1";
+ const isLobby=id==="lobbyDecor",isHome=id==="homeDecor",isMap=id==="mapDecor";
  const cols=["#ff5252","#40c4ff","#69f0ae","#ffd740","#e040fb","#ff8a65"];
  let html="";
- for(let i=0;i<5;i++)html+='<div class="cloud" style="top:'+(4+i*19)+'%;left:-140px;animation-duration:'+(26+i*7)+'s;animation-delay:-'+(i*6)+'s;opacity:'+(.55+((i*13)%40)/100)+'"></div>';
- for(let i=0;i<16;i++){const sz=18+((i*37)%42);
-  html+='<div class="floatCandy" style="width:'+sz+'px;height:'+sz+'px;left:'+((i*61)%94)+'%;top:'+((i*43)%92)+'%;background:radial-gradient(circle at 35% 30%,#fff,'+cols[i%6]+' 55%,rgba(0,0,0,.25));animation-duration:'+(2.4+(i%5)*.7)+'s;animation-delay:-'+(i*.35)+'s"></div>';}
- for(let i=0;i<22;i++)html+='<div class="spark" style="left:'+((i*47)%96)+'%;top:'+((i*31)%95)+'%;font-size:'+(10+(i%4)*5)+'px;animation-duration:'+(1+(i%5)*.35)+'s;animation-delay:-'+(i*.22)+'s">✦</div>';
+ for(let i=0;i<5;i++)html+='<div class="cloud" style="top:'+(4+i*19)+'%;left:-140px;animation-duration:'+(26+i*7)+'s;animation-delay:-'+(i*6)+'s;opacity:'+(.4+((i*13)%30)/100)+'"></div>';
+ /* v3.4: NO floating bubbles/balls in lobby (they covered toggles/text).
+    Home: bubbles only at far edges, small, behind content. */
+ if(!isLobby){
+  const count=isHome?8:12;
+  for(let i=0;i<count;i++){const sz=14+((i*29)%26);
+   const left=isHome?(i%2?92+((i*3)%5):1+((i*2)%4)):((i*61)%94);
+   html+='<div class="floatCandy" style="width:'+sz+'px;height:'+sz+'px;left:'+left+'%;top:'+((i*43)%92)+'%;opacity:.55;background:radial-gradient(circle at 35% 30%,#fff,'+cols[i%6]+' 55%,rgba(0,0,0,.25));animation-duration:'+(2.4+(i%5)*.7)+'s;animation-delay:-'+(i*.35)+'s"></div>';}
+ }
+ /* trees / bushes / flowers filling empty areas (home + map sides; lobby corners only, behind card) */
+ const treeSpots=isHome?[[-14,54,96,0],[calcRight(),50,110,1],[-8,78,78,2],[calcRight2(),80,84,0],[-20,34,64,1],[calcRight(),30,68,2]]
+   :isLobby?[[-18,72,84,1],[calcRight(),74,84,2]]
+   :isMap?[[-16,64,92,0],[calcRight(),60,100,1]]
+   :[[-14,70,84,2],[calcRight(),70,84,0]];
+ function calcRight(){return "calc(100% - 72px)";}
+ function calcRight2(){return "calc(100% - 62px)";}
+ treeSpots.forEach((t,i)=>{
+  const leftCss=typeof t[0]==="number"?t[0]+"px":t[0];
+  html+='<div class="tree" style="left:'+leftCss+';top:'+t[1]+'%;width:'+t[2]+'px;height:'+Math.round(t[2]*1.35)+'px;animation-duration:'+(2.6+i*.5)+'s">'+treeSVG(t[3],125+i*55)+'</div>';
+ });
+ for(let i=0;i<6;i++){
+  html+='<div class="bush" style="left:'+(i%2?"calc(100% - 84px)":"-10px")+';top:'+(66+i*9)+'%;width:82px;height:44px;animation-duration:'+(3+i*.4)+'s">'+bushSVG(120+i*45)+'</div>';
+  html+='<div class="flower" style="left:'+(6+i*27)+'%;top:'+(90+(i%2)*5)+'%">'+["🌸","🌼","🌷","🌻"][i%4]+'</div>';
+ }
+ for(let i=0;i<(isLobby?8:22);i++)html+='<div class="spark" style="left:'+((i*47)%96)+'%;top:'+((i*31)%95)+'%;font-size:'+(9+(i%4)*4)+'px;opacity:.7;animation-duration:'+(1+(i%5)*.35)+'s;animation-delay:-'+(i*.22)+'s">✦</div>';
  el.innerHTML=html;
 }
 
@@ -3684,7 +3764,7 @@ function openLobby(n){
  $("lobbyTitle").textContent=t.level+" "+n;
  const st=starsOf(n);
  $("lobbyStars").textContent="★".repeat(st)+"☆".repeat(3-st);
- $("lobbyGoal").textContent="🎯 "+goalText(lv)+" • "+lv.moves+" "+t.moves;
+ $("lobbyGoal").textContent="🎯 "+goalText(lv)+" • "+lv.moves+" "+t.moves+((lv.frost||lv.choco||lv.stone||lv.locks)?"  •  🧁"+lv.frost+(lv.choco?" 🍫"+lv.choco:"")+(lv.stone?" 🪨"+lv.stone:"")+(lv.locks?" 🔒"+lv.locks:""):"");
  $("lobbyBest").textContent=save.best[n]?(t.best+": "+save.best[n]):"";
  $("lobbyRecommend").textContent="💡 Recommended: "+
   ({score:"🔨 Hammer + 🎀 Wrapped",collect:"🖌️ Colour Brush",jelly:"⚡ Striped candies",
@@ -3931,12 +4011,12 @@ grid.addEventListener("pointerdown",e=>{
 grid.addEventListener("pointermove",e=>{
  if(!dragStart||busy||over)return;
  const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
- const arrow=$("dragArrow"),bd=$("board").getBoundingClientRect();
+ const arrow=$("dragArrow");
  if(Math.hypot(dx,dy)>10){arrow.style.display="flex";
   arrow.style.left=((dragStart.cell[1]+.5)/C*100)+"%";arrow.style.top=((dragStart.cell[0]+.5)/R*100)+"%";
   arrow.style.transform="rotate("+Math.atan2(dy,dx)+"rad) scale(1.15)";}
  else arrow.style.display="none";
- if(Math.hypot(dx,dy)<24)return;
+ if(Math.hypot(dx,dy)<18)return;
  const[r,c]=dragStart.cell;
  const dr=Math.abs(dy)>Math.abs(dx)?Math.sign(dy):0;
  const dc=dr?0:Math.sign(dx);
@@ -4045,10 +4125,11 @@ function claimDaily(){
 $("dailyBtn").onclick=claimDaily;
 $("homeDailyBtn").onclick=claimDaily;
 $("mapWrap").addEventListener("scroll",()=>{
- const dec=$("mapDecor");
- if(dec)dec.style.transform="translateY("+(-($("mapWrap").scrollTop*.12)%140)+"px)";
  if(mapRaf)return;mapRaf=true;
- requestAnimationFrame(()=>{mapRaf=false;renderMapWindow();});
+ requestAnimationFrame(()=>{mapRaf=false;
+  const dec=$("mapDecor");
+  if(dec)dec.style.transform="translateY("+(-($("mapWrap").scrollTop*.12)%140)+"px)";
+  renderMapWindow();});
 },{passive:true});
 $("ovl").addEventListener("click",e=>{if(e.target===$("ovl")&&!over)hidePanel();});
 window.__candyBack=function(){
