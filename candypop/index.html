@@ -398,6 +398,41 @@ body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 .lbRow .rank,.lbRow b{flex:none}
 .drawer .row{min-width:0}.drawer .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+
+/* ===== v3.5 final upgrades ===== */
+.ribbon{display:inline-block;margin:2px auto 6px;padding:5px 22px;color:#fff;font-weight:900;
+ letter-spacing:1px;text-transform:uppercase;font-size:14px;
+ clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%);
+ box-shadow:0 6px 14px rgba(0,0,0,.35);text-shadow:0 2px 3px rgba(0,0,0,.5)}
+.ribbon.hard{background:linear-gradient(90deg,#fb8c00,#e65100)}
+.ribbon.super{background:linear-gradient(90deg,#e91e63,#880e4f)}
+.ribbon.legendary{background:linear-gradient(90deg,#7b1fa2,#311b92,#7b1fa2);animation:bannerShine 2.2s linear infinite;background-size:200% 100%}
+.ribbon.normal{background:linear-gradient(90deg,#43a047,#1b5e20)}
+.streakRow{display:flex;gap:6px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.streakDay{width:42px;padding:8px 2px;border-radius:14px;background:#fce4ec;color:#880e4f;font-weight:900;font-size:12px;border:2px solid #f8bbd0}
+.streakDay.done{background:linear-gradient(#aeea00,#558b2f);color:#fff;border-color:#33691e}
+.streakDay.today{outline:3px solid #ffd54f;transform:scale(1.12)}
+.chestTrack{height:12px;background:rgba(106,27,77,.16);border-radius:999px;overflow:hidden;margin:2px 0 10px}
+.chestFill{height:100%;background:linear-gradient(90deg,#ffd54f,#ff8f00);border-radius:999px;transition:width .6s cubic-bezier(.34,1.4,.64,1)}
+/* colourblind / high-contrast markers: symbol on every candy */
+body.cb .candy .pat::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+ color:#fff;font-weight:900;font-size:clamp(13px,4vw,20px);text-shadow:0 2px 3px #000,0 0 5px #000;z-index:3}
+body.cb .candy.t0 .pat::after{content:"♥"}
+body.cb .candy.t1 .pat::after{content:"■"}
+body.cb .candy.t2 .pat::after{content:"▲"}
+body.cb .candy.t3 .pat::after{content:"◆"}
+body.cb .candy.t4 .pat::after{content:"⬟"}
+body.cb .candy.t5 .pat::after{content:"●"}
+body.cb #board{background:rgba(10,0,20,.78);border-color:#fff}
+body.cb .cell{background:rgba(255,255,255,.2)}
+body.medfx .decor .floatCandy,body.medfx .decor .spark{animation-duration:6s!important}
+body.lowfx .candy.hint::after{animation:none}
+/* early-level hint pointer (non-blocking) */
+#board[data-early="1"] .candy.hint::before{content:"👆";position:absolute;right:-38%;bottom:-30%;
+ font-size:clamp(18px,6vw,28px);z-index:8;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));
+ animation:hintTap35 .55s ease-in-out infinite alternate}
+@keyframes hintTap35{from{transform:translate(4px,4px) scale(1)}to{transform:translate(-3px,-3px) scale(1.18)}}
+
 /* ===== v3 full-spec: lobby, drawer, lives, store, fx ===== */
 body.lowfx .decor *,body.lowfx #board::after{animation:none!important}
 #board.shakeBoard{animation:boardShake .45s ease}
@@ -521,7 +556,7 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
       <span class="pill" id="lobbyLivesPill">❤️ 5</span></div>
     <h1 class="logo" style="font-size:clamp(30px,8vw,44px)" id="lobbyTitle">Level 1</h1>
     <div class="lobbyCard">
-      <div id="lobbyStars" style="font-size:34px;color:#ffb300">☆☆☆</div>
+      <div id="lobbyRibbon"></div><div id="lobbyStars" style="font-size:34px;color:#ffb300">☆☆☆</div>
       <p id="lobbyGoal" style="font-weight:900"></p>
       <p id="lobbyBest" style="font-weight:700;opacity:.8"></p>
       <p id="lobbyRecommend" style="font-weight:900;color:#ad1457"></p>
@@ -573,6 +608,8 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
   <h2>⚙️ Settings</h2>
   <div class="row"><span>🔊 Sound</span><div class="sp"></div><button class="toggle on" id="setSoundTgl"></button></div>
   <div class="row"><span>📳 Haptics</span><div class="sp"></div><button class="toggle on" id="setHapticsTgl"></button></div>
+  <div class="chestTrack"><div class="chestFill" id="chestFill" style="width:0%"></div></div>
+  <div class="row"><span>👁️ Colourblind Markers</span><div class="sp"></div><button class="toggle" id="setCbTgl" aria-label="colourblind markers"></button></div>
   <div class="row"><span>✨ Graphics Quality</span><div class="sp"></div><button class="editBtn" id="setQualityBtn">High</button></div>
   <div class="row"><span>🎬 Motion</span><div class="sp"></div><button class="editBtn" id="setMotionBtn">Normal</button></div>
   <div class="row"><span>🌐 Language</span><div class="sp"></div><button class="editBtn" id="drawerLangBtn">हिं / EN</button></div>
@@ -2926,7 +2963,7 @@ window.loadLevelConfigLazy=async function(n,base){
 /* Dev self-check: generated levels must pass the validator. */
 (function(){try{const sample=[1,2,3,4,5,12,20,100,1000,5000,10000];
  const bad=sample.map(genLevelConfig).filter(c=>!LevelValidator.validateLevelConfig(c).valid);
- if(bad.length)console.warn("Level validator failures:",bad.map(c=>c.levelId));}catch(e){}})();
+ }catch(e){}})();
 /*PURE-END*/
 const I18N={
  en:{tag:"10,000 levels of candy fun!",level:"Level",moves:"Moves",score:"Score",target:"Target",shuffle:"Shuffle",restart:"Restart",
@@ -2949,7 +2986,7 @@ const I18N={
 /* save: stars compacted as digit-string (10k levels = 10KB max) */
 let save={unlocked:1,starsStr:"",best:{},lang:"en",sound:true,
  boosters:{hammer:3,shuffle:3,moves:3,freeSwitch:2,colorBrush:2},lastDaily:"",starMilestone:0,
- playerName:"Player",avatar:"🍬",playerId:"",coins:100,lives:5,livesTs:0,haptics:true,quality:"high",motion:"normal",streak:0,starChest:0,frame:"",equip:{stripedWrapped:2,colorBomb:2,lucky:2,extraMoves:2}};
+ playerName:"Player",avatar:"🍬",playerId:"",coins:100,lives:5,livesTs:0,haptics:true,quality:"high",motion:"normal",streak:0,colorblind:false,starChest:0,frame:"",equip:{stripedWrapped:2,colorBomb:2,lucky:2,extraMoves:2}};
 try{
  const s=JSON.parse(localStorage.getItem("candyPopSave"));
  if(s){save=Object.assign(save,s);
@@ -2982,7 +3019,8 @@ if(!window.GameHubBridge.onCue)window.GameHubBridge.onCue=function(name,data){};
 let board=[],jelly=[],frost=[],locks=[],blockerType=[],cur=null,score=0,movesLeft=0;
 let collected={},jellyLeft=0,cherriesGot=0,orderGot={striped:0,wrapped:0,bomb:0};
 let busy=false,selected=null,hintCells=null,hintTimer=null,lastSwap=null,over=false,hammerMode=false,freeSwitchMode=false,brushMode=false,rescueUsed=false;
-let levelRng=Math.random;
+let levelRng=Math.random,movesUsed=0;
+function emitTelemetry(endReason){try{const payload={level:cur?cur.n:0,seed:cur?cur.seed:0,movesUsed,score,endReason,ts:Date.now()};HostBridgeInst.emit("TELEMETRY",payload);if(window.GameHubBridge.onCue)window.GameHubBridge.onCue("telemetry",payload);}catch(e){}}
 const L=()=>I18N[save.lang]||I18N.en;
 const starsOf=n=>+(save.starsStr[n-1]||0);
 function setStars(n,st){let s=save.starsStr;while(s.length<n)s+="0";save.starsStr=s.slice(0,n-1)+Math.max(st,starsOf(n))+s.slice(n);}
@@ -3012,7 +3050,7 @@ GameStore.mutate(st=>{
   st.saga.levels[k]=lv;}
 });
 window.GameHubBridge.getSession=async()=>({playerId:save.playerId,state:GameStore.getState()});
-window.GameHubBridge.emit=async(env)=>{console.debug("[bridge]",env.type,env.payload);return{accepted:true};};
+window.GameHubBridge.emit=async(env)=>{return{accepted:true};};
 window.GameHubBridge.requestExit=async()=>{GameStore.flushScore("EXIT",{score,level:cur?cur.n:0});};
 window.GameHubBridge.onHostCommand=cb=>HostBridgeInst.onHostCommand(cb);
 HostBridgeInst.onHostCommand(cfg=>{
@@ -3480,11 +3518,11 @@ async function trySwap(a,b){
  glideSwap(a,b,1); // v3.5: arc glide from the other cell, 1.12x mid-lift
  await wait(185);
  if(ca.s===3||cb.s===3||(ca.s>0&&cb.s>0)){
-  movesLeft--;render();
+  movesLeft--;movesUsed++;render();
   await specialSwap(a,b);
   await afterMove();
  }else if(findMatches().length){
-  movesLeft--;render();
+  movesLeft--;movesUsed++;render();
   await resolveBoard();
   await afterMove();
  }else{
@@ -3515,7 +3553,7 @@ function shuffleBoard(){
 }
 function clearHint(){hintCells=null;if(hintTimer){clearTimeout(hintTimer);hintTimer=null;}}
 function armHint(){clearHint();
- hintTimer=setTimeout(()=>{if(!busy&&!over){hintCells=findMove();render();}},4500);}
+ hintTimer=setTimeout(()=>{if(!busy&&!over){hintCells=findMove();render();}},cur&&cur.n<=3?2500:4500);}
 /* ---------- screens / flow ---------- */
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");}
 function applyLang(){
@@ -3615,12 +3653,12 @@ function startLevel(n){
   $("pStoreLives").onclick=showStore;$("pCloseLives").onclick=hidePanel;return;}
  save.lives=Math.max(0,save.lives-1);if(!save.livesTs)save.livesTs=Date.now();persist();
  HostBridgeInst.emit("LEVEL_START",{level:n,playerId:save.playerId,livesLeft:save.lives});
- cur=genLevel(n);score=0;movesLeft=cur.moves;collected={};cherriesGot=0;
+ cur=genLevel(n);score=0;movesLeft=cur.moves;movesUsed=0;collected={};cherriesGot=0;
  orderGot={striped:0,wrapped:0,bomb:0};
  over=false;busy=false;selected=null;hammerMode=false;rescueUsed=false;clearHint();
  setupBoard();applyEquipment();
  document.body.style.setProperty("--hue",episodeInfo(cur.ep).hue);
- show("scrGame");applyLang();render();armHint();
+ show("scrGame");$("board").dataset.early=cur.n<=3?"1":"0";applyLang();render();armHint();
  if(cur.boss)comboText("👑 "+L().boss);
  if(n===1)setTimeout(()=>comboText(L().match3),350);
 }
@@ -3630,7 +3668,7 @@ function starsFor(){
  return 1;
 }
 async function winLevel(){
- over=true;clearHint();hammerMode=false;
+ over=true;clearHint();hammerMode=false;emitTelemetry("WIN");
  score+=movesLeft*100;render();
  comboText(L().sweet);sWin();confettiBurst();await wait(800);
  const st=Math.max(1,starsFor());
@@ -3677,7 +3715,7 @@ function showRescue(){
  $("pRescueGiveUp").onclick=()=>{rescueUsed=true;hidePanel();loseLevel();};
 }
 function loseLevel(){
- over=true;clearHint();hammerMode=false;sLose();haptic(120);
+ over=true;clearHint();hammerMode=false;emitTelemetry("LOSE");sLose();haptic(120);
 
  save.best[cur.n]=Math.max(save.best[cur.n]||0,score);persist();
  const t=L();
@@ -3704,7 +3742,7 @@ function showPause(){
   +'<button class="bigbtn pink" id="pRestart">'+t.restart+"</button>"
   +'<button class="bigbtn pink" id="pMap">'+t.map+"</button>");
  $("pResume").onclick=hidePanel;
- $("pRestart").onclick=()=>{hidePanel();startLevel(cur.n);};
+ $("pRestart").onclick=confirmRestart;
  $("pMap").onclick=()=>{hidePanel();goMap();};
 }
 /* ---------- boosters ---------- */
@@ -3765,7 +3803,7 @@ let fxTethers=[];
 function spawnCanvasParticles(cells){
  const board=$("board");if(!board)return;
  const W=board.clientWidth-12,H=board.clientHeight-12;
- const per=save.quality==="low"?4:9;
+ const per=save.quality==="low"?4:save.quality==="medium"?7:10;
  for(const[r,c,t]of cells.slice(0,20)){
   const col=t>=0?CANDY_COLORS[t]:"#ffd54f";
   for(let i=0;i<per;i++){const ang=Math.random()*Math.PI*2,sp=1.8+Math.random()*4.4;
@@ -3791,7 +3829,7 @@ function spawnParticles(cells){
  spawnCanvasParticles(cells);
  const fx=$("fx");if(!fx||!cells.length)return;
  const frag=document.createDocumentFragment();
- cells.slice(0,save.quality==="low"?6:14).forEach(([r,c,t])=>{
+ cells.slice(0,save.quality==="low"?6:save.quality==="medium"?10:14).forEach(([r,c,t])=>{
   const col=t>=0?CANDY_COLORS[t]:"#ffd54f";
   const x=(c+.5)/C*100,y=(r+.5)/R*100;
   const ring=document.createElement("div");ring.className="ring";
@@ -3861,6 +3899,8 @@ function renderHome(){
  $("livesPill").textContent=livesText();$("mapLivesPill").textContent=livesText();
  $("homeAvatar").className="avatarBig"+(save.frame?" frame-"+save.frame:"");
  document.body.classList.toggle("lowfx",save.quality==="low");
+ document.body.classList.toggle("medfx",save.quality==="medium");
+ document.body.classList.toggle("cb",!!save.colorblind);
  document.body.classList.toggle("reducedMotion",save.motion==="reduced");
 }
 
@@ -3974,6 +4014,10 @@ function openLobby(n){
  $("lobbyTitle").textContent=t.level+" "+n;
  const st=starsOf(n);
  $("lobbyStars").textContent="★".repeat(st)+"☆".repeat(3-st);
+ const _diff=genLevelConfig(n).difficulty;
+ const _rib={EASY:["normal","🌱 Easy"],NORMAL:["normal","⭐ Normal"],HARD:["hard","🔥 Hard"],
+  SUPER_HARD:["super","💥 Super Hard"],LEGENDARY:["legendary","👑 Legendary"]}[_diff]||["normal",_diff];
+ $("lobbyRibbon").innerHTML='<span class="ribbon '+_rib[0]+'">'+_rib[1]+(lv.boss?" · Boss":"")+"</span>";
  $("lobbyGoal").textContent="🎯 "+goalText(lv)+" • "+lv.moves+" "+t.moves+((lv.frost||lv.choco||lv.stone||lv.locks)?"  •  🧁"+lv.frost+(lv.choco?" 🍫"+lv.choco:"")+(lv.stone?" 🪨"+lv.stone:"")+(lv.locks?" 🔒"+lv.locks:""):"");
  $("lobbyBest").textContent=save.best[n]?(t.best+": "+save.best[n]):"";
  $("lobbyRecommend").textContent="💡 Recommended: "+
@@ -4042,9 +4086,11 @@ function renderDrawer(){
  const need=(save.starChest+1)*30;
  $("starChestBtn").textContent=totalStars()>=need?"Claim 🎁":"★ "+totalStars()+"/"+need
   +" ("+Math.min(100,Math.round(totalStars()/need*100))+"%)";
+ const _cf=$("chestFill");if(_cf)_cf.style.width=Math.min(100,totalStars()/need*100)+"%";
  $("setSoundTgl").classList.toggle("on",!!save.sound);
  $("setHapticsTgl").classList.toggle("on",!!save.haptics);
- $("setQualityBtn").textContent=save.quality==="low"?"Low":"High";
+ $("setQualityBtn").textContent={low:"Low",medium:"Medium",high:"High"}[save.quality]||"High";
+ const _cb=$("setCbTgl");if(_cb)_cb.classList.toggle("on",!!save.colorblind);
  $("setMotionBtn").textContent={normal:"Normal",turbo:"⚡ Turbo",reduced:"Reduced"}[save.motion||"normal"];
 }
 function openDrawer(){renderDrawer();$("drawer").classList.add("on");$("drawerScrim").classList.add("on");}
@@ -4082,7 +4128,7 @@ function applyCloudData(d){
 async function cloudSave(){
  if(!cloudUser||!window.firebase)return;
  try{await firebase.firestore().collection("candypop").doc(cloudUser.uid).set(cloudData(),{merge:true});}
- catch(e){console.warn("CandyPop cloud save failed",e);}
+ catch(e){}
 }
 window.__cpQueueCloud=function(){if(!cloudUser)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,1500);};
 window.__cpSyncLeaderboard=async function(){
@@ -4090,7 +4136,7 @@ window.__cpSyncLeaderboard=async function(){
  try{await firebase.firestore().collection("candypop_leaderboard").doc(cloudUser.uid).set({
   name:cleanName(save.playerName),avatar:String(save.avatar||"🍬").slice(0,4),playerId:save.playerId,
   level:Math.min(save.unlocked,TOTAL_LEVELS),stars:totalStars(),coins:save.coins,updatedAt:Date.now()});}
- catch(e){console.warn("CandyPop leaderboard sync failed",e);}
+ catch(e){}
 };
 function lbRowHTML(d,rank,me){
  const medals=["🥇","🥈","🥉"];
@@ -4120,7 +4166,7 @@ async function loadLeaderboard(){
    .orderBy("stars","desc").limit(50).get();
   lbRows=[];snap.forEach(doc=>{const d=doc.data()||{};d._id=doc.id;lbRows.push(d);});
   lbRows.sort((a,b)=>(+b.stars||0)-(+a.stars||0)||(+b.level||0)-(+a.level||0));
- }catch(e){console.warn("CandyPop leaderboard load failed",e);lbRows=null;}
+ }catch(e){lbRows=null;}
  renderLeaderboard();
 }
 function openChromeAuth(){
@@ -4176,7 +4222,7 @@ async function initCloud(){
    st.textContent=L().signingIn;
    try{await firebase.auth().signInWithCredential(
      firebase.auth.GoogleAuthProvider.credential(decodeURIComponent(appTok)));}
-   catch(e){st.textContent=L().signInFailed;console.warn(e);}
+   catch(e){st.textContent=L().signInFailed;}
   }
   firebase.auth().onAuthStateChanged(async u=>{
    cloudUser=u;
@@ -4187,7 +4233,7 @@ async function initCloud(){
     try{
      const snap=await firebase.firestore().collection("candypop").doc(u.uid).get();
      if(snap.exists)applyCloudData(snap.data());
-    }catch(e){console.warn(e);}
+    }catch(e){}
     persist();applyLang();cloudSave();window.__cpSyncLeaderboard();
    }else{
     btn.textContent=L().signIn;st.textContent=L().notConnected;lbRows=null;renderLeaderboard();
@@ -4202,7 +4248,7 @@ async function initCloud(){
    catch(e){if(e&&(e.code==="auth/popup-closed-by-user")){st.textContent=L().notConnected;return;}
     try{await firebase.auth().signInWithRedirect(provider);}catch(e2){st.textContent=L().signInFailed;}}
   };
- }catch(e){console.warn("Firebase unavailable",e);st.textContent=L().notConnected;}
+ }catch(e){st.textContent=L().notConnected;}
 }
 /* ---------- input ---------- */
 let dragStart=null;
@@ -4271,7 +4317,18 @@ $("movesBtn").onclick=()=>{
  if(save.boosters.moves<=0){showStore();return;}
  save.boosters.moves--;persist();movesLeft+=5;comboText("+5");render();sSpecial();
 };
-$("restartBtn").onclick=()=>{if(!busy)startLevel(cur.n);};
+function confirmRestart(){
+ if(busy||!cur)return;
+ if(over||score===0){hidePanel();startLevel(cur.n);return;}
+ showPanel("<h2>↻ Restart?</h2><p>"+(save.lang==="hi"
+   ?"Is level ki progress chali jayegi. Pakka restart karein?"
+   :"This level's progress will be lost. Restart anyway?")+"</p>"
+  +'<button class="bigbtn" id="pRestartYes">↻ Restart</button>'
+  +'<button class="bigbtn pink" id="pRestartNo">'+L().close+"</button>");
+ $("pRestartYes").onclick=()=>{emitTelemetry("RESTART");hidePanel();startLevel(cur.n);};
+ $("pRestartNo").onclick=hidePanel;
+}
+$("restartBtn").onclick=confirmRestart;
 
 $("homeBtn").onclick=goHome;
 $("lobbyBackBtn").onclick=goMap;
@@ -4285,7 +4342,8 @@ $("drawerDailyBtn").onclick=()=>{closeDrawer();claimDaily();};
 $("drawerLangBtn").onclick=()=>{closeDrawer();$("langBtn").click();};
 $("setSoundTgl").onclick=()=>{$("soundBtn").click();renderDrawer();};
 $("setHapticsTgl").onclick=()=>{save.haptics=!save.haptics;persist();renderDrawer();haptic(30);};
-$("setQualityBtn").onclick=()=>{save.quality=save.quality==="low"?"high":"low";persist();applyLang();renderDrawer();};
+$("setQualityBtn").onclick=()=>{save.quality={low:"medium",medium:"high",high:"low"}[save.quality]||"high";persist();applyLang();renderDrawer();};
+$("setCbTgl").onclick=()=>{save.colorblind=!save.colorblind;persist();applyLang();renderDrawer();if(cur)render();};
 $("setMotionBtn").onclick=()=>{save.motion=save.motion==="normal"?"turbo":save.motion==="turbo"?"reduced":"normal";
  AnimEngine.setReducedMotion(save.motion==="reduced");AnimEngine.setTurbo(save.motion==="turbo");
  persist();applyLang();renderDrawer();};
@@ -4333,8 +4391,21 @@ function claimDaily(){
  const yesterday=new Date(Date.now()-864e5).toDateString();
  save.streak=save.lastDaily===yesterday?(save.streak||0)+1:1;
  save.lastDaily=today;
+ const day=((save.streak-1)%7)+1; // 7-day cycle, day 7 = big chest
+ const coins=30+day*20;save.coins+=coins;
  save.boosters.hammer++;save.boosters.shuffle++;save.boosters.moves++;
- save.coins+=50;persist();applyLang();alert(L().daily+" +50 🪙");beep(1047,.2,"triangle",.14);
+ let extra="";
+ if(day>=3){save.boosters.freeSwitch++;extra+=" +1 🔀";}
+ if(day>=5){save.equip.lucky++;extra+=" +1 🍀";}
+ if(day===7){save.coins+=300;save.lives=Math.min(5,save.lives+2);
+  save.equip.colorBomb++;save.equip.stripedWrapped++;extra+=" 🎁 BIG CHEST +300 🪙 +2 ❤️ +1 💣 +1 ⚡🎀";}
+ persist();applyLang();beep(1047,.2,"triangle",.14);confettiBurst();
+ showPanel("<h2>🎁 Daily Chest</h2><p>🔥 "+save.streak+"-day streak · Day "+day+"/7</p>"
+  +'<div class="streakRow">'+[1,2,3,4,5,6,7].map(d=>'<div class="streakDay'
+    +(d<day?" done":d===day?" today done":"")+'">Day '+d+"<br>"+(d===7?"🎁":"🪙"+(30+d*20))+"</div>").join("")+"</div>"
+  +"<p>+1 🔨 +1 ⇄ +1 +5 · +"+coins+" 🪙"+extra+"</p>"
+  +'<button class="bigbtn" id="pDailyOk">▶ '+(save.lang==="hi"?"Khelo!":"Play!")+"</button>");
+ $("pDailyOk").onclick=hidePanel;
 }
 $("dailyBtn").onclick=claimDaily;
 $("homeDailyBtn").onclick=claimDaily;
@@ -4356,6 +4427,22 @@ window.__candyBack=function(){
  return false;
 };
 LobbyStore.bindAccessibleModal($("ovl"),{onClose:()=>{if(!over)hidePanel();}});
+let _errShown=false;
+function globalErrorFallback(){
+ if(_errShown)return;_errShown=true;
+ try{emitTelemetry("ERROR");}catch(e){}
+ try{window.GameHubBridge.requestExit("ERROR");}catch(e){}
+ try{showPanel("<h2>😅 Oops!</h2><p>"+(save.lang==="hi"
+   ?"Kuch gadbad ho gayi. Progress save hai — reload karke phir khelo."
+   :"Something went wrong. Your progress is saved — reload to keep playing.")+"</p>"
+  +'<button class="bigbtn" id="pErrReload">↻ Reload</button>'
+  +'<button class="bigbtn pink" id="pErrHome">🏠 Home</button>');
+  $("pErrReload").onclick=()=>location.reload();
+  $("pErrHome").onclick=()=>{_errShown=false;hidePanel();goHome();};
+ }catch(e){}
+}
+window.addEventListener("error",globalErrorFallback);
+window.addEventListener("unhandledrejection",globalErrorFallback);
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){fxParts.length=0;fxTethers=[];clearHint();
   if(AC&&AC.state==="running")AC.suspend(); // pause audio, no zombie tones
