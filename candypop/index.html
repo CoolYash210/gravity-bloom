@@ -2971,6 +2971,17 @@ function genLevel(n){
  if(boss)lv.moves=Math.min(25,lv.moves+1);
  return lv;
 }
+/* Deterministic blocked-cell layout: replicates setupBoard's seeded
+   frosting/chocolate/stone placement so the config describes the board. */
+function blockerCells(lv){
+ const rng=mulberry32(lv.seed^0x9e3779b9),taken=new Set(),cells=[];
+ const place=(count)=>{let placed=0,guard=0;
+  while(placed<count&&guard++<300){
+   const r=Math.floor(rng()*(R-1)),c=Math.floor(rng()*C),k=r+","+c;
+   if(!taken.has(k)){taken.add(k);cells.push({row:r,col:c});placed++;}}};
+ place(lv.frost);place(lv.choco||0);place(lv.stone||0);
+ return cells;
+}
 /* Map a generated level to the validated LevelConfig schema (v1). */
 function genLevelConfig(n){
  const lv=genLevel(n),info=episodeInfo(lv.ep);
@@ -2984,7 +2995,7 @@ function genLevelConfig(n){
  const recommended={score:["lucky_candy"],collect:["striped_wrapped_start"],
   jelly:["striped_wrapped_start"],ingredients:["extra_moves"],order:["color_bomb_start"]}[lv.kind];
  return{schemaVersion:1,levelId:n,title:info.name+" "+n,difficulty,
-  board:{rows:8,cols:8,colorCount:lv.types,seed:lv.seed|0,blockedCells:[]},
+  board:{rows:R,cols:C,colorCount:lv.types,seed:lv.seed|0,blockedCells:blockerCells(lv)},
   moves:{baseLimit:lv.moves,extraMovesBonus:5,lowMovesWarningAt:5},
   starThresholds:[lv.target,Math.round(lv.target*1.35),Math.round(lv.target*1.9)],
   objectives:objectives.slice(0,4),
@@ -3075,7 +3086,7 @@ if(!window.GameHubBridge.onCue)window.GameHubBridge.onCue=function(name,data){};
 let board=[],jelly=[],frost=[],locks=[],blockerType=[],cur=null,score=0,movesLeft=0;
 let collected={},jellyLeft=0,cherriesGot=0,orderGot={striped:0,wrapped:0,bomb:0};
 let busy=false,selected=null,hintCells=null,hintTimer=null,lastSwap=null,over=false,hammerMode=false,freeSwitchMode=false,brushMode=false,rescueUsed=false;
-let levelRng=Math.random,movesUsed=0;
+let levelRng=Math.random,movesUsed=0,bufferedMove=null;
 function emitTelemetry(endReason){try{const payload={level:cur?cur.n:0,seed:cur?cur.seed:0,movesUsed,score,endReason,ts:Date.now()};HostBridgeInst.emit("TELEMETRY",payload);if(window.GameHubBridge.onCue)window.GameHubBridge.onCue("telemetry",payload);}catch(e){}}
 const L=()=>I18N[save.lang]||I18N.en;
 const starsOf=n=>+(save.starsStr[n-1]||0);
@@ -3527,6 +3538,7 @@ async function specialSwap(a,b){
  }
  else{addRow(b[0]);addCol(b[1]);} // striped+striped cross
  spawnBeam(b[0],b[1],true,0);spawnBeam(b[0],b[1],false,15);comboText(L().divine+"!");sSpecial();haptic(70);
+ await wait(60); // hit-stop: specials only
  await applyClears(clear,2,null);
  await resolveBoard();
 }
@@ -3558,14 +3570,15 @@ function glideSwap(a,b,frac,back){
    {transform:"translate(-3%,0) scale(1.03)",offset:.82},
    {transform:"translate(0,0) scale(1)"}]:[
    {transform:"translate("+dx+"%,"+dy+"%) scale(.94)"},
-   {transform:"translate("+(dx*.45+arcX)+"%,"+(dy*.45+arcY)+"%) scale(1.12)",offset:.55},
+   {transform:"translate("+(dx*.45+arcX)+"%,"+(dy*.45+arcY)+"%) scale(1.14)",offset:.55},
    {transform:"translate(0,0) scale(1)"}];
   cd.style.zIndex=6;
   cd.animate(frames,{duration:back?300:185,easing:"cubic-bezier(.3,1.35,.45,1)"});
  });
 }
 async function trySwap(a,b){
- if(busy||over)return;
+ if(over)return;
+ if(busy){bufferedMove=[a,b];return;} // buffered input: runs when board settles
  if(!movable(a[0],a[1])||!movable(b[0],b[1])){sBad();return;}
  clearHint();
  const ca=board[a[0]][a[1]],cb=board[b[0]][b[1]];
@@ -3587,6 +3600,8 @@ async function trySwap(a,b){
   await wait(300);render();
  }
  busy=false;setState("IDLE");
+ if(bufferedMove&&!over){const bm=bufferedMove;bufferedMove=null;
+  if(movable(bm[0][0],bm[0][1])&&movable(bm[1][0],bm[1][1]))trySwap(bm[0],bm[1]);}
 }
 async function afterMove(){
  render();
@@ -3837,9 +3852,12 @@ async function useHammer(r,c){
 /* ---------- premium FX: particles, rings, confetti ---------- */
 const CANDY_COLORS=["#e53935","#1e88e5","#43a047","#ffb300","#8e24aa","#fb8c00"];
 
-const fxParts=[],fxPool=[];let fxRaf=null,fxLast=0; // particle pool: reuse objects, zero GC churn at 120fps
+const fxParts=[],fxPool=[];let fxRaf=null,fxLast=0,particleScale=1,_slowFrames=0; // particle pool: reuse objects, zero GC churn at 120fps
 function fxLoop(now){
- const dt=Math.min(33,now-(fxLast||now)); // dt clamped <=33ms, delta-based at 60/90/120HzfxLast=now; // delta-based: smooth at 60/90/120Hz, clamp only vs tab-switch jumps
+ const rawDt=now-(fxLast||now);
+ if(rawDt>20){if(++_slowFrames>24&&particleScale>0.35){particleScale*=0.6;_slowFrames=0;}} // auto-downgrade
+ else if(_slowFrames>0)_slowFrames--;
+ const dt=Math.min(33,rawDt); // dt clamped <=33ms, delta-based at 60/90/120HzfxLast=now; // delta-based: smooth at 60/90/120Hz, clamp only vs tab-switch jumps
  const cv=$("fxCanvas");if(!cv){fxRaf=null;return;}
  if(!fxLoop._ctx||fxLoop._cv!==cv){fxLoop._cv=cv;fxLoop._ctx=cv.getContext("2d");fxLoop._sz=0;}
  const board=$("board");
@@ -3868,7 +3886,7 @@ let fxTethers=[];
 function spawnCanvasParticles(cells){
  const board=$("board");if(!board)return;
  const W=board.clientWidth-12,H=board.clientHeight-12;
- const per=save.quality==="low"?4:save.quality==="medium"?7:10;
+ const per=Math.max(2,Math.round((save.quality==="low"?4:save.quality==="medium"?7:10)*particleScale));
  for(const[r,c,t]of cells.slice(0,20)){
   const col=t>=0?CANDY_COLORS[t]:"#ffd54f";
   for(let i=0;i<per;i++){const ang=Math.random()*Math.PI*2,sp=1.8+Math.random()*4.4;
