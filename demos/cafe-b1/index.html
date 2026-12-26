@@ -1,10 +1,85 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cafe B1 | Janakpuri, Delhi</title><meta name="description" content="Cafe B1 in Janakpuri, Delhi. Quick bites, shakes and coffee for students and neighbours alike.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='#8a3324'/><text x='50' y='63' font-size='42' text-anchor='middle' fill='white' font-family='Georgia'>C</text></svg>">
-<style>*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#fff7ed;color:#211a16}header{display:flex;justify-content:space-between;align-items:center;padding:20px 6vw;gap:16px}nav a{color:#211a16;text-decoration:none;margin-left:20px;font-family:Arial,sans-serif;font-size:14px}.hero{padding:9vh 6vw 7vh;max-width:1050px}h1{font-size:clamp(44px,8.5vw,96px);line-height:.98;margin:12px 0}p.lead{font-size:clamp(19px,2.6vw,28px);line-height:1.45;max-width:680px}.eyebrow{font-family:Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a3324;font-weight:700;font-size:13px}.btn{display:inline-block;background:#8a3324;color:#fff;padding:15px 24px;border-radius:8px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;margin:12px 10px 0 0}.btn.alt{background:transparent;color:#8a3324;border:2px solid #8a3324}section{padding:54px 6vw}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}.card{background:#fff;border:1px solid #e7ddd2;border-radius:12px;padding:24px}h2{font-size:38px}footer{padding:34px 6vw;background:#211a16;color:#fff;font-family:Arial,sans-serif;line-height:1.7}.demo{background:#211a16;color:#fff;text-align:center;padding:9px;font-family:Arial,sans-serif;font-size:13px}@media(max-width:600px){nav a{margin-left:12px}}</style></head>
-<body><div class="demo">Demo concept website, not the official website. Details to be confirmed by the business.</div>
-<header><strong>Cafe B1</strong><nav><a href="#highlights">Menu highlights</a><a href="#visit">Visit</a><a href="tel:+919871894877">Call</a></nav></header>
-<main><div class="hero"><div class="eyebrow">Janakpuri, Delhi</div><h1>Cafe B1</h1><p class="lead">Quick bites, shakes and coffee for students and neighbours alike.</p><a class="btn" href="tel:+919871894877">Call +91 98718 94877</a><a class="btn alt" href="https://wa.me/919871894877">WhatsApp us</a></div>
-<section id="highlights"><div class="eyebrow">On the menu</div><h2>Customer favourites</h2><div class="grid"><div class="card"><h3>Momos and Maggi</h3><p>Please ask our team for current availability and pricing.</p></div><div class="card"><h3>Special shakes</h3><p>Please ask our team for current availability and pricing.</p></div><div class="card"><h3>Pizza and burgers</h3><p>Please ask our team for current availability and pricing.</p></div></div><p>Full menu and current prices are available at the cafe.</p></section>
-<section id="visit"><div class="eyebrow">Visit us</div><h2>Find us in Janakpuri, Delhi</h2><div class="grid"><div class="card"><h3>Address</h3><p>Rajendra Arihant Tower, Dharam Marg, Delhi 110058</p></div><div class="card"><h3>Hours</h3><p>Open daily, 11 AM to 11 PM</p></div><div class="card"><h3>Contact</h3><p>+91 98718 94877</p></div></div></section></main>
-<footer>Cafe B1, Janakpuri, Delhi<br>Rajendra Arihant Tower, Dharam Marg, Delhi 110058<br>+91 98718 94877</footer></body></html>
+<style>*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Georgia,serif;background:#fff7ed;color:#211a16;padding-bottom:64px}
+.demo{background:#211a16;color:#fff;text-align:center;padding:9px;font-family:Arial,sans-serif;font-size:13px}
+header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 6vw;background:#fff7ed;border-bottom:1px solid #00000014;backdrop-filter:blur(6px)}
+nav a{color:#211a16;text-decoration:none;margin-left:20px;font-family:Arial,sans-serif;font-size:14px}nav a:hover{color:#8a3324}
+.hero{position:relative;overflow:hidden;padding:10vh 6vw 8vh;max-width:1100px}
+.blob{position:absolute;border-radius:50%;background:#8a3324;opacity:.10;animation:float 9s ease-in-out infinite}
+.b1{width:340px;height:340px;right:-80px;top:-60px}.b2{width:180px;height:180px;right:180px;bottom:-70px;animation-delay:-4s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+h1{font-size:clamp(44px,8.5vw,96px);line-height:.98;margin:12px 0;position:relative}
+p.lead{font-size:clamp(19px,2.6vw,28px);line-height:1.45;max-width:680px;position:relative}
+.eyebrow{font-family:Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a3324;font-weight:700;font-size:13px}
+.btn{display:inline-block;background:#8a3324;color:#fff;padding:15px 24px;border-radius:8px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;margin:12px 10px 0 0;transition:transform .2s,box-shadow .2s;position:relative}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px #0003}.btn.alt{background:transparent;color:#8a3324;border:2px solid #8a3324}
+.chips{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;font-family:Arial,sans-serif;font-size:13px;position:relative}
+.chip{border:1px solid #8a3324;color:#8a3324;border-radius:8px;padding:8px 12px;background:#ffffff90}
+.ticker{overflow:hidden;background:#211a16;color:#fff;padding:12px 0;font-family:Arial,sans-serif;font-size:14px;letter-spacing:.06em}
+.ticker div{display:inline-block;white-space:nowrap;animation:tick 26s linear infinite}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+section{padding:56px 6vw;max-width:1200px;margin:auto}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0;font-family:Arial,sans-serif}
+.tab{border:2px solid #8a3324;background:transparent;color:#8a3324;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;transition:.2s}
+.tab.on,.tab:hover{background:#8a3324;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:#fff;border:1px solid #e7ddd2;border-radius:12px;padding:24px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-5px);box-shadow:0 14px 28px #0002}
+.card .cat{font-family:Arial,sans-serif;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8a3324;font-weight:700}
+.hide{display:none}h2{font-size:38px;margin:8px 0 14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.tile{border:0;cursor:pointer;border-radius:12px;min-height:170px;color:#fff;font-family:Georgia,serif;font-size:22px;padding:20px;text-align:left;display:flex;align-items:flex-end;transition:transform .25s}
+.tile:hover{transform:scale(1.03)}
+#light{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#light.open{display:flex}.lightbox{background:#fff;border-radius:14px;max-width:520px;width:100%;padding:34px;text-align:center;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;background:#fff;border:1px solid #e7ddd2;border-radius:14px;padding:26px}
+label{font-family:Arial,sans-serif;font-size:13px;font-weight:700;display:block}
+input,select,textarea{width:100%;margin-top:7px;padding:13px;border:1px solid #ccc;border-radius:8px;font-family:Arial,sans-serif;font-size:15px}
+input:focus,select:focus,textarea:focus{outline:2px solid #8a3324;border-color:#8a3324}
+iframe.map{width:100%;height:340px;border:0;border-radius:14px}
+footer{padding:34px 6vw;background:#211a16;color:#fff;font-family:Arial,sans-serif;line-height:1.7}
+.stickybar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:#211a16}
+.stickybar a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:17px;font-family:Arial,sans-serif;font-weight:700}
+.stickybar a.wa{background:#1e7a46}.stickybar a:hover{filter:brightness(1.15)}
+@media(max-width:600px){nav a{margin-left:12px}section{padding:42px 6vw}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}</style></head><body>
+<div class="demo">Demo concept website, not the official website. Details to be confirmed by the business.</div>
+<header><strong>Cafe B1</strong><nav><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a href="#booksec">Book</a><a href="#visit">Visit</a></nav></header>
+<main>
+<div class="hero"><div class="blob b1"></div><div class="blob b2"></div><div class="eyebrow">Janakpuri, Delhi</div><h1>Cafe B1</h1><p class="lead">Quick bites, shakes and coffee for students and neighbours alike.</p>
+<a class="btn" href="tel:+919871894877">Call +91 98718 94877</a><a class="btn alt" href="#booksec">Book a table</a>
+<div class="chips"><span class="chip">Open daily, 11 AM to 11 PM</span><span class="chip">Janakpuri, Delhi</span><span class="chip">Call or WhatsApp to book</span></div></div>
+<div class="ticker"><div>Cafe B1 &nbsp;•&nbsp; Janakpuri, Delhi &nbsp;•&nbsp; Open daily, 11 AM to 11 PM &nbsp;•&nbsp; Momos and Maggi &nbsp;•&nbsp; Special shakes &nbsp;•&nbsp; Pizza and burgers &nbsp;•&nbsp; Coffee &nbsp;•&nbsp; Cafe B1 &nbsp;•&nbsp; Janakpuri, Delhi &nbsp;•&nbsp; Open daily, 11 AM to 11 PM &nbsp;•&nbsp; Momos and Maggi &nbsp;•&nbsp; Special shakes &nbsp;•&nbsp; Pizza and burgers &nbsp;•&nbsp; Coffee &nbsp;•&nbsp;</div></div>
+<section id="menu" class="reveal"><div class="eyebrow">On the menu</div><h2>Customer favourites</h2>
+<div class="tabs"><button class="tab on" data-f="All">All</button><button class="tab" data-f="Food">Food</button><button class="tab" data-f="Drinks">Drinks</button><button class="tab" data-f="Coffee">Coffee</button></div><div class="grid"><div class="card item" data-cat="Food"><div class="cat">Food</div><h3>Momos and Maggi</h3><p>Quick, hot and filling.</p></div><div class="card item" data-cat="Drinks"><div class="cat">Drinks</div><h3>Special shakes</h3><p>Ask our team for today&#x27;s flavours.</p></div><div class="card item" data-cat="Food"><div class="cat">Food</div><h3>Pizza and burgers</h3><p>Ask our team for today&#x27;s selection.</p></div><div class="card item" data-cat="Coffee"><div class="cat">Coffee</div><h3>Coffee</h3><p>Ask our team for today&#x27;s preparation.</p></div></div><p>Full menu and current prices are available at the cafe.</p></section>
+<section id="gallery" class="reveal"><div class="eyebrow">Gallery</div><h2>Tap to explore</h2><div class="gal"><button class="tile" style="background:#8a3324" data-t="Momos and Maggi" data-d="Quick, hot and filling. Open daily, 11 AM to 11 PM." >Momos and Maggi</button><button class="tile" style="background:#211a16" data-t="Special shakes" data-d="Ask our team for today&#x27;s flavours. Open daily, 11 AM to 11 PM." >Special shakes</button><button class="tile" style="background:#8a3324" data-t="Pizza and burgers" data-d="Ask our team for today&#x27;s selection. Open daily, 11 AM to 11 PM." >Pizza and burgers</button><button class="tile" style="background:#3a3a3a" data-t="Coffee" data-d="Ask our team for today&#x27;s preparation. Open daily, 11 AM to 11 PM." >Coffee</button></div></section>
+<section id="booksec" class="reveal"><div class="eyebrow">Book in seconds</div><h2>Reserve your table</h2>
+<form id="book"><label>Your name<input name="name" required placeholder="Full name"></label>
+<label>I would like to<select name="what"><option>book a table</option><option>Momos and Maggi</option><option>Special shakes</option><option>Pizza and burgers</option><option>Coffee</option></select></label>
+<label>Date<input name="date" type="date" required></label><label>Time<input name="time" type="time" required></label>
+<label>Guests<input name="guests" type="number" min="1" value="2"></label>
+<label>Note (optional)<input name="note" placeholder="Anything we should know?"></label>
+<button class="btn" type="submit" style="border:0;cursor:pointer;align-self:end">Send on WhatsApp</button></form>
+<p>This demo opens WhatsApp with your details filled in. Nothing is stored on this page.</p></section>
+<section id="visit" class="reveal"><div class="eyebrow">Visit us</div><h2>Find us in Janakpuri, Delhi</h2>
+<div class="grid"><div class="card"><h3>Address</h3><p>Rajendra Arihant Tower, Dharam Marg, Delhi 110058</p></div><div class="card"><h3>Hours</h3><p>Open daily, 11 AM to 11 PM</p></div><div class="card"><h3>Contact</h3><p>+91 98718 94877</p></div></div>
+<p><iframe class="map" loading="lazy" title="Map to Cafe B1" src="https://www.google.com/maps?q=Cafe%20B1%20Rajendra%20Arihant%20Tower%2C%20Dharam%20Marg%2C%20Delhi%20110058&output=embed"></iframe></p>
+<a class="btn" href="https://www.google.com/maps/search/?api=1&query=Cafe%20B1%20Rajendra%20Arihant%20Tower%2C%20Dharam%20Marg%2C%20Delhi%20110058" target="_blank" rel="noopener">Get directions</a></section>
+</main>
+<footer>Cafe B1, Janakpuri, Delhi<br>Rajendra Arihant Tower, Dharam Marg, Delhi 110058<br>+91 98718 94877</footer>
+<div class="stickybar"><a href="tel:+919871894877">Call now</a><a class="wa" href="https://wa.me/919871894877">WhatsApp</a></div>
+<div id="light" role="dialog" aria-label="Gallery detail"><div class="lightbox"><h2 id="lt"></h2><p id="ld"></p><button class="btn" id="lx" style="border:0;cursor:pointer">Close</button></div></div>
+<script>const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+document.querySelectorAll('.item').forEach(c=>c.classList.toggle('hide',t.dataset.f!=='All'&&c.dataset.cat!==t.dataset.f))});
+const light=document.getElementById('light');
+document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{document.getElementById('lt').textContent=t.dataset.t;document.getElementById('ld').textContent=t.dataset.d;light.classList.add('open')});
+light.onclick=e=>{if(e.target===light||e.target.id==='lx')light.classList.remove('open')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')light.classList.remove('open')});
+document.getElementById('book').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
+const msg=`Hello, I would like to ${f.get('what')}. Name: ${f.get('name')}. Date: ${f.get('date')}. Time: ${f.get('time')}. Guests: ${f.get('guests')}. Note: ${f.get('note')||'-'}`;
+window.open('https://wa.me/919871894877?text='+encodeURIComponent(msg),'_blank')};</script></body></html>
