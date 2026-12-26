@@ -1,0 +1,294 @@
+{
+ "version": 1,
+ "size": 256,
+ "sprites": {
+  "candy_red": {
+   "file": "assets/candy_red.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_red_striped_h": {
+   "file": "assets/candy_red_striped_h.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_red_striped_v": {
+   "file": "assets/candy_red_striped_v.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_red_wrapped": {
+   "file": "assets/candy_red_wrapped.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_blue": {
+   "file": "assets/candy_blue.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_blue_striped_h": {
+   "file": "assets/candy_blue_striped_h.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_blue_striped_v": {
+   "file": "assets/candy_blue_striped_v.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_blue_wrapped": {
+   "file": "assets/candy_blue_wrapped.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_green": {
+   "file": "assets/candy_green.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_green_striped_h": {
+   "file": "assets/candy_green_striped_h.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_green_striped_v": {
+   "file": "assets/candy_green_striped_v.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_green_wrapped": {
+   "file": "assets/candy_green_wrapped.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_yellow": {
+   "file": "assets/candy_yellow.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_yellow_striped_h": {
+   "file": "assets/candy_yellow_striped_h.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_yellow_striped_v": {
+   "file": "assets/candy_yellow_striped_v.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_yellow_wrapped": {
+   "file": "assets/candy_yellow_wrapped.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_purple": {
+   "file": "assets/candy_purple.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_purple_striped_h": {
+   "file": "assets/candy_purple_striped_h.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_purple_striped_v": {
+   "file": "assets/candy_purple_striped_v.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_purple_wrapped": {
+   "file": "assets/candy_purple_wrapped.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_orange": {
+   "file": "assets/candy_orange.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_orange_striped_h": {
+   "file": "assets/candy_orange_striped_h.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_orange_striped_v": {
+   "file": "assets/candy_orange_striped_v.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "candy_orange_wrapped": {
+   "file": "assets/candy_orange_wrapped.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "color_bomb": {
+   "file": "assets/color_bomb.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "cherry": {
+   "file": "assets/cherry.png",
+   "group": "candies",
+   "w": 256,
+   "h": 256
+  },
+  "booster_lollipop_hammer": {
+   "file": "assets/booster_lollipop_hammer.png",
+   "group": "boosters",
+   "w": 256,
+   "h": 256
+  },
+  "booster_free_switch": {
+   "file": "assets/booster_free_switch.png",
+   "group": "boosters",
+   "w": 256,
+   "h": 256
+  },
+  "booster_color_brush": {
+   "file": "assets/booster_color_brush.png",
+   "group": "boosters",
+   "w": 256,
+   "h": 256
+  },
+  "booster_striped_wrapped_start": {
+   "file": "assets/booster_striped_wrapped_start.png",
+   "group": "boosters",
+   "w": 256,
+   "h": 256
+  },
+  "booster_color_bomb_start": {
+   "file": "assets/booster_color_bomb_start.png",
+   "group": "boosters",
+   "w": 256,
+   "h": 256
+  },
+  "booster_lucky_candy": {
+   "file": "assets/booster_lucky_candy.png",
+   "group": "boosters",
+   "w": 256,
+   "h": 256
+  },
+  "booster_extra_moves": {
+   "file": "assets/booster_extra_moves.png",
+   "group": "boosters",
+   "w": 256,
+   "h": 256
+  },
+  "hand_point": {
+   "file": "assets/hand_point.png",
+   "group": "hands",
+   "w": 256,
+   "h": 256
+  },
+  "hand_swipe": {
+   "file": "assets/hand_swipe.png",
+   "group": "hands",
+   "w": 256,
+   "h": 256
+  },
+  "hand_hammer_grip": {
+   "file": "assets/hand_hammer_grip.png",
+   "group": "hands",
+   "w": 256,
+   "h": 256
+  },
+  "heart_full": {
+   "file": "assets/heart_full.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "heart_empty": {
+   "file": "assets/heart_empty.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "gold_bar": {
+   "file": "assets/gold_bar.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "star_filled": {
+   "file": "assets/star_filled.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "star_empty": {
+   "file": "assets/star_empty.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "chest_closed": {
+   "file": "assets/chest_closed.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "chest_open": {
+   "file": "assets/chest_open.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "crown_badge": {
+   "file": "assets/crown_badge.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "avatar_frame_gold": {
+   "file": "assets/avatar_frame_gold.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "avatar_frame_rainbow": {
+   "file": "assets/avatar_frame_rainbow.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  },
+  "avatar_frame_candy": {
+   "file": "assets/avatar_frame_candy.png",
+   "group": "economy",
+   "w": 256,
+   "h": 256
+  }
+ },
+ "imageGenPrompts": {
+  "candies": "glossy 3d candy game sprite, single candy centred, transparent background, vibrant, soft specular highlight, distinct silhouette per colour (red heart, blue square, green leaf, yellow diamond, purple pentagon, orange oval), striped/wrapped variants, mobile match-3 style, original art",
+  "boosters": "glossy mobile game booster icon, centred, transparent background, lollipop hammer / free switch arrows / colour brush / lucky clover candy / +5 moves badge, original art",
+  "hands": "cartoon gloved hand pointer for mobile game tutorial, pointing / swiping / gripping a hammer, transparent background, original art",
+  "economy": "glossy mobile game economy icons, heart, gold bar, star, treasure chest closed and open, crown badge, avatar frames, transparent background, original art"
+ }
+}

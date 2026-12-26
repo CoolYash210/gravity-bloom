@@ -433,6 +433,48 @@ body.lowfx .candy.hint::after{animation:none}
  animation:hintTap35 .55s ease-in-out infinite alternate}
 @keyframes hintTap35{from{transform:translate(4px,4px) scale(1)}to{transform:translate(-3px,-3px) scale(1.18)}}
 
+/* ===== v3.5 image sprites (assets/manifest.json, preloaded+decoded) ===== */
+body.sprites-on .candy .shape{background-color:transparent;background-size:contain;background-repeat:no-repeat;background-position:center;clip-path:none;box-shadow:none;border-radius:0}
+body.sprites-on .candy .shape::before,body.sprites-on .candy .shape::after,body.sprites-on .candy .pat,body.sprites-on .candy .stripes,body.sprites-on .candy .wrapBand,body.sprites-on .candy .sprinkles,body.sprites-on .candy.cherry .stem,body.sprites-on .candy.cherry .leaf,body.sprites-on .candy.cherry .cherryShine{display:none}
+body.sprites-on.cb .candy .pat{display:block;background:none}
+body.sprites-on .candy.t0 .shape{background-image:url("assets/candy_red.png")}
+body.sprites-on .candy.t0.sH .shape{background-image:url("assets/candy_red_striped_h.png")}
+body.sprites-on .candy.t0.sV .shape{background-image:url("assets/candy_red_striped_v.png")}
+body.sprites-on .candy.t0.wrapped .shape{background-image:url("assets/candy_red_wrapped.png")}
+body.sprites-on .candy.t1 .shape{background-image:url("assets/candy_blue.png")}
+body.sprites-on .candy.t1.sH .shape{background-image:url("assets/candy_blue_striped_h.png")}
+body.sprites-on .candy.t1.sV .shape{background-image:url("assets/candy_blue_striped_v.png")}
+body.sprites-on .candy.t1.wrapped .shape{background-image:url("assets/candy_blue_wrapped.png")}
+body.sprites-on .candy.t2 .shape{background-image:url("assets/candy_green.png")}
+body.sprites-on .candy.t2.sH .shape{background-image:url("assets/candy_green_striped_h.png")}
+body.sprites-on .candy.t2.sV .shape{background-image:url("assets/candy_green_striped_v.png")}
+body.sprites-on .candy.t2.wrapped .shape{background-image:url("assets/candy_green_wrapped.png")}
+body.sprites-on .candy.t3 .shape{background-image:url("assets/candy_yellow.png")}
+body.sprites-on .candy.t3.sH .shape{background-image:url("assets/candy_yellow_striped_h.png")}
+body.sprites-on .candy.t3.sV .shape{background-image:url("assets/candy_yellow_striped_v.png")}
+body.sprites-on .candy.t3.wrapped .shape{background-image:url("assets/candy_yellow_wrapped.png")}
+body.sprites-on .candy.t4 .shape{background-image:url("assets/candy_purple.png")}
+body.sprites-on .candy.t4.sH .shape{background-image:url("assets/candy_purple_striped_h.png")}
+body.sprites-on .candy.t4.sV .shape{background-image:url("assets/candy_purple_striped_v.png")}
+body.sprites-on .candy.t4.wrapped .shape{background-image:url("assets/candy_purple_wrapped.png")}
+body.sprites-on .candy.t5 .shape{background-image:url("assets/candy_orange.png")}
+body.sprites-on .candy.t5.sH .shape{background-image:url("assets/candy_orange_striped_h.png")}
+body.sprites-on .candy.t5.sV .shape{background-image:url("assets/candy_orange_striped_v.png")}
+body.sprites-on .candy.t5.wrapped .shape{background-image:url("assets/candy_orange_wrapped.png")}
+body.sprites-on .candy.bomb .shape{background-image:url("assets/color_bomb.png")}
+body.sprites-on .candy.cherry .shape{background-image:url("assets/cherry.png");box-shadow:none}
+.iconImg{width:26px;height:26px;object-fit:contain;vertical-align:-7px;pointer-events:none}
+.equipRow .iconImg,.storeItem .iconImg{width:34px;height:34px;vertical-align:-11px}
+#preloadPill{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;
+ background:rgba(30,0,45,.85);color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:6px 16px;
+ border:2px solid rgba(255,255,255,.5);display:none;pointer-events:none}
+body.sprites-on #board[data-early="1"] .candy.hint::before{content:"";width:44px;height:44px;right:-46%;bottom:-42%;
+ background:url("assets/hand_point.png") center/contain no-repeat;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
+#dragArrow{font-size:0}
+body.sprites-on #dragArrow{width:46px;height:46px;background:url("assets/hand_swipe.png") center/contain no-repeat}
+.hammerImg{position:absolute;width:74px;height:74px;z-index:9;pointer-events:none;object-fit:contain}
+.avatarWrap{position:relative;flex:none}
+.avatarFrameImg{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px);pointer-events:none;object-fit:contain}
 /* ===== v3 full-spec: lobby, drawer, lives, store, fx ===== */
 body.lowfx .decor *,body.lowfx #board::after{animation:none!important}
 #board.shakeBoard{animation:boardShake .45s ease}
@@ -596,6 +638,7 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
   </div>
 </div>
 
+<div id="preloadPill">🍬 Loading… 0%</div>
 <div class="drawerScrim" id="drawerScrim"></div>
 <aside class="drawer" id="drawer">
   <h2>🍬 Dashboard</h2>
@@ -3762,7 +3805,16 @@ async function useBrush(r,c){
 async function useHammer(r,c){
  if(save.boosters.hammer<=0){comboText(L().noBooster);return;}
  busy=true;hammerMode=false;save.boosters.hammer--;persist();clearHint();
- comboText("🔨💥");sSpecial();haptic(80);AnimEngine.queueHammerSlam(r,c);spawnBeam(r,c,true,0);const bd2=$("board");bd2.classList.remove("shakeBoard");void bd2.offsetWidth;bd2.classList.add("shakeBoard");
+ comboText("💥");sSpecial();haptic(80);AnimEngine.queueHammerSlam(r,c);
+ if(SpriteCache.has("hand_hammer_grip")){const bd=$("board"),hi=document.createElement("img");
+  hi.src=SpriteCache.get("hand_hammer_grip").src;hi.className="hammerImg";
+  hi.style.left=((c+.5)/C*100)+"%";hi.style.top=((r+.5)/R*100)+"%";
+  bd.appendChild(hi);
+  hi.animate([{transform:"translate(60%,-190%) rotate(38deg)",opacity:0},
+   {transform:"translate(-38%,-78%) rotate(-16deg)",opacity:1,offset:.55},
+   {transform:"translate(-50%,-62%) rotate(4deg)",opacity:1,offset:.75},
+   {transform:"translate(-50%,-90%) rotate(0deg)",opacity:0}],
+   {duration:520,easing:"cubic-bezier(.3,1.3,.45,1)"}).onfinish=()=>hi.remove();}spawnBeam(r,c,true,0);const bd2=$("board");bd2.classList.remove("shakeBoard");void bd2.offsetWidth;bd2.classList.add("shakeBoard");
  await applyClears(new Set([key(r,c)]),1,null);
  await resolveBoard();
  busy=false;
@@ -4032,7 +4084,7 @@ function openLobby(n){
   "🏆 "+lbRows.slice(0,3).map((d,i)=>(i+1)+". "+cleanName(d.name)+" ★"+(+d.stars||0)).join("  "):
   "🏆 "+cleanName(save.playerName)+" ★"+totalStars()+" "+t.you;
  $("equipList").innerHTML=EQUIP.map(([k,label])=>
-  '<div class="equipRow"><span>'+label+' <small>(x'+(save.equip[k]||0)+')</small></span><div class="sp"></div>'
+  '<div class="equipRow"><span>'+spriteImg(EQUIP_ICONS[k])+" "+label.replace(/^\S+\s*/,"")+' <small>(x'+(save.equip[k]||0)+')</small></span><div class="sp"></div>'
   +'<button class="toggle'+(equipOn[k]?" on":"")+'" data-equip="'+k+'" aria-label="'+label+'"></button></div>').join("");
  $("equipList").querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{
   const k=b.dataset.equip;
@@ -4064,7 +4116,7 @@ const STORE=[
 function showStore(){
  showPanel("<h2>🛒 Store</h2><p>Mock store — sirf coins se, koi real payment nahi.<br>🪙 <b>"+save.coins+"</b> • "+livesText()+"</p>"
   +'<div class="storeGrid">'+STORE.map(([k,label,price])=>
-   '<div class="storeItem">'+label+'<br><button data-buy="'+k+'" data-price="'+price+'">🪙 '+price+"</button></div>").join("")
+   '<div class="storeItem">'+spriteImg(STORE_ICONS[k])+" "+label.replace(/^\S+\s*/,"")+'<br><button data-buy="'+k+'" data-price="'+price+'">'+spriteImg("gold_bar")+" "+price+"</button></div>").join("")
   +"</div>"+'<button class="bigbtn pink" id="pCloseStore">'+L().close+"</button>");
  $("panel").querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{
   const k=b.dataset.buy,price=+b.dataset.price;
@@ -4427,6 +4479,78 @@ window.__candyBack=function(){
  return false;
 };
 LobbyStore.bindAccessibleModal($("ovl"),{onClose:()=>{if(!over)hidePanel();}});
+/* ---- image asset preloader: manifest -> decode -> HiDPI cache ----
+   Sprites are original procedural PNGs (scripts/generateSprites.py).
+   Any failure logs ONCE and the CSS/SVG candy fallback stays on. */
+const SpriteCache=new Map();let _spriteErrLogged=false;
+const SPRITE_ICONS={hammerBtn:"booster_lollipop_hammer",freeSwitchBtn:"booster_free_switch",
+ brushBtn:"booster_color_brush",movesBtn:"booster_extra_moves",dailyBtn:"chest_closed",
+ homeDailyBtn:"chest_closed",drawerDailyBtn:"chest_open"};
+const EQUIP_ICONS={stripedWrapped:"booster_striped_wrapped_start",colorBomb:"booster_color_bomb_start",
+ lucky:"booster_lucky_candy",extraMoves:"booster_extra_moves"};
+const STORE_ICONS={hammer:"booster_lollipop_hammer",shuffle:"booster_free_switch",moves:"booster_extra_moves",
+ freeSwitch:"booster_free_switch",colorBrush:"booster_color_brush",lives:"heart_full",
+ stripedWrapped:"booster_striped_wrapped_start",colorBomb:"booster_color_bomb_start",
+ lucky:"booster_lucky_candy",extraMoves:"booster_extra_moves"};
+function spriteImg(key,cls){return SpriteCache.has(key)?
+ '<img class="iconImg '+(cls||"")+'" src="'+SpriteCache.get(key).src+'" alt="">':"";}
+function injectSpriteCSS(srcOf){ // data-URI mode: point candy/hand CSS at decoded sprites
+ const cols=["red","blue","green","yellow","purple","orange"];let css="";
+ cols.forEach((c,i)=>{
+  css+='body.sprites-on .candy.t'+i+' .shape{background-image:url("'+srcOf("candy_"+c)+'")}'
+      +'body.sprites-on .candy.t'+i+'.sH .shape{background-image:url("'+srcOf("candy_"+c+"_striped_h")+'")}'
+      +'body.sprites-on .candy.t'+i+'.sV .shape{background-image:url("'+srcOf("candy_"+c+"_striped_v")+'")}'
+      +'body.sprites-on .candy.t'+i+'.wrapped .shape{background-image:url("'+srcOf("candy_"+c+"_wrapped")+'")}';});
+ css+='body.sprites-on .candy.bomb .shape{background-image:url("'+srcOf("color_bomb")+'")}'
+     +'body.sprites-on .candy.cherry .shape{background-image:url("'+srcOf("cherry")+'")}'
+     +'body.sprites-on #board[data-early="1"] .candy.hint::before{background-image:url("'+srcOf("hand_point")+'")}'
+     +'body.sprites-on #dragArrow{background-image:url("'+srcOf("hand_swipe")+'")}';
+ const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+}
+async function preloadSprites(){
+ const pill=$("preloadPill");
+ try{
+  let entries=null;
+  try{
+   const man=await (await fetch("assets/manifest.json")).json();
+   entries=Object.keys(man.sprites||{}).map(k=>[k,man.sprites[k].file]);
+   if(!entries.length)throw new Error("empty manifest");
+   // probe one file: hosted copies may lack PNGs (UTF-8-only push)
+   const probe=new Image();probe.src=entries[0][1];await probe.decode();
+  }catch(e){entries=null;}
+  if(!entries){ // data-URI bundle fallback (same original sprites)
+   await new Promise((res,rej)=>{const sc=document.createElement("script");
+    sc.src="assets/sprites-data.js";sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+   entries=Object.entries(window.SPRITE_DATA||{});
+   if(!entries.length)throw new Error("no sprite data");
+   injectSpriteCSS(k=>window.SPRITE_DATA[k]);
+  }
+  if(pill){pill.style.display="block";}
+  let done=0;
+  await Promise.all(entries.map(async ([k,src])=>{
+   const img=new Image();img.src=src;
+   await img.decode();SpriteCache.set(k,img);
+   done++;if(pill)pill.textContent="🍬 Loading… "+Math.round(done/entries.length*100)+"%";
+  }));
+  document.body.classList.add("sprites-on");
+  // booster / daily buttons: image icon replaces emoji, same keys everywhere
+  for(const id in SPRITE_ICONS){const b=$(id);if(!b)continue;
+   const first=b.childNodes[0];
+   if(first&&first.nodeType===3)first.textContent=first.textContent.replace(/[^\w+⇄↻ ]/gu,"").trim()?(first.textContent.includes("+5")?"+5 ":""):"";
+   b.insertAdjacentHTML("afterbegin",spriteImg(SPRITE_ICONS[id]));}
+  // avatar frame overlay on home profile
+  const av=document.querySelector(".avatarBig");
+  if(av&&!av.querySelector(".avatarFrameImg")){
+   av.style.position="relative";
+   av.insertAdjacentHTML("beforeend",'<img class="avatarFrameImg" src="'+SpriteCache.get("avatar_frame_gold").src+'" alt="">');}
+  if(cur)render();
+  if(pill)setTimeout(()=>pill.style.display="none",350);
+ }catch(e){
+  if(!_spriteErrLogged){_spriteErrLogged=true;} // CSS fallback stays; log once only
+  if(pill)pill.style.display="none";
+ }
+}
+preloadSprites();
 let _errShown=false;
 function globalErrorFallback(){
  if(_errShown)return;_errShown=true;
