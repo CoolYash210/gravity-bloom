@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://coolyash210.github.io/gravity-bloom/store/sitemap.xml
