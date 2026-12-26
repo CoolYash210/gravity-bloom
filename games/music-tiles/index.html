@@ -28,7 +28,7 @@
 <p>Tap the falling tiles to play the melody. <b>Hold long tiles</b> till they end. Starts easy, speed rises every 10 seconds!</p>
 <div id="songList"></div>
 <button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button>
-<p style="font-size:12px;opacity:.65">Music Tiles v3.6 · All 12 tracks are original, generated in-game in Bollywood &amp; Hollywood pop styles.</p></div></div>
+<p style="font-size:12px;opacity:.65">Music Tiles v3.9 · All 12 tracks are original, generated in-game in Bollywood &amp; Hollywood pop styles.</p></div></div>
 <div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true"><div class="card"><div class="big" id="tutIcon"></div><h1 id="tutTitle" style="font-size:30px"></h1><p id="tutText"></p><div class="dots" id="tutDots"></div><button class="btn" id="tutNext">Next →</button></div></div>
 <div class="overlay hidden" id="pauseMenu"><div class="card"><h1 data-pause-title>⏸ PAUSED</h1>
 <button class="btn" id="resumeBtn" data-pause="resume">▶ RESUME</button><button class="btn secondary" id="pauseRestartBtn" data-pause="restart">↻ RESTART</button>
@@ -79,8 +79,8 @@ function buildMenu(){const el=$('songList');let html='';
 let state='menu',score=0,best=0,muted=false,tutorialOpen=false,tutStep=0,lastT=performance.now();
 try{best=parseInt(localStorage.getItem('musicTilesBest')||'0',10)||0;}catch(e){}
 const TUT=[['🎹','Pick a song','12 original tracks — 6 Bollywood style, 6 Hollywood pop. Tiles fall in 4 lanes.'],
- ['👆','Tap on the line','Tap a tile as it crosses the golden line to play its note. Perfect timing = more points.'],
- ['🫳','Hold long tiles','Long glowing tiles: press and HOLD till the tile ends for bonus points.'],
+ ['👆','Tap on the line','Tiles are the song itself: low notes fall left, high notes right. Tap on the golden line to play each note in tune.'],
+ ['🫳','Hold long tiles','Long tiles are the song\'s held notes: press and HOLD till the tile ends, exactly as long as the note rings.'],
  ['❤️','3 hearts','A missed tile or wrong tap costs a heart. Starts slow and easy, speed rises every 10 seconds. Keys: D F J K.']];
 function showTut(){const s=TUT[tutStep];$('tutIcon').textContent=s[0];$('tutTitle').textContent=s[1];$('tutText').textContent=s[2];
  $('tutDots').innerHTML=TUT.map((_,i)=>'<span class="dot'+(i===tutStep?' on':'')+'"></span>').join('');
@@ -106,7 +106,8 @@ function noise(t,dur,vol,hp){const n=Math.floor(AC.sampleRate*dur),buf=AC.create
   const g=AC.createGain();env(g,t,vol,dur);s.connect(f).connect(g).connect(master);s.start(t);}
 function noteFreq(deg){const sc=track.scale,oct=Math.floor(deg/sc.length);
   return track.root*Math.pow(2,(sc[((deg%sc.length)+sc.length)%sc.length]+12*oct)/12);}
-function playNote(deg,long){if(!audio())return;const t=AC.currentTime,f=noteFreq(deg)*2,dur=long?.9:.45;
+function playNote(deg,long,lenBeats){if(!audio())return;const t=AC.currentTime,f=noteFreq(deg)*2,
+  dur=long?Math.max(.6,(lenBeats||1.4)*60/(track.bpm*ramp())):.45; // held note rings for its real length
   if(track.style==='bolly'){osc(f,t,dur,'triangle',.26);osc(f*2,t,.18,'sine',.07);}
   else{osc(f,t,dur,'square',.10);osc(f,t,dur,'sawtooth',.05);osc(f/2,t,dur,'triangle',.10);}}
 function sfx(freq,dur,type,vol,when){if(muted||!audio())return;osc(freq,AC.currentTime+(when||0),dur,type||'sine',vol||.18);}
@@ -119,18 +120,22 @@ let playTime=0,lastRampStep=0;
 function ramp(){return Math.min(1.25,.55+Math.floor(playTime/10)*.09);}
 function winEarly(){return Math.max(0,1-playTime/30);}
 let chart=[],songBeat=0,combo=0,maxCombo=0,hearts=3,hits=0,totalNotes=0,held={},particles=[],laneFlash=[0,0,0,0],lastBeatPlayed=-1;
+/* Chart IS the song, note for note: every melody eighth-note becomes a
+   tile on its exact beat; lane = pitch contour (lowest note = left lane,
+   highest = right lane, so the tile path draws the tune); a note followed
+   by rests is a long HOLD tile lasting exactly until the next note.
+   No skipped notes, no random lanes — pattern differs per track. */
 function genChart(){chart=[];const mel=track.mel;
-  for(let rep=0;rep<2;rep++)for(let i=0;i<mel.length;i++){const deg=mel[i];if(deg<0)continue;
-    const next=mel[(i+1)%mel.length];
-    const isLong=(next<0)||(i%13===6);
-    const bt=rep*32+i*.5+2;
-    if(bt<18&&i%2===1)continue; // fewer tiles at the start
-    chart.push({beat:bt,deg:deg,lane:deg%4,long:isLong,
-      len:isLong?1.4:.42,hit:false,missed:false,holding:false,holdDone:0});}
+  const seq=mel.concat(mel);                                   // melody loops twice = full song
+  const degs=mel.filter(d=>d>=0),lo=Math.min.apply(null,degs),hi=Math.max.apply(null,degs);
+  for(let i=0;i<seq.length;i++){const deg=seq[i];if(deg<0)continue;
+    let gap=1;while(i+gap<seq.length&&seq[i+gap]<0)gap++;      // eighths until next note
+    const isLong=gap>=2;                                       // note + rest(s) = held note
+    chart.push({beat:2+i*.5,deg:deg,
+      lane:hi>lo?Math.round((deg-lo)/(hi-lo)*3):1,            // pitch -> lane
+      long:isLong,len:isLong?Math.min(gap*.5-.08,2.4):.42,     // true note length in beats
+      hit:false,missed:false,holding:false,holdDone:0});}
   chart.sort((a,b)=>a.beat-b.beat);
-  // avoid same-lane overlap from long tiles
-  for(let i=1;i<chart.length;i++){const p=chart[i-1],c=chart[i];
-    if(c.lane===p.lane&&c.beat<p.beat+p.len)c.lane=(c.lane+1)%4;}
   totalNotes=chart.length;}
 const totalBeats=()=>2+64+2;
 function resetGame(){genChart();songBeat=0;score=0;combo=0;maxCombo=0;hearts=3;hits=0;held={};playTime=0;lastRampStep=0;
@@ -195,7 +200,7 @@ function pressLane(lane){if(state!=='playing'||tutorialOpen)return;
   if(cand&&bd<=.42+.25*winEarly()){cand.hit=true;hits++;combo++;maxCombo=Math.max(maxCombo,combo);
     const perfect=bd<=.14+.10*winEarly(),pts=perfect?30:18;
     score+=pts+Math.min(20,combo);
-    playNote(cand.deg,cand.long);
+    playNote(cand.deg,cand.long,cand.len);
     if(cand.long)cand.holding=true;
     toast(perfect?'PERFECT ✨':'Good 🎵');
     for(let i=0;i<10;i++)particles.push({lane:lane,x:Math.random(),y:0,vx:(Math.random()-.5)*.8,vy:-Math.random()*1.4-.4,life:1});
