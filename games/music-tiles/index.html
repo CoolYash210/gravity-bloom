@@ -25,10 +25,10 @@
 <div id="btns"><button id="pauseBtn" aria-label="Pause">⏸</button><button id="muteBtn" aria-label="Mute">🔊</button></div></div>
 <div id="toast"></div>
 <div class="overlay" id="menu"><div class="card"><div class="big">🎹</div><h1>Music Tiles</h1>
-<p>Tap the falling tiles to play the melody. <b>Hold long tiles</b> till they end. Speed keeps rising!</p>
+<p>Tap the falling tiles to play the melody. <b>Hold long tiles</b> till they end. Starts easy, speed rises every 10 seconds!</p>
 <div id="songList"></div>
 <button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button>
-<p style="font-size:12px;opacity:.65">All 12 tracks are original, generated in-game in Bollywood &amp; Hollywood pop styles.</p></div></div>
+<p style="font-size:12px;opacity:.65">Music Tiles v3.6 · All 12 tracks are original, generated in-game in Bollywood &amp; Hollywood pop styles.</p></div></div>
 <div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true"><div class="card"><div class="big" id="tutIcon"></div><h1 id="tutTitle" style="font-size:30px"></h1><p id="tutText"></p><div class="dots" id="tutDots"></div><button class="btn" id="tutNext">Next →</button></div></div>
 <div class="overlay hidden" id="pauseMenu"><div class="card"><h1 data-pause-title>⏸ PAUSED</h1>
 <button class="btn" id="resumeBtn" data-pause="resume">▶ RESUME</button><button class="btn secondary" id="pauseRestartBtn" data-pause="restart">↻ RESTART</button>
@@ -81,7 +81,7 @@ try{best=parseInt(localStorage.getItem('musicTilesBest')||'0',10)||0;}catch(e){}
 const TUT=[['🎹','Pick a song','12 original tracks — 6 Bollywood style, 6 Hollywood pop. Tiles fall in 4 lanes.'],
  ['👆','Tap on the line','Tap a tile as it crosses the golden line to play its note. Perfect timing = more points.'],
  ['🫳','Hold long tiles','Long glowing tiles: press and HOLD till the tile ends for bonus points.'],
- ['❤️','3 hearts','A missed tile or wrong tap costs a heart. Speed rises as the song goes on. Keys: D F J K.']];
+ ['❤️','3 hearts','A missed tile or wrong tap costs a heart. Starts slow and easy, speed rises every 10 seconds. Keys: D F J K.']];
 function showTut(){const s=TUT[tutStep];$('tutIcon').textContent=s[0];$('tutTitle').textContent=s[1];$('tutText').textContent=s[2];
  $('tutDots').innerHTML=TUT.map((_,i)=>'<span class="dot'+(i===tutStep?' on':'')+'"></span>').join('');
  $('tutNext').textContent=tutStep===TUT.length-1?'▶ Start playing':'Next →';}
@@ -114,12 +114,18 @@ function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTime
 function hud(sub){$('score').textContent=Math.floor(score);$('sub').textContent=sub||'';}
 
 /* chart: melody eighth-notes -> tiles; rest after a note = long hold tile */
+/* easy start: 55% speed, +9% every 10s, cap 125%; wider windows early */
+let playTime=0,lastRampStep=0;
+function ramp(){return Math.min(1.25,.55+Math.floor(playTime/10)*.09);}
+function winEarly(){return Math.max(0,1-playTime/30);}
 let chart=[],songBeat=0,combo=0,maxCombo=0,hearts=3,hits=0,totalNotes=0,held={},particles=[],laneFlash=[0,0,0,0],lastBeatPlayed=-1;
 function genChart(){chart=[];const mel=track.mel;
   for(let rep=0;rep<2;rep++)for(let i=0;i<mel.length;i++){const deg=mel[i];if(deg<0)continue;
     const next=mel[(i+1)%mel.length];
     const isLong=(next<0)||(i%13===6);
-    chart.push({beat:rep*32+i*.5+2,deg:deg,lane:deg%4,long:isLong,
+    const bt=rep*32+i*.5+2;
+    if(bt<18&&i%2===1)continue; // fewer tiles at the start
+    chart.push({beat:bt,deg:deg,lane:deg%4,long:isLong,
       len:isLong?1.4:.42,hit:false,missed:false,holding:false,holdDone:0});}
   chart.sort((a,b)=>a.beat-b.beat);
   // avoid same-lane overlap from long tiles
@@ -127,7 +133,7 @@ function genChart(){chart=[];const mel=track.mel;
     if(c.lane===p.lane&&c.beat<p.beat+p.len)c.lane=(c.lane+1)%4;}
   totalNotes=chart.length;}
 const totalBeats=()=>2+64+2;
-function resetGame(){genChart();songBeat=0;score=0;combo=0;maxCombo=0;hearts=3;hits=0;held={};
+function resetGame(){genChart();songBeat=0;score=0;combo=0;maxCombo=0;hearts=3;hits=0;held={};playTime=0;lastRampStep=0;
   particles=[];laneFlash=[0,0,0,0];lastBeatPlayed=-1;
   hud('🎵 '+track.name+' · ❤️❤️❤️');$('progBar').style.width='0%';}
 function startGame(i){if(typeof i==='number'){trackIdx=i;track=TRACKS[i];}
@@ -186,14 +192,14 @@ function pressLane(lane){if(state!=='playing'||tutorialOpen)return;
   let cand=null,bd=1e9;
   for(const n of chart){if(n.hit||n.missed||n.lane!==lane)continue;
     const d=Math.abs(n.beat-songBeat);if(d<bd){bd=d;cand=n;}}
-  if(cand&&bd<=.42){cand.hit=true;hits++;combo++;maxCombo=Math.max(maxCombo,combo);
-    const perfect=bd<=.14,pts=perfect?30:18;
+  if(cand&&bd<=.42+.25*winEarly()){cand.hit=true;hits++;combo++;maxCombo=Math.max(maxCombo,combo);
+    const perfect=bd<=.14+.10*winEarly(),pts=perfect?30:18;
     score+=pts+Math.min(20,combo);
     playNote(cand.deg,cand.long);
     if(cand.long)cand.holding=true;
     toast(perfect?'PERFECT ✨':'Good 🎵');
     for(let i=0;i<10;i++)particles.push({lane:lane,x:Math.random(),y:0,vx:(Math.random()-.5)*.8,vy:-Math.random()*1.4-.4,life:1});
-  }else{loseHeart('Wrong tile');}}
+  }else if(playTime<10){toast('Easy start 🙂');}else{loseHeart('Wrong tile');}}
 function releaseLane(lane){held[lane]=false;
   for(const n of chart)if(n.holding&&n.lane===lane){n.holding=false;
     if(n.holdDone>=.75){score+=40;toast('Hold bonus +40 🫳');}
@@ -204,15 +210,16 @@ canvas.addEventListener('pointercancel',()=>{for(let l=0;l<4;l++)releaseLane(l);
 const KEYLANE={d:0,f:1,j:2,k:3,arrowleft:0,arrowdown:1,arrowup:2,arrowright:3};
 function onKey(e,down){const lane=KEYLANE[(e.key||'').toLowerCase()];if(lane===undefined)return;
   e.preventDefault();if(e.repeat)return;down?pressLane(lane):releaseLane(lane);}
-function update(dt){const speedUp=1+Math.min(.55,songBeat/totalBeats()*.55);
-  songBeat+=dt*(track.bpm/60)*speedUp;
+function update(dt){playTime+=dt;
+  const rs=Math.floor(playTime/10);if(rs>lastRampStep){lastRampStep=rs;if(ramp()<1.25)toast('Speed up! ⚡');}
+  songBeat+=dt*(track.bpm/60)*ramp();
   const b=Math.floor(songBeat);
   if(b>lastBeatPlayed&&songBeat>=2){lastBeatPlayed=b;backingBeat(b-2);}
   $('progBar').style.width=Math.min(100,songBeat/totalBeats()*100)+'%';
   for(const n of chart){
     if(n.holding&&held[n.lane]){n.holdDone=Math.min(1,(songBeat-n.beat)/n.len);
       if(n.holdDone>=1){n.holding=false;score+=40;toast('Hold bonus +40 🫳');}}
-    if(!n.hit&&!n.missed&&songBeat>n.beat+.45){n.missed=true;loseHeart('Missed');
+    if(!n.hit&&!n.missed&&songBeat>n.beat+.45+.30*winEarly()){n.missed=true;loseHeart('Missed');
       if(state!=='playing')return;}}
   particles=particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*1.8;return p.life>0;});
   laneFlash=laneFlash.map(v=>Math.max(0,v-dt*3));
@@ -224,7 +231,7 @@ function draw(){const hue=track.hue,now=performance.now()/1000;
   const g=ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,'hsl('+((hue+40)%360)+',70%,7%)');g.addColorStop(.6,'hsl('+hue+',60%,13%)');g.addColorStop(1,'hsl('+((hue+320)%360)+',65%,9%)');
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  const laneW=W/4,hitY=H*.84,pxPerBeat=H*.30*(1+Math.min(.55,songBeat/totalBeats()*.55));
+  const laneW=W/4,hitY=H*.84,pxPerBeat=H*(.24+.07*ramp()); // tiles spaced closer early = slower fall
   // lanes
   for(let l=0;l<4;l++){const x=l*laneW;
     ctx.fillStyle=l%2?'rgba(255,255,255,.045)':'rgba(255,255,255,.015)';
