@@ -1,39 +1,87 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Music Tiles — ArcadeHub</title><meta name="description" content="Tap the falling tiles on the beat and play the melody. Miss 3 and it ends!">
+<title>Music Tiles — ArcadeHub</title><meta name="description" content="Piano-tiles rhythm game: tap and hold the falling tiles to play 12 original Bollywood-style and Hollywood-pop tracks.">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#1b1040;font-family:system-ui,-apple-system,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#0a0620;font-family:system-ui,-apple-system,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5}
-#scoreBox{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 14px}#score{font-size:26px;font-weight:900;line-height:1}#sub{font-size:13px;opacity:.9;margin-top:3px}
-#btns{display:flex;gap:8px;pointer-events:auto}#btns button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:#fff;font-size:20px;cursor:pointer}
-.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;z-index:10;background:rgba(5,2,24,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.hidden{display:none!important}.card{width:min(440px,100%);text-align:center;background:rgba(14,8,48,.94);border:1px solid rgba(255,255,255,.22);border-radius:24px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-.card h1{margin:0 0 8px;font-size:clamp(32px,8vw,48px)}.card p{opacity:.92;line-height:1.45}.big{font-size:52px}
-.btn{display:block;width:100%;margin:10px 0;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#ffd98a,#ff9d2e);color:#2a1400;font-size:18px;font-weight:900;cursor:pointer}
+#scoreBox{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 14px;min-width:150px}#score{font-size:26px;font-weight:900;line-height:1}#sub{font-size:13px;opacity:.92;margin-top:3px}
+#prog{height:6px;background:rgba(255,255,255,.2);border-radius:99px;margin-top:7px;overflow:hidden}#progBar{height:100%;width:0;background:linear-gradient(90deg,#4dd8ff,#ff5fa2);border-radius:99px}
+#btns{display:flex;gap:8px;pointer-events:auto}#btns button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;font-size:20px;cursor:pointer}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;z-index:10;background:rgba(5,2,24,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hidden{display:none!important}.card{width:min(460px,100%);max-height:94dvh;overflow-y:auto;text-align:center;background:rgba(14,8,48,.95);border:1px solid rgba(255,255,255,.22);border-radius:24px;padding:22px 18px;box-shadow:0 24px 60px rgba(0,0,0,.5);scrollbar-width:none}.card::-webkit-scrollbar{display:none}
+.card h1{margin:0 0 6px;font-size:clamp(30px,8vw,44px)}.card p{opacity:.92;line-height:1.45;margin:6px 0}.big{font-size:46px}
+.btn{display:block;width:100%;margin:9px 0;padding:14px;border:0;border-radius:999px;background:linear-gradient(180deg,#ffd98a,#ff9d2e);color:#2a1400;font-size:17px;font-weight:900;cursor:pointer}
 .btn.secondary{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.sect{text-align:left;font-weight:900;letter-spacing:.06em;font-size:13px;opacity:.85;margin:16px 2px 8px}
+.song{display:flex;align-items:center;gap:11px;width:100%;text-align:left;margin:7px 0;padding:11px 13px;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
+.song:active{transform:scale(.985)}.song .ic{font-size:24px;width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.song .nm{font-weight:800;font-size:16px}.song .mt{font-size:12.5px;opacity:.8;margin-top:1px}.song .bst{margin-left:auto;text-align:right;font-size:12.5px;opacity:.9;white-space:nowrap}
 .dots{display:flex;gap:7px;justify-content:center;margin:16px 0 4px}.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3)}.dot.on{background:#ffd98a}
-#toast{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);font-size:30px;font-weight:900;text-shadow:0 3px 12px #000;opacity:0;transition:opacity .15s;pointer-events:none;z-index:6}
+#toast{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);font-size:30px;font-weight:900;text-shadow:0 3px 12px #000;opacity:0;transition:opacity .15s;pointer-events:none;z-index:6}
+.stars{font-size:40px;letter-spacing:6px;color:#ffd98a}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="hud"><div id="scoreBox"><div id="score">0</div><div id="sub"></div></div>
+<div id="hud"><div id="scoreBox"><div id="score">0</div><div id="sub"></div><div id="prog"><div id="progBar"></div></div></div>
 <div id="btns"><button id="pauseBtn" aria-label="Pause">⏸</button><button id="muteBtn" aria-label="Mute">🔊</button></div></div>
 <div id="toast"></div>
-<div class="overlay" id="menu"><div class="card"><div class="big">🎹</div><h1>Music Tiles</h1><p>Tap the falling tiles on the beat and play the melody. Miss 3 and it ends!</p><p id="bestMenu"></p>
-<button class="btn" id="playBtn">▶ PLAY</button><button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button></div></div>
+<div class="overlay" id="menu"><div class="card"><div class="big">🎹</div><h1>Music Tiles</h1>
+<p>Tap the falling tiles to play the melody. <b>Hold long tiles</b> till they end. Speed keeps rising!</p>
+<div id="songList"></div>
+<button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button>
+<p style="font-size:12px;opacity:.65">All 12 tracks are original, generated in-game in Bollywood &amp; Hollywood pop styles.</p></div></div>
 <div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true"><div class="card"><div class="big" id="tutIcon"></div><h1 id="tutTitle" style="font-size:30px"></h1><p id="tutText"></p><div class="dots" id="tutDots"></div><button class="btn" id="tutNext">Next →</button></div></div>
 <div class="overlay hidden" id="pauseMenu"><div class="card"><h1 data-pause-title>⏸ PAUSED</h1>
 <button class="btn" id="resumeBtn" data-pause="resume">▶ RESUME</button><button class="btn secondary" id="pauseRestartBtn" data-pause="restart">↻ RESTART</button>
-<button class="btn secondary howBtn" data-pause="how">❓ How to play</button><button class="btn secondary" id="pauseMenuBtn" data-pause="menu">🏠 MENU</button></div></div>
-<div class="overlay hidden" id="over"><div class="card"><div class="big">🏁</div><h1>Game Over</h1><p id="finalScore"></p><p id="bestOver"></p>
-<button class="btn" id="againBtn">↻ PLAY AGAIN</button><button class="btn secondary" id="overMenuBtn">🏠 MENU</button></div></div>
+<button class="btn secondary howBtn" data-pause="how">❓ How to play</button><button class="btn secondary" id="pauseSongsBtn">🎵 SONGS</button><button class="btn secondary" id="pauseMenuBtn" data-pause="menu">🏠 MENU</button></div></div>
+<div class="overlay hidden" id="over"><div class="card"><div class="big" id="overIcon">🏁</div><h1 id="overTitle">Game Over</h1><div class="stars" id="overStars"></div><p id="finalScore"></p><p id="bestOver"></p>
+<button class="btn" id="againBtn">↻ PLAY AGAIN</button><button class="btn secondary" id="overSongsBtn">🎵 SONGS</button><button class="btn secondary" id="overMenuBtn">🏠 MENU</button></div></div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 let W=0,H=0,DPR=1;function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
 addEventListener('resize',resize);resize();
+
+/* Shared track list with Dancing Ball — 12 original generated tracks,
+   no copyrighted songs. Same seeds = same melodies in both games. */
+function mkTrack(name,sub,style,bpm,root,scale,seed,hue){
+  const rnd=s=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  const mel=[];let deg=4;
+  for(let i=0;i<64;i++){ if(i%16===15){mel.push(-1);continue;}
+    deg=Math.max(0,Math.min(scale.length*2-1,deg+[-2,-1,-1,0,1,1,2][Math.floor(rnd()*7)]));
+    mel.push(rnd()<.14?-1:deg); }
+  return {name,sub,style,bpm,root,scale,mel,hue,beats:64};}
+const BOLLY_SCALE=[0,1,4,5,7,8,10],POP_SCALE=[0,2,4,7,9];
+const TRACKS=[
+ mkTrack('Bollywood Beat 1','Desi Dhol Groove','bolly',104,293.66,BOLLY_SCALE,101,330),
+ mkTrack('Bollywood Beat 2','Monsoon Melody','bolly',96,261.63,BOLLY_SCALE,202,280),
+ mkTrack('Bollywood Beat 3','Bhangra Bounce','bolly',118,329.63,BOLLY_SCALE,303,25),
+ mkTrack('Bollywood Beat 4','Sufi Night Drive','bolly',90,246.94,BOLLY_SCALE,404,215),
+ mkTrack('Bollywood Beat 5','Wedding Party','bolly',124,349.23,BOLLY_SCALE,505,45),
+ mkTrack('Bollywood Beat 6','Retro Disco Desi','bolly',112,277.18,BOLLY_SCALE,606,300),
+ mkTrack('Hollywood Pop 1','Neon City Lights','pop',116,261.63,POP_SCALE,707,190),
+ mkTrack('Hollywood Pop 2','Summer Radio','pop',108,293.66,POP_SCALE,808,160),
+ mkTrack('Hollywood Pop 3','Starlight Drive','pop',122,329.63,POP_SCALE,909,255),
+ mkTrack('Hollywood Pop 4','Golden Hour','pop',100,246.94,POP_SCALE,111,40),
+ mkTrack('Hollywood Pop 5','Electric Heart','pop',128,349.23,POP_SCALE,222,320),
+ mkTrack('Hollywood Pop 6','Midnight Anthem','pop',120,277.18,POP_SCALE,333,200)];
+let track=TRACKS[0],trackIdx=0;
+function trackBest(i){try{return JSON.parse(localStorage.getItem('musicTilesTrack'+i)||'null');}catch(e){return null;}}
+function buildMenu(){const el=$('songList');let html='';
+  [['🎬 BOLLYWOOD STYLE',0],['🌟 HOLLYWOOD POP STYLE',6]].forEach(([label,off])=>{
+    html+='<div class="sect">'+label+'</div>';
+    for(let i=off;i<off+6;i++){const t=TRACKS[i],b=trackBest(i);
+      html+='<button class="song" data-song="'+i+'"><span class="ic" style="background:hsl('+t.hue+',80%,45%)">'+(t.style==='bolly'?'🥁':'🎤')+'</span>'
+        +'<span><span class="nm">'+t.name+'</span><div class="mt">'+t.sub+' · '+t.bpm+' BPM</div></span>'
+        +'<span class="bst">'+(b?('★'.repeat(b.stars)+'☆'.repeat(3-b.stars)+'<br>'+b.score+' pts'):'▶ Play')+'</span></button>';}});
+  el.innerHTML=html;
+  el.querySelectorAll('[data-song]').forEach(b=>b.onclick=()=>startGame(parseInt(b.dataset.song,10)));}
+
 let state='menu',score=0,best=0,muted=false,tutorialOpen=false,tutStep=0,lastT=performance.now();
 try{best=parseInt(localStorage.getItem('musicTilesBest')||'0',10)||0;}catch(e){}
-const TUT=[['🎹','Tap the tiles','Coloured tiles fall down 4 lanes. Tap a tile when it reaches the golden line.'],['🎵','Play the melody','Every correct tap plays the next note of an original tune. Perfect timing scores more.'],['⌨️','Keys work too','On a keyboard use D F J K, or the arrow keys.'],['❤️','3 hearts','A missed or wrong tile costs a heart. Lose all 3 and the song ends. Speed keeps rising!']];
+const TUT=[['🎹','Pick a song','12 original tracks — 6 Bollywood style, 6 Hollywood pop. Tiles fall in 4 lanes.'],
+ ['👆','Tap on the line','Tap a tile as it crosses the golden line to play its note. Perfect timing = more points.'],
+ ['🫳','Hold long tiles','Long glowing tiles: press and HOLD till the tile ends for bonus points.'],
+ ['❤️','3 hearts','A missed tile or wrong tap costs a heart. Speed rises as the song goes on. Keys: D F J K.']];
 function showTut(){const s=TUT[tutStep];$('tutIcon').textContent=s[0];$('tutTitle').textContent=s[1];$('tutText').textContent=s[2];
  $('tutDots').innerHTML=TUT.map((_,i)=>'<span class="dot'+(i===tutStep?' on':'')+'"></span>').join('');
  $('tutNext').textContent=tutStep===TUT.length-1?'▶ Start playing':'Next →';}
@@ -41,65 +89,199 @@ function openTutorial(){tutorialOpen=true;tutStep=0;showTut();$('tutorial').clas
 function closeTutorial(){tutorialOpen=false;$('tutorial').classList.add('hidden');try{localStorage.setItem('musicTilesBestTutorialSeen','1');}catch(e){}}
 $('tutNext').onclick=()=>{if(tutStep<TUT.length-1){tutStep++;showTut();}else closeTutorial();};
 document.querySelectorAll('.howBtn').forEach(b=>b.onclick=openTutorial);
-let AC=null;function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
-function tone(freq,dur,type,vol,when){if(muted)return;const ac=audio();if(!ac)return;const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();
- o.type=type||'sine';o.frequency.value=freq;g.gain.setValueAtTime(vol||.18,t);g.gain.exponentialRampToValueAtTime(.001,t+(dur||.25));
- o.connect(g).connect(ac.destination);o.start(t);o.stop(t+(dur||.25)+.02);}
-function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(e._h);e._h=setTimeout(()=>e.style.opacity=0,650);}
-function saveBest(){if(score>best){best=Math.floor(score);try{localStorage.setItem('musicTilesBest',String(best));}catch(e){}}}
+
+/* audio */
+let AC=null,master=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=muted?0:.9;master.connect(AC.destination);}catch(e){}}
+  if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function env(g,t,vol,dur){g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);}
+function osc(freq,t,dur,type,vol,slideTo){const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  env(g,t,vol,dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.03);}
+function noise(t,dur,vol,hp){const n=Math.floor(AC.sampleRate*dur),buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp||6000;
+  const g=AC.createGain();env(g,t,vol,dur);s.connect(f).connect(g).connect(master);s.start(t);}
+function noteFreq(deg){const sc=track.scale,oct=Math.floor(deg/sc.length);
+  return track.root*Math.pow(2,(sc[((deg%sc.length)+sc.length)%sc.length]+12*oct)/12);}
+function playNote(deg,long){if(!audio())return;const t=AC.currentTime,f=noteFreq(deg)*2,dur=long?.9:.45;
+  if(track.style==='bolly'){osc(f,t,dur,'triangle',.26);osc(f*2,t,.18,'sine',.07);}
+  else{osc(f,t,dur,'square',.10);osc(f,t,dur,'sawtooth',.05);osc(f/2,t,dur,'triangle',.10);}}
+function sfx(freq,dur,type,vol,when){if(muted||!audio())return;osc(freq,AC.currentTime+(when||0),dur,type||'sine',vol||.18);}
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(e._h);e._h=setTimeout(()=>e.style.opacity=0,600);}
 function hud(sub){$('score').textContent=Math.floor(score);$('sub').textContent=sub||'';}
-function startGame(){audio();score=0;resetGame();state='playing';['menu','over','pauseMenu'].forEach(i=>$(i).classList.add('hidden'));}
-function gameOver(msg){state='over';saveBest();$('finalScore').textContent=(msg?msg+' ':'')+'Score: '+Math.floor(score);$('bestOver').textContent='Best: '+best+' pts';$('over').classList.remove('hidden');tone(196,.4,'triangle',.15);tone(147,.5,'triangle',.15,.15);}
-function togglePause(){if(tutorialOpen)return;if(state==='playing'){state='paused';$('pauseMenu').classList.remove('hidden');}else if(state==='paused'){state='playing';$('pauseMenu').classList.add('hidden');lastT=performance.now();}}
-function goHub(){saveBest();const p=location.pathname;if(location.protocol==='file:')location.href='index.html';else if(p.indexOf('/games/')>=0)location.href='../';else location.href='games/';}
-$('playBtn').onclick=startGame;$('againBtn').onclick=startGame;$('resumeBtn').onclick=togglePause;
-$('pauseRestartBtn').onclick=startGame;$('pauseMenuBtn').onclick=goHub;$('overMenuBtn').onclick=goHub;$('menuHubBtn').onclick=goHub;
-$('pauseBtn').onclick=togglePause;$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';};
+
+/* chart: melody eighth-notes -> tiles; rest after a note = long hold tile */
+let chart=[],songBeat=0,combo=0,maxCombo=0,hearts=3,hits=0,totalNotes=0,held={},particles=[],laneFlash=[0,0,0,0],lastBeatPlayed=-1;
+function genChart(){chart=[];const mel=track.mel;
+  for(let rep=0;rep<2;rep++)for(let i=0;i<mel.length;i++){const deg=mel[i];if(deg<0)continue;
+    const next=mel[(i+1)%mel.length];
+    const isLong=(next<0)||(i%13===6);
+    chart.push({beat:rep*32+i*.5+2,deg:deg,lane:deg%4,long:isLong,
+      len:isLong?1.4:.42,hit:false,missed:false,holding:false,holdDone:0});}
+  chart.sort((a,b)=>a.beat-b.beat);
+  // avoid same-lane overlap from long tiles
+  for(let i=1;i<chart.length;i++){const p=chart[i-1],c=chart[i];
+    if(c.lane===p.lane&&c.beat<p.beat+p.len)c.lane=(c.lane+1)%4;}
+  totalNotes=chart.length;}
+const totalBeats=()=>2+64+2;
+function resetGame(){genChart();songBeat=0;score=0;combo=0;maxCombo=0;hearts=3;hits=0;held={};
+  particles=[];laneFlash=[0,0,0,0];lastBeatPlayed=-1;
+  hud('🎵 '+track.name+' · ❤️❤️❤️');$('progBar').style.width='0%';}
+function startGame(i){if(typeof i==='number'){trackIdx=i;track=TRACKS[i];}
+  audio();resetGame();state='playing';
+  ['menu','over','pauseMenu'].forEach(k=>$(k).classList.add('hidden'));}
+function saveBest(){if(score>best){best=Math.floor(score);
+  try{localStorage.setItem('musicTilesBest',String(best));}catch(e){}}}
+function endGame(won,msg){state='over';saveBest();
+  const acc=totalNotes?hits/totalNotes:0;
+  const stars=won?(acc>=.9?3:acc>=.7?2:1):0;
+  if(won){const prev=trackBest(trackIdx);
+    if(!prev||score>prev.score)try{localStorage.setItem('musicTilesTrack'+trackIdx,
+      JSON.stringify({score:Math.floor(score),stars:Math.max(stars,prev?prev.stars:0)}));}catch(e){}
+    [523,659,784,1047].forEach((f,i)=>sfx(f,.35,'triangle',.2,i*.13));}
+  else{sfx(196,.4,'triangle',.16);sfx(147,.55,'triangle',.16,.16);}
+  $('overIcon').textContent=won?'🏆':'🏁';
+  $('overTitle').textContent=won?'Level Complete!':'Game Over';
+  $('overStars').textContent=won?('★'.repeat(stars)+'☆'.repeat(3-stars)):'';
+  $('finalScore').textContent=(msg?msg+' ':'')+track.name+' · Score: '+Math.floor(score)+' · Max combo x'+maxCombo;
+  $('bestOver').textContent='Best: '+best+' pts';
+  buildMenu();$('over').classList.remove('hidden');}
+function togglePause(){if(tutorialOpen)return;
+  if(state==='playing'){state='paused';$('pauseMenu').classList.remove('hidden');}
+  else if(state==='paused'){state='playing';$('pauseMenu').classList.add('hidden');lastT=performance.now();}}
+function goHub(){saveBest();const p=location.pathname;
+  if(location.protocol==='file:')location.href='index.html';
+  else if(p.indexOf('/games/')>=0)location.href='../';else location.href='games/';}
+function goSongs(){state='menu';buildMenu();
+  ['over','pauseMenu'].forEach(k=>$(k).classList.add('hidden'));$('menu').classList.remove('hidden');}
+$('againBtn').onclick=()=>startGame(trackIdx);
+$('pauseRestartBtn').onclick=()=>startGame(trackIdx);
+$('resumeBtn').onclick=togglePause;
+$('pauseSongsBtn').onclick=goSongs;$('overSongsBtn').onclick=goSongs;
+$('pauseMenuBtn').onclick=goHub;$('overMenuBtn').onclick=goHub;$('menuHubBtn').onclick=goHub;
+$('pauseBtn').onclick=togglePause;
+$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';
+  if(master)master.gain.value=muted?0:.9;};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&state==='playing')togglePause();});
-addEventListener('keydown',e=>{if(e.key==='p'||e.key==='P'||e.key==='Escape')togglePause();onKey(e);});
-if(best>0)$('bestMenu').textContent='Best: '+best+' pts';
+addEventListener('keydown',e=>{if(e.key==='p'||e.key==='P'||e.key==='Escape')togglePause();onKey(e,true);});
+addEventListener('keyup',e=>onKey(e,false));
+buildMenu();resetGame();
 try{if(localStorage.getItem('musicTilesBestTutorialSeen')!=='1')openTutorial();}catch(e){}
-function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;if(state==='playing'&&!tutorialOpen)update(dt);draw();requestAnimationFrame(loop);}
+
+function backingBeat(b){if(!audio()||muted)return;const t=AC.currentTime,bar=Math.floor(b/4)%4,beat=b%4;
+  if(track.style==='bolly'){if(beat===0||beat===2||(beat===3&&bar%2===1))osc(150,t,.18,'sine',.42,55);
+    if(beat===1||beat===3)noise(t,.09,.13,1800);}
+  else{if(beat%2===0)osc(130,t,.16,'sine',.42,48);if(beat%2===1)noise(t,.1,.16,1500);}
+  const roots=track.style==='bolly'?[0,0,-2,-4]:[0,-3,5,7];
+  if(beat%2===0)osc(track.root/2*Math.pow(2,roots[bar]/12),t,.4,'triangle',.24);}
+function loseHeart(why){hearts--;combo=0;toast(why+' 💔');
+  sfx(140,.3,'sawtooth',.14);
+  if(hearts<=0)endGame(false,'Out of hearts!');}
+function pressLane(lane){if(state!=='playing'||tutorialOpen)return;
+  held[lane]=true;laneFlash[lane]=1;
+  // nearest unhit tile in lane within window
+  let cand=null,bd=1e9;
+  for(const n of chart){if(n.hit||n.missed||n.lane!==lane)continue;
+    const d=Math.abs(n.beat-songBeat);if(d<bd){bd=d;cand=n;}}
+  if(cand&&bd<=.42){cand.hit=true;hits++;combo++;maxCombo=Math.max(maxCombo,combo);
+    const perfect=bd<=.14,pts=perfect?30:18;
+    score+=pts+Math.min(20,combo);
+    playNote(cand.deg,cand.long);
+    if(cand.long)cand.holding=true;
+    toast(perfect?'PERFECT ✨':'Good 🎵');
+    for(let i=0;i<10;i++)particles.push({lane:lane,x:Math.random(),y:0,vx:(Math.random()-.5)*.8,vy:-Math.random()*1.4-.4,life:1});
+  }else{loseHeart('Wrong tile');}}
+function releaseLane(lane){held[lane]=false;
+  for(const n of chart)if(n.holding&&n.lane===lane){n.holding=false;
+    if(n.holdDone>=.75){score+=40;toast('Hold bonus +40 🫳');}
+    else if(n.holdDone>=.35){score+=15;toast('Hold +15');}}}
+canvas.addEventListener('pointerdown',e=>{const lane=Math.min(3,Math.max(0,Math.floor(e.clientX/(W/4))));pressLane(lane);});
+canvas.addEventListener('pointerup',e=>{const lane=Math.min(3,Math.max(0,Math.floor(e.clientX/(W/4))));releaseLane(lane);});
+canvas.addEventListener('pointercancel',()=>{for(let l=0;l<4;l++)releaseLane(l);});
+const KEYLANE={d:0,f:1,j:2,k:3,arrowleft:0,arrowdown:1,arrowup:2,arrowright:3};
+function onKey(e,down){const lane=KEYLANE[(e.key||'').toLowerCase()];if(lane===undefined)return;
+  e.preventDefault();if(e.repeat)return;down?pressLane(lane):releaseLane(lane);}
+function update(dt){const speedUp=1+Math.min(.55,songBeat/totalBeats()*.55);
+  songBeat+=dt*(track.bpm/60)*speedUp;
+  const b=Math.floor(songBeat);
+  if(b>lastBeatPlayed&&songBeat>=2){lastBeatPlayed=b;backingBeat(b-2);}
+  $('progBar').style.width=Math.min(100,songBeat/totalBeats()*100)+'%';
+  for(const n of chart){
+    if(n.holding&&held[n.lane]){n.holdDone=Math.min(1,(songBeat-n.beat)/n.len);
+      if(n.holdDone>=1){n.holding=false;score+=40;toast('Hold bonus +40 🫳');}}
+    if(!n.hit&&!n.missed&&songBeat>n.beat+.45){n.missed=true;loseHeart('Missed');
+      if(state!=='playing')return;}}
+  particles=particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*1.8;return p.life>0;});
+  laneFlash=laneFlash.map(v=>Math.max(0,v-dt*3));
+  if(songBeat>=totalBeats()){endGame(true,'Song finished!');return;}
+  hud('🎵 '+track.name+' · '+'❤️'.repeat(Math.max(0,hearts))+' · Combo x'+combo);}
+
+/* render: neon piano lanes */
+function draw(){const hue=track.hue,now=performance.now()/1000;
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'hsl('+((hue+40)%360)+',70%,7%)');g.addColorStop(.6,'hsl('+hue+',60%,13%)');g.addColorStop(1,'hsl('+((hue+320)%360)+',65%,9%)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const laneW=W/4,hitY=H*.84,pxPerBeat=H*.30*(1+Math.min(.55,songBeat/totalBeats()*.55));
+  // lanes
+  for(let l=0;l<4;l++){const x=l*laneW;
+    ctx.fillStyle=l%2?'rgba(255,255,255,.045)':'rgba(255,255,255,.015)';
+    ctx.fillRect(x,0,laneW,H);
+    if(laneFlash[l]>0){ctx.fillStyle='hsla('+hue+',95%,65%,'+(laneFlash[l]*.28)+')';
+      ctx.fillRect(x,0,laneW,H);}
+    ctx.strokeStyle='hsla('+hue+',90%,70%,.35)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
+    // key pad at bottom
+    ctx.fillStyle=held[l]?'hsl('+hue+',90%,55%)':'rgba(255,255,255,.10)';
+    ctx.beginPath();ctx.roundRect(x+6,hitY+14,laneW-12,H-hitY-26,14);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='bold 15px system-ui';ctx.textAlign='center';
+    ctx.fillText('DFJK'[l],x+laneW/2,H-14);}
+  // beat lines scrolling
+  ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=1;
+  const firstBeat=Math.floor(songBeat-2);
+  for(let b=firstBeat;b<songBeat+5;b++){const y=hitY-(b-songBeat)*pxPerBeat;
+    if(y<0||y>H)continue;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // tiles
+  for(const n of chart){if(n.missed)continue;
+    const yBot=hitY-(n.beat-songBeat)*pxPerBeat;
+    const hgt=Math.max(H*.085,n.len*pxPerBeat*.92),yTop=yBot-hgt;
+    if(yBot<-40||yTop>H+40)continue;
+    const x=n.lane*laneW+5,w=laneW-10;
+    if(n.hit&&!n.long)continue;
+    const thue=(hue+n.deg*16)%360;
+    if(n.long){ // hold tile with fill progress
+      ctx.shadowColor='hsl('+thue+',95%,60%)';ctx.shadowBlur=18;
+      ctx.fillStyle='hsla('+thue+',85%,45%,.92)';
+      ctx.beginPath();ctx.roundRect(x,yTop,w,hgt,16);ctx.fill();ctx.shadowBlur=0;
+      if(n.holdDone>0){ctx.fillStyle='rgba(255,255,255,.85)';
+        const fh=hgt*n.holdDone;
+        ctx.beginPath();ctx.roundRect(x,yBot-fh,w,fh,16);ctx.fill();}
+      ctx.strokeStyle='#fff';ctx.lineWidth=2;
+      ctx.beginPath();ctx.roundRect(x,yTop,w,hgt,16);ctx.stroke();
+      ctx.fillStyle='#fff';ctx.font='bold '+(Math.min(30,laneW*.34))+'px system-ui';ctx.textAlign='center';
+      ctx.fillText('HOLD',x+w/2,yTop+hgt/2+8);
+    }else{ // tap tile, piano-black with neon edge
+      ctx.shadowColor='hsl('+thue+',95%,60%)';ctx.shadowBlur=14;
+      const tg=ctx.createLinearGradient(x,yTop,x,yBot);
+      tg.addColorStop(0,'hsl('+thue+',80%,30%)');tg.addColorStop(1,'hsl('+thue+',85%,16%)');
+      ctx.fillStyle=tg;ctx.beginPath();ctx.roundRect(x,yTop,w,hgt,14);ctx.fill();
+      ctx.shadowBlur=0;ctx.strokeStyle='hsl('+thue+',95%,72%)';ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.roundRect(x,yTop,w,hgt,14);ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.9)';ctx.font=(Math.min(30,laneW*.36))+'px system-ui';ctx.textAlign='center';
+      ctx.fillText('♪',x+w/2,yBot-hgt/2+10);}}
+  // hit line
+  ctx.shadowColor='#ffd98a';ctx.shadowBlur=16;
+  ctx.fillStyle='#ffd98a';ctx.fillRect(0,hitY-2,W,4);ctx.shadowBlur=0;
+  // particles
+  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life);
+    ctx.fillStyle='hsl('+hue+',95%,75%)';
+    ctx.beginPath();ctx.arc(p.lane*laneW+p.x*laneW,hitY+p.y*60,3.4*p.life+1,0,7);ctx.fill();}
+  ctx.globalAlpha=1;}
+function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(state==='playing'&&!tutorialOpen)update(dt);draw();requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
-
-// Original generated melody (pentatonic) — no copyrighted songs.
-const LANES=4,NOTES=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,783.99,880];
-const MEL=[4,5,7,5,4,2,4,5, 7,8,7,5,4,5,2,1, 4,5,7,9,8,7,5,4, 2,4,5,4,2,1,0,1];
-let tiles=[],spawnT=0,noteI=0,speed=260,combo=0,lives=3,flash=[0,0,0,0],particles=[];
-function laneW(){return Math.min(W,520)/LANES;} function laneX(i){return (W-Math.min(W,520))/2+i*laneW();}
-function resetGame(){tiles=[];spawnT=0;noteI=0;speed=260;combo=0;lives=3;particles=[];hud('❤️❤️❤️ · Combo 0');}
-function spawn(){const lane=Math.floor(Math.random()*LANES);tiles.push({lane,y:-140,h:130,note:MEL[noteI%MEL.length],hit:false});noteI++;}
-function update(dt){speed=260+score*1.6;spawnT-=dt;const interval=Math.max(.34,150/speed);
- if(spawnT<=0){spawn();spawnT=interval;}
- for(const t of tiles)t.y+=speed*dt;
- for(const t of tiles){if(!t.hit&&t.y>H){t.hit=true;lives--;combo=0;tone(110,.3,'sawtooth',.12);toast(lives>0?'Miss! ❤️ '+lives:'Miss!');
-   if(lives<=0){gameOver('Tiles slipped away!');return;}}}
- tiles=tiles.filter(t=>t.y<H+160);flash=flash.map(f=>Math.max(0,f-dt*4));
- particles=particles.filter(p=>(p.life-=dt)>0);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;});
- hud('❤️'.repeat(lives)+' · Combo '+combo);}
-function tapLane(lane){if(state!=='playing'||tutorialOpen)return;flash[lane]=1;
- const hitY=H-110;let cand=null,bestD=1e9;
- for(const t of tiles){if(t.lane===lane&&!t.hit){const d=Math.abs(t.y+t.h/2-hitY);if(d<bestD){bestD=d;cand=t;}}}
- if(cand&&bestD<150){cand.hit=true;combo++;const perfect=bestD<45;score+=perfect?15:10;
-  tone(NOTES[cand.note],.45,'triangle',.22);tone(NOTES[cand.note]*2,.2,'sine',.06);
-  if(perfect)toast('PERFECT ✨');else if(combo%10===0)toast(combo+' combo 🔥');
-  for(let i=0;i<14;i++)particles.push({x:laneX(lane)+laneW()/2,y:hitY,vx:(Math.random()-.5)*320,vy:-Math.random()*320,life:.6});
-  tiles=tiles.filter(t=>t!==cand);}
- else{combo=0;lives--;tone(98,.3,'sawtooth',.12);toast(lives>0?'Wrong tile! ❤️ '+lives:'Wrong tile!');
-  if(lives<=0)gameOver('Wrong tile!');}}
-canvas.addEventListener('pointerdown',e=>{const x=e.clientX-(W-Math.min(W,520))/2;const lane=Math.floor(x/laneW());if(lane>=0&&lane<LANES)tapLane(lane);});
-function onKey(e){const m={d:0,f:1,j:2,k:3,D:0,F:1,J:2,K:3,ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3};if(e.key in m){e.preventDefault();tapLane(m[e.key]);}}
-function draw(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b1040');g.addColorStop(1,'#3b0f4f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- const lw=laneW(),hitY=H-110,cols=['#ff5a8a','#ffb03a','#3ddc97','#4da3ff'];
- for(let i=0;i<LANES;i++){ctx.fillStyle='rgba(255,255,255,'+(0.04+flash[i]*.18)+')';ctx.fillRect(laneX(i),0,lw,H);
-  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.strokeRect(laneX(i),0,lw,H);
-  ctx.fillStyle=cols[i];ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(laneX(i)+lw/2,hitY,Math.min(30,lw*.32),0,7);ctx.fill();ctx.globalAlpha=1;}
- ctx.strokeStyle='#ffd98a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(laneX(0),hitY);ctx.lineTo(laneX(3)+lw,hitY);ctx.stroke();
- for(const t of tiles){const x=laneX(t.lane)+6;ctx.fillStyle=cols[t.lane];ctx.shadowColor=cols[t.lane];ctx.shadowBlur=18;
-  ctx.beginPath();ctx.roundRect(x,t.y,lw-12,t.h,18);ctx.fill();ctx.shadowBlur=0;
-  ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='900 30px system-ui';ctx.textAlign='center';ctx.fillText('♪',x+(lw-12)/2,t.y+t.h/2+11);}
- for(const p of particles){ctx.fillStyle='#ffd98a';ctx.globalAlpha=Math.max(0,p.life*1.6);ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();ctx.globalAlpha=1;}}
-
 </script>
 <script>/* ArcadeHub playtime tracking */
 (function(){var KEY='arcadeTime_music',pending=0;function flush(){if(pending<=0)return;try{localStorage.setItem(KEY,String((parseInt(localStorage.getItem(KEY)||'0',10)||0)+pending));}catch(e){}pending=0;}
