@@ -2400,6 +2400,247 @@ window.LobbyStore={STORE_ITEMS,starThresholds,selectLobbyView,validatePurchase,p
 })();
 </script>
 <script>
+(function(){
+/**
+ * levelConfigValidator.js — validate Candy Pop Mania level configs.
+ * Zero dependencies, ES module. Schema v1, additionalProperties: false
+ * at every object level.
+ *
+ * @typedef {object} LevelConfig
+ * @property {1} schemaVersion
+ * @property {number} levelId >= 1
+ * @property {string} title
+ * @property {"EASY"|"NORMAL"|"HARD"|"SUPER_HARD"|"LEGENDARY"} difficulty
+ * @property {{rows:number, cols:number, colorCount:number, seed:number,
+ *             blockedCells:Array<{row:number,col:number}>}} board
+ * @property {{baseLimit:number, extraMovesBonus:number, lowMovesWarningAt:number}} moves
+ * @property {number[]} starThresholds exactly 3, strictly ascending
+ * @property {Array<{type:string, target:number, color?:number}>} objectives 1..4
+ * @property {{allowed:string[], maxSelectable:number, recommended:string[]}} preGameBoosters
+ * @property {{goldBars:number, firstClearBonus:number, boosters:object}} rewards
+ */
+
+const DIFFICULTIES = ["EASY", "NORMAL", "HARD", "SUPER_HARD", "LEGENDARY"];
+const OBJECTIVE_TYPES = ["SCORE", "CLEAR_JELLY", "COLLECT_COLOR", "DROP_INGREDIENTS"];
+const PRE_GAME_BOOSTERS = [
+  "striped_wrapped_start", "color_bomb_start", "lucky_candy", "extra_moves"
+];
+
+const TOP_KEYS = ["schemaVersion", "levelId", "title", "difficulty", "board",
+  "moves", "starThresholds", "objectives", "preGameBoosters", "rewards"];
+const BOARD_KEYS = ["rows", "cols", "colorCount", "seed", "blockedCells"];
+const MOVES_KEYS = ["baseLimit", "extraMovesBonus", "lowMovesWarningAt"];
+const OBJECTIVE_KEYS = ["type", "target", "color"];
+const PRE_KEYS = ["allowed", "maxSelectable", "recommended"];
+const REWARD_KEYS = ["goldBars", "firstClearBonus", "boosters"];
+const CELL_KEYS = ["row", "col"];
+
+function checkKeys(obj, allowed, path, errors) {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    errors.push(path + " must be an object");
+    return false;
+  }
+  for (const k of Object.keys(obj)) {
+    if (!allowed.includes(k)) errors.push(path + "." + k + " is not allowed (additionalProperties: false)");
+  }
+  for (const k of allowed) {
+    if (!(k in obj) && k !== "color") errors.push(path + "." + k + " is required");
+  }
+  return true;
+}
+const isInt = (v) => Number.isInteger(v);
+function range(v, lo, hi, path, errors) {
+  if (!isInt(v) || v < lo || v > hi) {
+    errors.push(path + " must be an integer " + lo + ".." + hi + " (got " + JSON.stringify(v) + ")");
+    return false;
+  }
+  return true;
+}
+
+/**
+ * @param {LevelConfig} cfg
+ * @returns {{valid:boolean, errors:string[], warnings:string[]}}
+ */
+function validateLevelConfig(cfg) {
+  const errors = [], warnings = [];
+  if (!checkKeys(cfg, TOP_KEYS, "level", errors)) {
+    return { valid: false, errors, warnings };
+  }
+  if (cfg.schemaVersion !== 1) errors.push("schemaVersion must be 1");
+  if (!isInt(cfg.levelId) || cfg.levelId < 1) errors.push("levelId must be an integer >= 1");
+  if (typeof cfg.title !== "string" || !cfg.title.trim()) errors.push("title must be a non-empty string");
+  if (!DIFFICULTIES.includes(cfg.difficulty)) {
+    errors.push("difficulty must be one of " + DIFFICULTIES.join("|"));
+  }
+
+  // board
+  let rows = 8, cols = 8;
+  if (checkKeys(cfg.board, BOARD_KEYS, "board", errors)) {
+    if (range(cfg.board.rows, 5, 9, "board.rows", errors)) rows = cfg.board.rows;
+    if (range(cfg.board.cols, 5, 9, "board.cols", errors)) cols = cfg.board.cols;
+    range(cfg.board.colorCount, 4, 6, "board.colorCount", errors);
+    if (!isInt(cfg.board.seed)) errors.push("board.seed must be an integer");
+    if (!Array.isArray(cfg.board.blockedCells)) {
+      errors.push("board.blockedCells must be an array");
+    } else {
+      const seen = new Set();
+      cfg.board.blockedCells.forEach((cell, i) => {
+        const path = "board.blockedCells[" + i + "]";
+        if (!checkKeys(cell, CELL_KEYS, path, errors)) return;
+        if (!isInt(cell.row) || cell.row < 0 || cell.row >= rows) {
+          errors.push(path + ".row out of bounds (0.." + (rows - 1) + ")");
+        }
+        if (!isInt(cell.col) || cell.col < 0 || cell.col >= cols) {
+          errors.push(path + ".col out of bounds (0.." + (cols - 1) + ")");
+        }
+        const k = cell.row + "," + cell.col;
+        if (seen.has(k)) warnings.push(path + " duplicates blocked cell " + k);
+        seen.add(k);
+      });
+      const playable = rows * cols - seen.size;
+      if (playable < 16) {
+        errors.push("board must keep >= 16 playable cells (got " + playable + ")");
+      }
+    }
+  }
+
+  // moves
+  if (checkKeys(cfg.moves, MOVES_KEYS, "moves", errors)) {
+    range(cfg.moves.baseLimit, 5, 60, "moves.baseLimit", errors);
+    range(cfg.moves.extraMovesBonus, 1, 10, "moves.extraMovesBonus", errors);
+    if (!isInt(cfg.moves.lowMovesWarningAt) || cfg.moves.lowMovesWarningAt < 0) {
+      errors.push("moves.lowMovesWarningAt must be an integer >= 0");
+    } else if (isInt(cfg.moves.baseLimit) &&
+        cfg.moves.lowMovesWarningAt > cfg.moves.baseLimit) {
+      errors.push("moves.lowMovesWarningAt must be <= baseLimit");
+    }
+  }
+
+  // star thresholds: exactly 3, strictly ascending
+  if (!Array.isArray(cfg.starThresholds) || cfg.starThresholds.length !== 3) {
+    errors.push("starThresholds must be an array of exactly 3 numbers");
+  } else {
+    cfg.starThresholds.forEach((v, i) => {
+      if (typeof v !== "number" || !(v > 0)) {
+        errors.push("starThresholds[" + i + "] must be a positive number");
+      }
+    });
+    for (let i = 1; i < 3; i++) {
+      if (!(cfg.starThresholds[i] > cfg.starThresholds[i - 1])) {
+        errors.push("starThresholds must be strictly ascending");
+        break;
+      }
+    }
+  }
+
+  // objectives 1..4
+  if (!Array.isArray(cfg.objectives) || cfg.objectives.length < 1 || cfg.objectives.length > 4) {
+    errors.push("objectives must contain 1..4 entries");
+  } else {
+    cfg.objectives.forEach((obj, i) => {
+      const path = "objectives[" + i + "]";
+      if (!checkKeys(obj, OBJECTIVE_KEYS, path, errors)) return;
+      if (!OBJECTIVE_TYPES.includes(obj.type)) {
+        errors.push(path + ".type must be one of " + OBJECTIVE_TYPES.join("|"));
+      }
+      if (typeof obj.target !== "number" || !(obj.target > 0)) {
+        errors.push(path + ".target must be a positive number");
+      }
+      if (obj.type === "COLLECT_COLOR") {
+        if (!isInt(obj.color) || obj.color < 0 ||
+            (isInt(cfg.board?.colorCount) && obj.color >= cfg.board.colorCount)) {
+          errors.push(path + ".color is required for COLLECT_COLOR and must be < colorCount");
+        }
+      } else if ("color" in obj) {
+        warnings.push(path + ".color is only used by COLLECT_COLOR");
+      }
+      if (obj.type === "SCORE" && Array.isArray(cfg.starThresholds) &&
+          obj.target > cfg.starThresholds[0]) {
+        warnings.push(path + " SCORE target exceeds 1-star threshold");
+      }
+    });
+  }
+
+  // pre-game boosters
+  if (checkKeys(cfg.preGameBoosters, PRE_KEYS, "preGameBoosters", errors)) {
+    const pre = cfg.preGameBoosters;
+    if (!Array.isArray(pre.allowed)) {
+      errors.push("preGameBoosters.allowed must be an array");
+    } else {
+      pre.allowed.forEach((b) => {
+        if (!PRE_GAME_BOOSTERS.includes(b)) {
+          errors.push("preGameBoosters.allowed contains unknown booster " + JSON.stringify(b));
+        }
+      });
+    }
+    range(pre.maxSelectable, 0, 4, "preGameBoosters.maxSelectable", errors);
+    if (!Array.isArray(pre.recommended)) {
+      errors.push("preGameBoosters.recommended must be an array");
+    } else if (Array.isArray(pre.allowed)) {
+      pre.recommended.forEach((b) => {
+        if (!pre.allowed.includes(b)) {
+          errors.push("preGameBoosters.recommended must be a subset of allowed (" + b + ")");
+        }
+      });
+      if (isInt(pre.maxSelectable) && pre.recommended.length > pre.maxSelectable) {
+        warnings.push("preGameBoosters.recommended exceeds maxSelectable");
+      }
+    }
+  }
+
+  // rewards
+  if (checkKeys(cfg.rewards, REWARD_KEYS, "rewards", errors)) {
+    if (typeof cfg.rewards.goldBars !== "number" || cfg.rewards.goldBars < 0) {
+      errors.push("rewards.goldBars must be a number >= 0");
+    }
+    if (typeof cfg.rewards.firstClearBonus !== "number" || cfg.rewards.firstClearBonus < 0) {
+      errors.push("rewards.firstClearBonus must be a number >= 0");
+    }
+    if (!cfg.rewards.boosters || typeof cfg.rewards.boosters !== "object" ||
+        Array.isArray(cfg.rewards.boosters)) {
+      errors.push("rewards.boosters must be an object");
+    } else {
+      for (const [k, v] of Object.entries(cfg.rewards.boosters)) {
+        if (!isInt(v) || v < 0) errors.push("rewards.boosters." + k + " must be an integer >= 0");
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, errors, warnings };
+}
+
+/**
+ * Validate a whole saga pack: every level + unique levelIds.
+ * @param {LevelConfig[]} configs
+ * @returns {{valid:boolean, results:Array, errors:string[], warnings:string[]}}
+ */
+function validateSagaPack(configs) {
+  const errors = [], warnings = [], results = [];
+  if (!Array.isArray(configs)) {
+    return { valid: false, results, errors: ["pack must be an array"], warnings };
+  }
+  const seen = new Map();
+  configs.forEach((cfg, i) => {
+    const res = validateLevelConfig(cfg);
+    results.push({ levelId: cfg?.levelId ?? null, ...res });
+    res.errors.forEach((e) => errors.push("level[" + i + "] " + e));
+    res.warnings.forEach((w) => warnings.push("level[" + i + "] " + w));
+    if (isInt(cfg?.levelId)) {
+      if (seen.has(cfg.levelId)) {
+        errors.push("duplicate levelId " + cfg.levelId +
+          " (indexes " + seen.get(cfg.levelId) + " and " + i + ")");
+      } else seen.set(cfg.levelId, i);
+    }
+  });
+  return { valid: errors.length === 0, results, errors, warnings };
+}
+
+
+
+window.LevelValidator={validateLevelConfig,validateSagaPack};
+})();
+</script>
+<script>
 "use strict";
 /* Candy Pop Mania v3 — original match-3 by Yash. No third-party assets/level data.
    Architecture: ENGINE = genLevel/setupBoard · RESOLVER = findMatches/expandClears/
@@ -2467,6 +2708,32 @@ function genLevel(n){
  if(lv.frost+lv.locks>13)lv.locks=Math.max(0,13-lv.frost);
  return lv;
 }
+/* Map a generated level to the validated LevelConfig schema (v1). */
+function genLevelConfig(n){
+ const lv=genLevel(n),info=episodeInfo(lv.ep);
+ const difficulty=lv.boss?"SUPER_HARD":n<=5?"EASY":n<100?"NORMAL":n<2000?"HARD":"LEGENDARY";
+ const objectives=[];
+ if(lv.kind==="score"||lv.kind==="order")objectives.push({type:"SCORE",target:lv.target});
+ if(lv.kind==="collect")for(const c in lv.collect)
+  objectives.push({type:"COLLECT_COLOR",target:lv.collect[c],color:+c});
+ if(lv.kind==="jelly")objectives.push({type:"CLEAR_JELLY",target:lv.jellyLayers*20});
+ if(lv.kind==="ingredients")objectives.push({type:"DROP_INGREDIENTS",target:lv.ingredients});
+ const recommended={score:["lucky_candy"],collect:["striped_wrapped_start"],
+  jelly:["striped_wrapped_start"],ingredients:["extra_moves"],order:["color_bomb_start"]}[lv.kind];
+ return{schemaVersion:1,levelId:n,title:info.name+" "+n,difficulty,
+  board:{rows:8,cols:8,colorCount:lv.types,seed:lv.seed|0,blockedCells:[]},
+  moves:{baseLimit:lv.moves,extraMovesBonus:5,lowMovesWarningAt:5},
+  starThresholds:[lv.target,Math.round(lv.target*1.2),Math.round(lv.target*1.6)],
+  objectives:objectives.slice(0,4),
+  preGameBoosters:{allowed:["striped_wrapped_start","color_bomb_start","lucky_candy","extra_moves"],
+   maxSelectable:2,recommended},
+  rewards:{goldBars:10+(lv.boss?25:0),firstClearBonus:50,boosters:{hammer:1}}};
+}
+window.genLevelConfig=genLevelConfig;
+/* Dev self-check: generated levels must pass the validator. */
+(function(){try{const sample=[1,2,3,4,5,12,20,100,1000,5000,10000];
+ const bad=sample.map(genLevelConfig).filter(c=>!LevelValidator.validateLevelConfig(c).valid);
+ if(bad.length)console.warn("Level validator failures:",bad.map(c=>c.levelId));}catch(e){}})();
 /*PURE-END*/
 const I18N={
  en:{tag:"10,000 levels of candy fun!",level:"Level",moves:"Moves",score:"Score",target:"Target",shuffle:"Shuffle",restart:"Restart",
