@@ -30,7 +30,7 @@
 <p>The glowing ball bounces down a 3D neon runway to the beat. <b>Drag left-right</b> to steer it onto every slab — centre landing = <b>PERFECT</b> combo!</p>
 <div id="songList"></div>
 <button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button>
-<p style="font-size:12px;opacity:.68">Dancing Ball v3.9 · All 12 tracks are original, generated in-game in Bollywood &amp; Hollywood pop styles.</p></div></div>
+<p style="font-size:12px;opacity:.68">Dancing Ball v4.0 · All 12 tracks are original, generated in-game in Bollywood &amp; Hollywood pop styles.</p></div></div>
 <div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true"><div class="card"><div class="big" id="tutIcon"></div><h1 id="tutTitle" style="font-size:30px"></h1><p id="tutText"></p><div class="dots" id="tutDots"></div><button class="btn" id="tutNext">Next →</button></div></div>
 <div class="overlay hidden" id="pauseMenu"><div class="card"><h1 data-pause-title>⏸ PAUSED</h1>
 <button class="btn" id="resumeBtn" data-pause="resume">▶ RESUME</button><button class="btn secondary" id="pauseRestartBtn" data-pause="restart">↻ RESTART</button>
@@ -91,7 +91,7 @@ try{best=parseInt(localStorage.getItem('dancingBallBest')||'0',10)||0;}catch(e){
 const TUT=[['🪩','Pick a song','12 original tracks — 6 Bollywood style, 6 Hollywood pop. The ball bounces to the beat.'],
  ['👆','Drag to steer','Slabs follow the song: low notes sit left, high notes right. Drag (or ← →) onto each slab — landing plays that note!'],
  ['✨','PERFECT combo','Land dead-centre for PERFECT. Chain perfects and watch the combo multiplier grow!'],
- ['🏁','Finish the song','Start is easy and slow, speed rises every 10 seconds. Miss a slab and the ball falls!']];
+ ['🏁','Finish the song','First 10 seconds are easy — then speed rises every 10 seconds, slabs get narrower and jumps get bigger. Miss a slab and the ball falls!']];
 function showTut(){const s=TUT[tutStep];$('tutIcon').textContent=s[0];$('tutTitle').textContent=s[1];$('tutText').textContent=s[2];
  $('tutDots').innerHTML=TUT.map((_,i)=>'<span class="dot'+(i===tutStep?' on':'')+'"></span>').join('');
  $('tutNext').textContent=tutStep===TUT.length-1?'▶ Start playing':'Next →';}
@@ -162,15 +162,18 @@ function genTiles(){tiles=[];let x=0;gemTotal=0;
     const sounding=notes.filter(d=>d>=0);
     const avg=sounding.length?sounding.reduce((a,b)=>a+b,0)/sounding.length:-1;
     if(i>4){
-      const tx=sounding.length?(-1.05+2.1*(avg/maxDeg)):x*.55; // pitch -> position; rest -> centre
-      const maxStep=i<18?.55:.92;                              // reachable step, gentle early
-      x=clamp(x+clamp(tx-x,-maxStep,maxStep),-1.12,1.12);}
-    let w=i<14?1.28:(i<34?1.12:.98);                          // wide slabs early, narrower later
-    if(!sounding.length)w=Math.max(w,1.35);                    // rest beat: forgiving wide slab
-    else if(notes[1]<0)w=Math.max(w,1.22);                     // held note: wide slab
+      // pitch -> position, pushed outward so melody jumps are bigger;
+      // first 10 beats (~10s) stay gentle, then jumps grow hard
+      const pn=sounding.length?(avg/maxDeg*2-1):0;
+      const tx=sounding.length?1.4*Math.sign(pn)*Math.pow(Math.abs(pn),.6):x*.45;
+      const maxStep=i<10?.55:(i<25?1.08:1.5);                 // bigger lateral jumps after easy start
+      x=clamp(x+clamp(tx-x,-maxStep,maxStep),-1.4,1.4);}
+    let w=i<10?1.28:(i<25?.92:(i<45?.78:.66));                // wide slabs first 10s, then much narrower
+    if(!sounding.length)w=Math.max(w,i<10?1.35:.95);           // rest beat: some relief, still narrow later
+    else if(notes[1]<0)w=Math.max(w,i<10?1.22:.88);           // held note: slight relief only
     const gem=i>3&&i%4===0&&sounding.length&&Math.max.apply(null,sounding)>=trackMax-1; // bar-accent high note
     if(gem)gemTotal++;
-    tiles.push({x:x,w:w,gem:gem,taken:false,hit:0,notes:notes,deg:avg,
+    tiles.push({x:x,w:w,pf:i<10?1:(i<25?.7:.52),gem:gem,taken:false,hit:0,notes:notes,deg:avg,
       hue:(track.hue+(avg<0?0:avg*14))%360});}                // colour rises with pitch
   totalLen=track.beats;}
 function resetGame(){genTiles();ballX=0;targetX=0;dist=0;score=0;gemGot=0;combo=0;bestCombo=0;
@@ -228,7 +231,7 @@ function update(dt){playTime+=dt;
   dist+=effBpm()/60*dt;                       // one slab per beat
   const idx=Math.floor(dist);
   if(idx>lastLand&&idx>=1&&idx<tiles.length){lastLand=idx;const t=tiles[idx],off=Math.abs(ballX-t.x);
-    const tol=t.w/2+(playTime<10?.30:.20),perfTol=playTime<10?.34:.25;
+    const tol=t.w/2+(playTime<10?.30:(playTime<20?.12:.06)),perfTol=playTime<10?.34:(playTime<20?.18:.13);
     squash=1;camPulse=1;
     if(off>tol){sfx(110,.45,'sawtooth',.14);fallT=1;endGame(false,'Missed the slab!');return;}
     t.hit=1;
@@ -367,7 +370,7 @@ function drawSlabs(now){
     ctx.closePath();ctx.stroke();
     // centre diamond = PERFECT zone, pulses on the beat
     const c=proj(t.x,rel),beatPulse=1+Math.sin((dist%1)*Math.PI)*.12;
-    const dw=W*.052*c.s*beatPulse,dh=dw*.52;
+    const dw=W*.052*(t.pf||1)*c.s*beatPulse,dh=dw*.52;
     ctx.fillStyle=hitFlash>.3?'#fff7ae':'rgba(255,255,255,.94)';
     ctx.shadowColor='#fff';ctx.shadowBlur=10*c.s;
     ctx.beginPath();ctx.moveTo(c.x,c.y-dh);ctx.lineTo(c.x+dw,c.y);
@@ -466,7 +469,7 @@ function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   try{draw();}catch(e){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0a0430';
     ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fff';
     ctx.font='bold 28px sans-serif';ctx.textAlign='center';
-    ctx.fillText('🪩 Dancing Ball v3.9',canvas.width/2,canvas.height/2);
+    ctx.fillText('🪩 Dancing Ball v4.0',canvas.width/2,canvas.height/2);
     ctx.font='18px sans-serif';ctx.fillText('Tap a song to play',canvas.width/2,canvas.height/2+36);}
   requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
