@@ -596,7 +596,7 @@ body,#scrMap{transition:none!important}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v3.7 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v3.8 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -616,7 +616,7 @@ body,#scrMap{transition:none!important}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div>
-    <div class="foot">Candy Pop Mania v3.7 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v3.8 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -3114,7 +3114,17 @@ const StorageAdapter={
   if(this.sync)this.sync(data);},
  sync:null
 };
-function persist(){StorageAdapter.save(save);}
+let _syncingStore=false;
+function persist(){StorageAdapter.save(save);
+ /* v3.8 root-cause fix: HUD ticker renders lives from GameStore.economy,
+    which was only set once at init — after a loss it kept overwriting the
+    heart pills with the stale pre-loss value, so hearts looked un-deducted.
+    Keep store economy == save on every persist. */
+ if(window.GameStore&&!_syncingStore){const st=GameStore.getState();
+  if(st.economy.lives!==save.lives||st.economy.livesTs!==(save.livesTs||0)||st.economy.coins!==save.coins){
+   _syncingStore=true;
+   try{GameStore.mutate(x=>{x.economy={coins:save.coins,lives:save.lives,livesTs:save.livesTs||0};});}catch(e){}
+   _syncingStore=false;}}}
 /* Host bridge (GameHub / parent app integration) */
 window.GameHubBridge=window.GameHubBridge||{
  getSession(){return{playerId:save.playerId,name:save.playerName,level:save.unlocked,stars:totalStars(),coins:save.coins};},
@@ -3836,9 +3846,7 @@ function showRescue(){
 }
 function loseLevel(){
  over=true;clearHint();hammerMode=false;emitTelemetry("LOSE");sLose();haptic(120);
- /* v3.6: exactly -1 life on loss only (once per attempt; win/start free) */
- if(!lifeDeducted){lifeDeducted=true;refreshLives();
-  save.lives=Math.max(0,save.lives-1);if(save.lives<5&&!save.livesTs)save.livesTs=Date.now();}
+ deductLifeOnce("lose"); /* exactly -1, once per attempt */
 
  save.best[cur.n]=Math.max(save.best[cur.n]||0,score);persist();
  const t=L();
@@ -3848,7 +3856,7 @@ function loseLevel(){
   +'<button class="bigbtn pink" id="pMap">'+t.map+"</button>");
  if(!rescueUsed&&save.boosters.moves>0)$("pPlus5").onclick=()=>{
   rescueUsed=true;save.boosters.moves--;
-  if(lifeDeducted){lifeDeducted=false;save.lives=Math.min(5,save.lives+1);if(save.lives>=5)save.livesTs=0;}
+  refundLife();
   persist();movesLeft+=5;over=false;hidePanel();render();armHint();};
  $("pRetry").onclick=()=>{hidePanel();startLevel(cur.n);};
  $("pMap").onclick=()=>{hidePanel();goMap();};
@@ -3868,7 +3876,7 @@ function showPause(){
   +'<button class="bigbtn pink" id="pMap">'+t.map+"</button>");
  $("pResume").onclick=hidePanel;
  $("pRestart").onclick=confirmRestart;
- $("pMap").onclick=()=>{hidePanel();goMap();};
+ $("pMap").onclick=()=>{if(!over&&movesUsed>0)deductLifeOnce("giveup");hidePanel();goMap();};
 }
 /* ---------- boosters ---------- */
 
@@ -4049,6 +4057,23 @@ function refreshLives(){
  if(gained>0){save.lives=Math.min(5,save.lives+gained);
   save.livesTs=save.lives>=5?0:save.livesTs+gained*LIFE_REGEN_MS;persist();}
 }
+/* v3.8: single life-deduction path. Exactly -1 per attempt, only on
+   loss/give-up/restart-after-moving; start and win never deduct. */
+function syncLivesUI(){const txt=livesText();
+ ["livesPill","mapLivesPill","lobbyLivesPill","drawerLives"].forEach(id=>{
+  const el=document.getElementById(id);if(el)el.textContent=txt;});}
+function deductLifeOnce(reason){
+ if(lifeDeducted||!cur)return false;
+ lifeDeducted=true;refreshLives();
+ save.lives=Math.max(0,save.lives-1);
+ if(save.lives<5&&!save.livesTs)save.livesTs=Date.now();
+ persist();syncLivesUI();
+ try{HostBridgeInst.emit("LIFE_DEDUCTED",{level:cur.n,reason:reason||"lose",livesLeft:save.lives});}catch(e){}
+ return true;}
+function refundLife(){ /* rescue +5 after lose panel: undo that attempt's deduction */
+ if(!lifeDeducted)return;lifeDeducted=false;
+ save.lives=Math.min(5,save.lives+1);if(save.lives>=5)save.livesTs=0;
+ persist();syncLivesUI();}
 function livesText(){
  refreshLives();
  if(save.lives>=5)return "❤️ 5";
@@ -4309,8 +4334,8 @@ async function loadLeaderboard(){
 function openChromeAuth(){
  const st=$("cloudStatus");st.textContent=L().chromeOpening;
  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
- const url=HOSTED_GAME+"?chromeauth=1&v=36&lang="+save.lang+"&state="+encodeURIComponent(state);
- window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=36&lang="+save.lang
+ const url=HOSTED_GAME+"?chromeauth=1&v=38&lang="+save.lang+"&state="+encodeURIComponent(state);
+ window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=38&lang="+save.lang
   +"&state="+encodeURIComponent(state)
   +"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";
 }
@@ -4435,7 +4460,7 @@ grid.addEventListener("pointerup",e=>{
 });
 grid.addEventListener("pointercancel",()=>{dragStart=null;$("dragArrow").style.display="none";});
 /* ---------- buttons ---------- */
-$("backBtn").onclick=()=>{if(!busy)goMap();};
+$("backBtn").onclick=()=>{if(busy)return;if(cur&&!over&&movesUsed>0)deductLifeOnce("giveup");goMap();};
 $("pauseBtn").onclick=()=>{if(!over)showPause();};
 $("hintBtn").onclick=()=>{if(!busy&&!over){hintCells=findMove();render();beep(980,.12,"triangle",.1);}};
 $("hammerBtn").onclick=()=>{
@@ -4458,11 +4483,11 @@ function confirmRestart(){
  if(busy||!cur)return;
  if(over||score===0){hidePanel();startLevel(cur.n);return;}
  showPanel("<h2>↻ Restart?</h2><p>"+(save.lang==="hi"
-   ?"Is level ki progress chali jayegi. Pakka restart karein?"
-   :"This level's progress will be lost. Restart anyway?")+"</p>"
+   ?"Is level ki progress chali jayegi aur ❤️ -1 hoga. Pakka restart karein?"
+   :"This level's progress will be lost and ❤️ -1. Restart anyway?")+"</p>"
   +'<button class="bigbtn" id="pRestartYes">↻ Restart</button>'
   +'<button class="bigbtn pink" id="pRestartNo">'+L().close+"</button>");
- $("pRestartYes").onclick=()=>{emitTelemetry("RESTART");hidePanel();startLevel(cur.n);};
+ $("pRestartYes").onclick=()=>{emitTelemetry("RESTART");deductLifeOnce("restart");hidePanel();startLevel(cur.n);};
  $("pRestartNo").onclick=hidePanel;
 }
 $("restartBtn").onclick=confirmRestart;
