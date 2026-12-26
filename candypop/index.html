@@ -475,6 +475,11 @@ body.sprites-on #dragArrow{width:46px;height:46px;background:url("assets/hand_sw
 .hammerImg{position:absolute;width:74px;height:74px;z-index:9;pointer-events:none;object-fit:contain}
 .avatarWrap{position:relative;flex:none}
 .avatarFrameImg{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px);pointer-events:none;object-fit:contain}
+#scrLobby{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.lobbyCard{max-width:min(94vw,440px);box-sizing:border-box}
+.equipRow{min-width:0}.equipRow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#scrMap .topbar{padding-top:env(safe-area-inset-top)}
+#scrLobby .topbar,#scrGame .topbar,#scrHome .topbar{padding-top:env(safe-area-inset-top)}
 /* ===== v3 full-spec: lobby, drawer, lives, store, fx ===== */
 body.lowfx .decor *,body.lowfx #board::after{animation:none!important}
 #board.shakeBoard{animation:boardShake .45s ease}
@@ -2991,6 +2996,7 @@ window.genLevelConfig=genLevelConfig;
 /* Lazy sharded level packs: manifest.json + shard-XXX/level-XXXXX.json.
    Never blocks startup — any failure falls back to the deterministic
    in-game generator, which produces the same 10,000 levels on demand. */
+const _shardLRU=new Map(); // episode/shard LRU: at most 3 packs resident
 window.loadLevelConfigLazy=async function(n,base){
  try{
   const root=base||"levels/";
@@ -2998,11 +3004,18 @@ window.loadLevelConfigLazy=async function(n,base){
   const shardSize=man.shardSize||500;
   const shard="shard-"+String(Math.floor((n-1)/shardSize)).padStart(3,"0");
   const file="level-"+String(n).padStart(5,"0")+".json";
-  const cfg=await (await fetch(root+shard+"/"+file)).json();
-  if(cfg&&cfg.levelId===n&&LevelValidator.validateLevelConfig(cfg).valid)return cfg;
+  const cacheKey=root+shard+"/"+file;
+  if(_shardLRU.has(cacheKey)){const cfg=_shardLRU.get(cacheKey);
+   _shardLRU.delete(cacheKey);_shardLRU.set(cacheKey,cfg);return cfg;}
+  const cfg=await (await fetch(cacheKey)).json();
+  if(cfg&&cfg.levelId===n&&LevelValidator.validateLevelConfig(cfg).valid){
+   _shardLRU.set(cacheKey,cfg);
+   while(_shardLRU.size>3)_shardLRU.delete(_shardLRU.keys().next().value);
+   return cfg;}
  }catch(e){}
- return genLevelConfig(n);
+ return genLevelConfig(n); // deterministic fallback, 10k levels on demand
 };
+window._shardLRU=_shardLRU;
 /* Dev self-check: generated levels must pass the validator. */
 (function(){try{const sample=[1,2,3,4,5,12,20,100,1000,5000,10000];
  const bad=sample.map(genLevelConfig).filter(c=>!LevelValidator.validateLevelConfig(c).valid);
@@ -3826,7 +3839,7 @@ const CANDY_COLORS=["#e53935","#1e88e5","#43a047","#ffb300","#8e24aa","#fb8c00"]
 
 const fxParts=[],fxPool=[];let fxRaf=null,fxLast=0; // particle pool: reuse objects, zero GC churn at 120fps
 function fxLoop(now){
- const dt=Math.min(50,now-(fxLast||now));fxLast=now; // delta-based: smooth at 60/90/120Hz, clamp only vs tab-switch jumps
+ const dt=Math.min(33,now-(fxLast||now)); // dt clamped <=33ms, delta-based at 60/90/120HzfxLast=now; // delta-based: smooth at 60/90/120Hz, clamp only vs tab-switch jumps
  const cv=$("fxCanvas");if(!cv){fxRaf=null;return;}
  if(!fxLoop._ctx||fxLoop._cv!==cv){fxLoop._cv=cv;fxLoop._ctx=cv.getContext("2d");fxLoop._sz=0;}
  const board=$("board");
