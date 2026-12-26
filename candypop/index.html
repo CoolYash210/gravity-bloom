@@ -678,7 +678,7 @@ body::before{opacity:.16}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v4.1 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.2 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -698,7 +698,7 @@ body::before{opacity:.16}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div><button class="iconbtn wide" id="mapJumpCurrent" aria-label="Jump to current level">◎ Current</button>
-    <div class="foot">Candy Pop Mania v4.1 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v4.2 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -2606,20 +2606,21 @@ const STORE_ITEMS = Object.freeze([
   { id: "extraMoves", scope: "preGame", icon: "➕", label: "Extra Moves", effect: "+5 moves at start", goldCost: 100 }
 ]);
 
-/** Star thresholds for a score target: 1x / 1.35x / 1.9x (v3.5: cascades score huge, so 2/3 stars are earned, not given), with best-score ghost. */
+/** Star marks: pass level.starThresholds array (v4.2 objective-scaled) or a
+ *  plain score target (legacy 1x/1.35x/1.9x). Best-score ghost included. */
 function starThresholds(target, bestScore = 0, previewScore = 0) {
-  const marks = [1, 1.35, 1.9].map((m, i) => ({
-    stars: i + 1,
-    at: Math.round(target * m),
-    pct: m / 1.9 * 100,
-    reachedByBest: bestScore >= target * m
+  const at = Array.isArray(target) ? target
+    : [target, Math.round(target * 1.35), Math.round(target * 1.9)];
+  const max = at[2] || 1;
+  const marks = at.map((v, i) => ({
+    stars: i + 1, at: v, pct: v / max * 100, reachedByBest: bestScore >= v
   }));
   return {
     marks,
-    bestGhostPct: target > 0 ? Math.max(0, Math.min(100, bestScore / (target * 1.9) * 100)) : 0,
-    previewPct: target > 0 ? Math.max(0, Math.min(100, previewScore / (target * 1.9) * 100)) : 0,
-    previewStars: previewScore >= target * 1.9 ? 3
-      : previewScore >= target * 1.35 ? 2 : previewScore >= target ? 1 : 0
+    bestGhostPct: Math.max(0, Math.min(100, bestScore / max * 100)),
+    previewPct: Math.max(0, Math.min(100, previewScore / max * 100)),
+    previewStars: previewScore >= at[2] ? 3 : previewScore >= at[1] ? 2
+      : previewScore >= at[0] ? 1 : 0
   };
 }
 
@@ -2635,7 +2636,7 @@ function selectLobbyView(state, level, opts = {}) {
   // live preview: toggled equipment nudges expected score/stars
   const previewBoost = toggles.preGame
     .filter((t) => t.selected).length * 0.12;
-  const previewScore = Math.round((saved.highScore || level.target * 0.7) * (1 + previewBoost));
+  const previewScore = Math.round((saved.highScore || (level.starBase || level.target) * 0.9) * (1 + previewBoost));
   return {
     levelId: level.n,
     title: "Level " + level.n + (level.boss ? " 👑" : ""),
@@ -2648,7 +2649,7 @@ function selectLobbyView(state, level, opts = {}) {
     lives: selectLivesHud(state, opts.nowMs ?? Date.now()),
     canPlay: (state?.economy?.lives ?? 5) > 0,
     toggles: toggles.preGame,
-    starBar: starThresholds(level.target, saved.highScore || 0, previewScore),
+    starBar: starThresholds(level.starThresholds || level.target, saved.highScore || 0, previewScore),
     previewScore,
     leaderboardStrip: (opts.leaderboard || []).slice(0, 3).map((d, i) => ({
       rank: i + 1, name: d.name || "Player", stars: d.stars || 0, level: d.level || 1
@@ -3013,7 +3014,7 @@ const $=id=>document.getElementById(id);
 const R=8,C=8;
 /*PURE-START*/
 const TOTAL_LEVELS=10000,EP_SIZE=20;
-const GAME_VERSION="4.1",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
+const GAME_VERSION="4.2",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const EP_A=["Candy","Sugar","Jelly","Lollipop","Cupcake","Bubblegum","Caramel","Marshmallow","Peppermint","Frosting","Gummy","Chocolate","Rainbow","Honey","Berry","Vanilla","Toffee","Sherbet","Meringue","Bonbon","Sprinkle","Licorice","Pudding","Waffle","Donut"];
 const EP_B=["Meadows","Mountains","Beach","Forest","Castle","Village","Harbour","Gardens","Caves","Island","Valley","Bakery","Market","Lagoon","Summit","Orchard","Falls","Desert","Reef","Tower"];
@@ -3088,6 +3089,15 @@ function genLevel(n){
  if(boss)lv.moves=Math.min(25,lv.moves+1);
  if(lv.moves!==baseMoves)lv.target=Math.round(lv.target*lv.moves/baseMoves/100)*100; /* v4.1 target follows final moves */
  lv.target=Math.min(lv.target,lv.moves*({4:3750,5:2150,6:1800}[types]||1800)); /* solvability cap */
+ /* v4.2 stars reward the GOAL, not just score: non-score levels score far
+    less while chasing jelly/cherry/collect, so their score marks scale to
+    an achievable base. Goal complete = min 2 stars (see starsFor). */
+ const sf={score:1,collect:.6,jelly:.5,ingredients:.55,order:.6}[kind]||.6;
+ lv.starBase=Math.round(lv.target*sf/100)*100;
+ lv.starThresholds=kind==="score"
+  ?[lv.target,Math.round(lv.target*1.35),Math.round(lv.target*1.9)]
+  :[Math.round(lv.starBase*.7/100)*100,lv.starBase,Math.round(lv.starBase*1.35/100)*100];
+ lv.starMoves3=Math.max(3,Math.ceil(lv.moves*.25)); /* 3 stars: this many moves left */
  return lv;
 }
 /* Deterministic blocked-cell layout: replicates setupBoard's seeded
@@ -3117,7 +3127,7 @@ function genLevelConfig(n){
  return{schemaVersion:1,levelId:n,title:info.name+" "+n,difficulty,
   board:{rows:R,cols:C,colorCount:lv.types,seed:lv.seed|0,blockedCells:blockerCells(lv)},
   moves:{baseLimit:lv.moves,extraMovesBonus:5,lowMovesWarningAt:5},
-  starThresholds:[lv.target,Math.round(lv.target*1.35),Math.round(lv.target*1.9)],
+  starThresholds:lv.starThresholds,
   objectives:objectives.slice(0,4),
   preGameBoosters:{allowed:["striped_wrapped_start","color_bomb_start","lucky_candy","extra_moves"],
    maxSelectable:2,recommended},
@@ -3956,9 +3966,13 @@ function startLevel(n){
  if(n===1)setTimeout(()=>comboText(L().match3),350);
 }
 function starsFor(){
- if(score>=cur.target*1.9)return 3;
- if(score>=cur.target*1.35)return 2;
- return 1;
+ /* v4.2: goal complete hamesha min 2 stars. 3 stars = bahut moves bache
+    OR high score (objective ke achievable marks par). Pehle jelly level
+    19,500 score + 6 moves bache par bhi 1 star milta tha kyunki marks
+    score-target (29,700) se bane the. */
+ const th=cur.starThresholds||[cur.target,cur.target*1.35,cur.target*1.9];
+ if(score>=th[2]||movesLeft>=(cur.starMoves3||3)||(movesLeft>=2&&score>=th[1]))return 3;
+ return 2;
 }
 async function winLevel(){
  over=true;clearHint();hammerMode=false;emitTelemetry("WIN");
@@ -3985,7 +3999,7 @@ async function winLevel(){
  showPanel("<h2>"+t.win+"</h2><div class=\"bigstars\">"
   +[1,2,3].map(i=>'<span class="starIn'+(i>st?" off":"")+'" style="animation-delay:'+(i*0.28)+'s">★</span>').join("")+"</div>"
   +"<p>"+t.level+" "+cur.n+" • "+episodeInfo(cur.ep).name+"<br>"
-  +t.yourScore+": <b>"+score+"</b> • "+t.best+": <b>"+save.best[cur.n]+"</b>"
+  +t.yourScore+": <b>"+fmtN(score)+"</b> • "+t.best+": <b>"+fmtN(save.best[cur.n])+"</b><br>🎯 Goal complete · "+movesLeft+" moves bache"
   +(reward?"<br>"+reward:"")+"</p>"
   +(cur.n<TOTAL_LEVELS?'<button class="bigbtn" id="pNext">'+t.next+" ›</button>":"")
   +'<button class="bigbtn pink" id="pMap">'+t.map+"</button>");
@@ -4349,7 +4363,8 @@ function openLobby(n){
   SUPER_HARD:["super","💥 Super Hard"],LEGENDARY:["legendary","👑 Legendary"]}[_diff]||["normal",_diff];
  $("lobbyRibbon").innerHTML='<span class="ribbon '+_rib[0]+'">'+_rib[1]+(lv.boss?" · Boss":"")+"</span>";
  refreshLobbyGoal();
- $("lobbyStarNote").textContent="⭐ Stars (score): 1★ "+fmtN(lv.target)+" · 2★ "+fmtN(Math.round(lv.target*1.35))+" · 3★ "+fmtN(Math.round(lv.target*1.9))+(lv.kind==="score"?"":" — jeet goal complete karne par, stars score par");
+ const _th=lv.starThresholds||[lv.target,Math.round(lv.target*1.35),Math.round(lv.target*1.9)];
+ $("lobbyStarNote").textContent="⭐ Goal complete = 2★ pakka · 3★: "+(lv.starMoves3||3)+"+ moves bache ya score "+fmtN(_th[2])+"+ (score marks: "+fmtN(_th[0])+" / "+fmtN(_th[1])+" / "+fmtN(_th[2])+")";
  $("lobbyBest").textContent=save.best[n]?(t.best+": "+fmtN(save.best[n])):"";
  $("lobbyRecommend").textContent="💡 Recommended: "+
   ({score:"🔨 Hammer + 🎀 Wrapped",collect:"🖌️ Colour Brush",jelly:"⚡ Striped candies",
@@ -4503,8 +4518,8 @@ async function loadLeaderboard(){
 function openChromeAuth(){
  const st=$("cloudStatus");st.textContent=L().chromeOpening;
  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
- const url=HOSTED_GAME+"?chromeauth=1&v=41&lang="+save.lang+"&state="+encodeURIComponent(state);
- window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=41&lang="+save.lang
+ const url=HOSTED_GAME+"?chromeauth=1&v=42&lang="+save.lang+"&state="+encodeURIComponent(state);
+ window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=42&lang="+save.lang
   +"&state="+encodeURIComponent(state)
   +"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";
 }
