@@ -416,6 +416,902 @@ body.reducedMotion *{animation-duration:.01s!important;animation-iteration-count
 </aside>
 <div class="overlay" id="ovl"><div class="panel" id="panel"></div></div>
 <script>
+/* match3AnimationEngine.js — zero-dependency match-3 animation engine.
+   FSM + FIFO timeline queue + VFX layer (beams/rings/tethers/particles/
+   popups/hammer/shake) driven by requestAnimationFrame, delta clamped.
+   Grid commits happen in task onComplete; renderOffset stays separate
+   from game state so logic and visuals never fight. */
+(function (global) {
+  "use strict";
+
+  var STATES = ["IDLE", "SWAPPING", "INVALID_BOUNCE", "RESOLVING",
+    "FALLING", "SHUFFLING", "BOOSTER_FX"];
+
+  var EASINGS = {
+    linear: function (t) { return t; },
+    easeOutQuad: function (t) { return 1 - (1 - t) * (1 - t); },
+    easeInCubic: function (t) { return t * t * t; },
+    easeOutBack: function (t) {
+      var c = 1.70158, u = t - 1;
+      return 1 + (c + 1) * u * u * u + c * u * u;
+    },
+    invalidBounce: function (t) { // rubber-band out-and-back
+      return Math.sin(t * Math.PI) * (1 - t * 0.35);
+    }
+  };
+
+  function Match3AnimationEngine(opts) {
+    opts = opts || {};
+    this.state = "IDLE";
+    this.queue = [];
+    this.current = null;
+    this.reducedMotion = !!opts.reducedMotion;
+    this.turbo = !!opts.turbo;
+    this.renderOffset = {}; // "r,c" -> {x,y,scale,rot} in cell units
+    this.vfx = { beams: [], rings: [], tethers: [], particles: [], popups: [], hammer: null, shake: 0 };
+    this._transitionCbs = [];
+    this._onCue = opts.onCue || null;
+    this._raf = null;
+    this._last = 0;
+    this._now = opts.now || function () {
+      return (typeof performance !== "undefined" ? performance.now() : Date.now());
+    };
+  }
+
+  /* ---------- FSM ---------- */
+  Match3AnimationEngine.STATES = STATES;
+  Match3AnimationEngine.EASINGS = EASINGS;
+  Match3AnimationEngine.prototype.isInputLocked = function () {
+    return this.state !== "IDLE" || !!this.current || this.queue.length > 0;
+  };
+  Match3AnimationEngine.prototype.onTransition = function (cb) {
+    this._transitionCbs.push(cb); return cb;
+  };
+  Match3AnimationEngine.prototype.transition = function (to) {
+    if (STATES.indexOf(to) < 0) throw new Error("Unknown state: " + to);
+    var from = this.state;
+    if (from === to) return;
+    this.state = to;
+    for (var i = 0; i < this._transitionCbs.length; i++) {
+      try { this._transitionCbs[i](from, to); } catch (e) {}
+    }
+    this.emitCue("state", { from: from, to: to });
+  };
+
+  /* ---------- cues -> host bridge ---------- */
+  Match3AnimationEngine.prototype.emitCue = function (name, data) {
+    if (this._onCue) { try { this._onCue(name, data); } catch (e) {} }
+    var bridge = global.GameHubBridge;
+    if (bridge && typeof bridge.onCue === "function") {
+      try { bridge.onCue(name, data); } catch (e) {}
+    }
+  };
+
+  /* ---------- timing ---------- */
+  Match3AnimationEngine.prototype.setReducedMotion = function (on) {
+    this.reducedMotion = !!on;
+  };
+  Match3AnimationEngine.prototype.setTurbo = function (on) { this.turbo = !!on; };
+  Match3AnimationEngine.prototype.duration = function (ms) {
+    if (this.reducedMotion) return Math.max(40, Math.round(ms * 0.35));
+    if (this.turbo) return Math.max(40, Math.round(ms * 0.55));
+    return ms;
+  };
+
+  /* ---------- FIFO timeline queue ---------- */
+  Match3AnimationEngine.prototype.enqueue = function (task) {
+    var self = this;
+    return new Promise(function (resolve) {
+      self.queue.push({
+        name: task.name || "task",
+        state: task.state || null,
+        duration: self.duration(task.duration || 200),
+        easing: EASINGS[task.easing] || EASINGS.easeOutQuad,
+        elapsed: 0,
+        onStart: task.onStart || null,
+        onUpdate: task.onUpdate || null,
+        onComplete: task.onComplete || null, // commit grid here
+        resolve: resolve
+      });
+      self._pump();
+    });
+  };
+  Match3AnimationEngine.prototype.enqueueBatch = function (tasks) {
+    var self = this;
+    return Promise.all(tasks.map(function (t) { return self.enqueue(t); }));
+  };
+  Match3AnimationEngine.prototype.clearQueue = function () {
+    this.queue.forEach(function (t) { t.resolve(false); });
+    this.queue = [];
+    if (this.current) { this.current.resolve(false); this.current = null; }
+    this.renderOffset = {};
+    this.transition("IDLE");
+  };
+  Match3AnimationEngine.prototype._pump = function () {
+    if (this.current || !this.queue.length) return;
+    this.current = this.queue.shift();
+    if (this.current.state) this.transition(this.current.state);
+    if (this.current.onStart) this.current.onStart();
+    this._startLoop();
+  };
+  Match3AnimationEngine.prototype._startLoop = function () {
+    if (this._raf != null) return;
+    if (typeof requestAnimationFrame === "undefined") return; // manual tick() in tests
+    var self = this;
+    this._last = this._now();
+    var frame = function (now) {
+      var dt = Math.min(50, Math.max(0, now - self._last)); // delta clamp 50ms
+      self._last = now;
+      self.tick(dt);
+      if (self.current || self.queue.length || self._vfxAlive()) {
+        self._raf = requestAnimationFrame(frame);
+      } else { self._raf = null; }
+    };
+    this._raf = requestAnimationFrame(frame);
+  };
+  /* Advance queue + VFX by dt ms (also the manual test driver). */
+  Match3AnimationEngine.prototype.tick = function (dt) {
+    dt = Math.min(50, Math.max(0, dt || 0));
+    this.update(dt);
+    var t = this.current;
+    if (!t) { this._pump(); return; }
+    t.elapsed += dt;
+    var k = Math.min(1, t.elapsed / Math.max(1, t.duration));
+    if (t.onUpdate) t.onUpdate(k, t.easing(k));
+    if (k >= 1) {
+      this.current = null;
+      if (t.onComplete) t.onComplete(); // grid commit point
+      t.resolve(true);
+      if (!this.queue.length && this.state !== "IDLE") this.transition("IDLE");
+      this._pump();
+    }
+  };
+
+  /* ---------- render offsets (visual only, never game state) ---------- */
+  Match3AnimationEngine.prototype.setOffset = function (r, c, o) {
+    this.renderOffset[r + "," + c] = o;
+  };
+  Match3AnimationEngine.prototype.clearOffsets = function () { this.renderOffset = {}; };
+
+  /* ---------- helpers ---------- */
+  Match3AnimationEngine.prototype.queueSwap = function (a, b, commit) {
+    var self = this;
+    return this.enqueue({
+      name: "swap", state: "SWAPPING", duration: 160, easing: "easeOutBack",
+      onUpdate: function (k, e) {
+        var arc = Math.sin(k * Math.PI) * 0.22; // hop arc, scale peaks 1.12
+        var sc = 1 + Math.sin(k * Math.PI) * 0.12;
+        self.setOffset(a[0], a[1], { x: (b[1] - a[1]) * e, y: (b[0] - a[0]) * e - arc, scale: sc });
+        self.setOffset(b[0], b[1], { x: (a[1] - b[1]) * e, y: (a[0] - b[0]) * e - arc * 0.6, scale: sc });
+      },
+      onComplete: function () { self.clearOffsets(); if (commit) commit(); }
+    });
+  };
+  Match3AnimationEngine.prototype.queueInvalidBounce = function (a, b) {
+    var self = this;
+    this.emitCue("invalid", { a: a, b: b });
+    return this.enqueue({
+      name: "invalidBounce", state: "INVALID_BOUNCE", duration: 320, easing: "invalidBounce",
+      onUpdate: function (k, e) { // travel 65% toward target, rubber-band back
+        var d = e * 0.65;
+        self.setOffset(a[0], a[1], { x: (b[1] - a[1]) * d, y: (b[0] - a[0]) * d, scale: 1, tint: "red" });
+      },
+      onComplete: function () { self.clearOffsets(); }
+    });
+  };
+  Match3AnimationEngine.prototype.queueMatchPop = function (cells, banner) {
+    var self = this;
+    if (banner) { this.addPopup(banner); this.emitCue("banner", { text: banner }); }
+    cells.forEach(function (cell) { self.burst(cell[0], cell[1], cell[2]); });
+    return this.enqueue({
+      name: "matchPop", state: "RESOLVING", duration: 180, easing: "easeOutBack",
+      onUpdate: function (k) { // anticipation shrink -> burst
+        var sc = k < 0.3 ? 1 - k : 0.7 + (k - 0.3) * 1.1;
+        cells.forEach(function (cell) {
+          self.setOffset(cell[0], cell[1], { x: 0, y: 0, scale: sc });
+        });
+      },
+      onComplete: function () { self.clearOffsets(); }
+    });
+  };
+  Match3AnimationEngine.prototype.queueSpecialVfx = function (spec) {
+    // spec: {beams:[{r,c,horiz,delay}], rings:[{r,c}], tethers:[{from,to}], shake:ms}
+    var self = this;
+    (spec.beams || []).forEach(function (b, i) {
+      setTimeout(function () { self.addBeam(b.r, b.c, b.horiz); }, (b.delay != null ? b.delay : i * 15));
+    });
+    (spec.rings || []).forEach(function (r) { self.addRing(r.r, r.c); });
+    (spec.tethers || []).forEach(function (t) { self.addTether(t.from, t.to); });
+    if (spec.shake) this.shake(spec.shake);
+    this.emitCue("specialVfx", spec);
+    return this.enqueue({ name: "specialVfx", state: "BOOSTER_FX", duration: 300 });
+  };
+  Match3AnimationEngine.prototype.queueCascadeDrop = function (columns, commit) {
+    var self = this;
+    return this.enqueue({
+      name: "cascadeDrop", state: "FALLING", duration: 300, easing: "easeInCubic",
+      onUpdate: function (k, e) { // per-column stagger wave + landing squash
+        (columns || []).forEach(function (col) {
+          var local = Math.max(0, Math.min(1, k * 1.3 - col * 0.04));
+          var squash = local > 0.85 ? 1 - Math.sin((local - 0.85) / 0.15 * Math.PI) * 0.16 : 1;
+          self.setOffset(7, col, { x: 0, y: (1 - e) * -0.4, scale: squash });
+        });
+      },
+      onComplete: function () { self.clearOffsets(); if (commit) commit(); }
+    });
+  };
+  Match3AnimationEngine.prototype.queueHammerSlam = function (r, c, commit) {
+    var self = this;
+    this.vfx.hammer = { r: r, c: c, t: 0, ttl: 380 };
+    this.emitCue("hammer", { r: r, c: c });
+    return this.enqueue({
+      name: "hammerSlam", state: "BOOSTER_FX", duration: 380, easing: "easeInCubic",
+      onUpdate: function (k) { if (self.vfx.hammer) self.vfx.hammer.t = k; },
+      onComplete: function () {
+        self.vfx.hammer = null; self.shake(240); self.burst(r, c);
+        if (commit) commit();
+      }
+    });
+  };
+  Match3AnimationEngine.prototype.queueShuffle = function (commit) {
+    this.emitCue("shuffle", {});
+    return this.enqueue({
+      name: "shuffle", state: "SHUFFLING", duration: 420, easing: "easeOutBack",
+      onComplete: function () { if (commit) commit(); }
+    });
+  };
+
+  /* ---------- VFX layer ---------- */
+  Match3AnimationEngine.prototype.addBeam = function (r, c, horiz) {
+    this.vfx.beams.push({ r: r, c: c, horiz: !!horiz, ttl: 340, max: 340 });
+    this._startLoop();
+  };
+  Match3AnimationEngine.prototype.addRing = function (r, c) {
+    this.vfx.rings.push({ r: r, c: c, ttl: 420, max: 420 });
+    this._startLoop();
+  };
+  Match3AnimationEngine.prototype.addTether = function (from, to) {
+    this.vfx.tethers.push({ from: from, to: to, ttl: 420, max: 420 });
+    this._startLoop();
+  };
+  Match3AnimationEngine.prototype.addPopup = function (text, x, y) {
+    this.vfx.popups.push({ text: text, x: x == null ? 0.5 : x, y: y == null ? 0.45 : y, ttl: 950, max: 950 });
+    this._startLoop();
+  };
+  Match3AnimationEngine.prototype.burst = function (r, c, colorIdx) {
+    var colors = ["#e53935", "#1e88e5", "#43a047", "#ffb300", "#8e24aa", "#fb8c00"];
+    var n = this.reducedMotion ? 4 : 10;
+    for (var i = 0; i < n; i++) {
+      var ang = Math.random() * Math.PI * 2, sp = 0.6 + Math.random() * 1.8;
+      this.vfx.particles.push({
+        x: (c + 0.5) / 8, y: (r + 0.5) / 8,
+        vx: Math.cos(ang) * sp / 8, vy: Math.sin(ang) * sp / 8 - 0.08,
+        sz: 3 + Math.random() * 6, col: colors[colorIdx >= 0 ? colorIdx : 3],
+        ttl: 420 + Math.random() * 320, max: 740, shard: i % 3 === 0,
+        rot: Math.random() * 3, vr: (Math.random() - 0.5) * 0.02
+      });
+    }
+    this._startLoop();
+  };
+  Match3AnimationEngine.prototype.shake = function (ms) {
+    this.vfx.shake = Math.max(this.vfx.shake, ms || 240);
+    this._startLoop();
+  };
+  Match3AnimationEngine.prototype._vfxAlive = function () {
+    var v = this.vfx;
+    return v.beams.length || v.rings.length || v.tethers.length ||
+      v.particles.length || v.popups.length || v.hammer || v.shake > 0;
+  };
+  Match3AnimationEngine.prototype.update = function (dt) {
+    var v = this.vfx;
+    ["beams", "rings", "tethers", "popups"].forEach(function (k) {
+      v[k] = v[k].filter(function (x) { x.ttl -= dt; return x.ttl > 0; });
+    });
+    v.particles = v.particles.filter(function (q) {
+      q.ttl -= dt;
+      q.x += q.vx * dt / 1000; q.y += q.vy * dt / 1000;
+      q.vy += 0.9 * dt / 1000; q.rot += q.vr * dt;
+      return q.ttl > 0;
+    });
+    if (v.shake > 0) v.shake = Math.max(0, v.shake - dt);
+  };
+  Match3AnimationEngine.prototype.shakeOffset = function () {
+    if (!this.vfx.shake) return { x: 0, y: 0 };
+    var m = Math.min(8, this.vfx.shake / 30);
+    return { x: (Math.random() - 0.5) * 2 * m, y: (Math.random() - 0.5) * 2 * m };
+  };
+  Match3AnimationEngine.prototype.renderVfx = function (ctx, W, H) {
+    var v = this.vfx, i, x;
+    ctx.save();
+    var sh = this.shakeOffset();
+    ctx.translate(sh.x, sh.y);
+    for (i = 0; i < v.tethers.length; i++) { x = v.tethers[i];
+      ctx.strokeStyle = "rgba(255,234,0," + (x.ttl / x.max) + ")";
+      ctx.lineWidth = 3; ctx.shadowColor = "#e040fb"; ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo((x.from[1] + 0.5) / 8 * W, (x.from[0] + 0.5) / 8 * H);
+      ctx.lineTo((x.to[1] + 0.5) / 8 * W, (x.to[0] + 0.5) / 8 * H);
+      ctx.stroke();
+    }
+    for (i = 0; i < v.beams.length; i++) { x = v.beams[i];
+      ctx.globalAlpha = x.ttl / x.max;
+      ctx.fillStyle = "#fff"; ctx.shadowColor = "#ffd54f"; ctx.shadowBlur = 18;
+      if (x.horiz) ctx.fillRect(0, (x.r + 0.5) / 8 * H - 5, W, 10);
+      else ctx.fillRect((x.c + 0.5) / 8 * W - 5, 0, 10, H);
+      ctx.globalAlpha = 1;
+    }
+    for (i = 0; i < v.rings.length; i++) { x = v.rings[i];
+      var k = 1 - x.ttl / x.max;
+      ctx.strokeStyle = "rgba(255,255,255," + (1 - k) + ")";
+      ctx.lineWidth = 3; ctx.beginPath();
+      ctx.arc((x.c + 0.5) / 8 * W, (x.r + 0.5) / 8 * H, 8 + k * W / 8, 0, 7);
+      ctx.stroke();
+    }
+    for (i = 0; i < v.particles.length; i++) { x = v.particles[i];
+      ctx.save();
+      ctx.translate(x.x * W, x.y * H); ctx.rotate(x.rot);
+      ctx.globalAlpha = Math.max(0, x.ttl / x.max);
+      ctx.fillStyle = x.col; ctx.shadowColor = x.col; ctx.shadowBlur = 8;
+      if (x.shard) {
+        ctx.beginPath(); ctx.moveTo(0, -x.sz);
+        ctx.lineTo(x.sz * 0.55, x.sz * 0.6); ctx.lineTo(-x.sz * 0.55, x.sz * 0.6);
+        ctx.closePath(); ctx.fill();
+      } else { ctx.beginPath(); ctx.arc(0, 0, x.sz * 0.55, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    for (i = 0; i < v.popups.length; i++) { x = v.popups[i];
+      var p = 1 - x.ttl / x.max;
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.font = "900 " + Math.round(H * 0.055) + "px system-ui,sans-serif";
+      ctx.textAlign = "center"; ctx.fillStyle = "#ffd54f";
+      ctx.shadowColor = "#b71c1c"; ctx.shadowBlur = 6;
+      ctx.fillText(x.text, x.x * W, (x.y - p * 0.12) * H);
+      ctx.globalAlpha = 1;
+    }
+    if (v.hammer) { // arc slam: swings in from top-right
+      var h = v.hammer, ang = -1.2 + h.t * 1.9;
+      ctx.save();
+      ctx.translate((h.c + 0.5) / 8 * W, (h.r + 0.5) / 8 * H);
+      ctx.rotate(ang);
+      ctx.font = Math.round(H * 0.09) + "px system-ui,sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🔨", 0, -H * 0.04);
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
+  global.Match3AnimationEngine = Match3AnimationEngine;
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = Match3AnimationEngine;
+  }
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* ES module export (stripped in the single-file inline copy). */
+
+
+</script>
+<script>
+(function(){
+/**
+ * cascadeResolver.js — pure match-3 cascade resolution (zero dependencies).
+ *
+ * Tiles: {id, row, col, color, special}
+ *   color: 0..n-1 (null for COLOR_BOMB), special:
+ *   null | "STRIPED_H" | "STRIPED_V" | "WRAPPED" | "COLOR_BOMB"
+ * Grid: 8x8 array of rows; grid[row][col] is a tile or null.
+ *
+ * resolveMove() never mutates its input. It returns the settled grid plus
+ * an ordered event list the animation engine can play back:
+ *   swap | invalid | clear | spawn | blast | drop | refill | banner | shuffle
+ */
+
+const ROWS = 8;
+const COLS = 8;
+const SPECIALS = Object.freeze({
+  STRIPED_H: "STRIPED_H", STRIPED_V: "STRIPED_V",
+  WRAPPED: "WRAPPED", COLOR_BOMB: "COLOR_BOMB"
+});
+const BANNERS = ["", "", "Sweet!", "Tasty!", "Delicious!", "Divine!"];
+let nextId = 1;
+
+/** @param {number} colors @param {Function} [rng] @returns {Array} fresh 8x8 grid, no starting matches, at least one valid move */
+function createGrid(colors = 6, rng = Math.random) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const grid = [];
+    for (let r = 0; r < ROWS; r++) {
+      grid.push([]);
+      for (let c = 0; c < COLS; c++) {
+        let color, guard = 0;
+        do {
+          color = Math.floor(rng() * colors);
+        } while (guard++ < 30 && (
+          (c >= 2 && grid[r][c - 1]?.color === color && grid[r][c - 2]?.color === color) ||
+          (r >= 2 && grid[r - 1][c]?.color === color && grid[r - 2][c]?.color === color)));
+        grid[r].push({ id: nextId++, row: r, col: c, color, special: null });
+      }
+    }
+    if (hasValidMoves(grid)) return grid;
+  }
+  throw new Error("createGrid: could not build a playable board");
+}
+
+/** Deep-clone a grid (tiles are copied, ids preserved). */
+function cloneGrid(grid) {
+  return grid.map((row, r) => row.map((t, c) =>
+    t ? { ...t, row: r, col: c } : null));
+}
+
+const inB = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS;
+const key = (r, c) => r + "," + c;
+
+/**
+ * Find all match runs (3+ same colour) and merge intersecting runs
+ * (L/T shapes) into single groups.
+ * @returns {Array<{cells:Array, color:number, horiz:boolean, maxRun:number, intersection:?object}>}
+ */
+function findMatches(grid) {
+  const runs = [];
+  for (let r = 0; r < ROWS; r++) {
+    let c = 0;
+    while (c < COLS) {
+      const t = grid[r][c], color = t ? t.color : null;
+      let n = 1;
+      while (c + n < COLS && grid[r][c + n] && grid[r][c + n].color === color && color !== null) n++;
+      if (color !== null && n >= 3) {
+        runs.push({ cells: Array.from({ length: n }, (_, i) => grid[r][c + i]), color, horiz: true });
+      }
+      c += n;
+    }
+  }
+  for (let c = 0; c < COLS; c++) {
+    let r = 0;
+    while (r < ROWS) {
+      const t = grid[r][c], color = t ? t.color : null;
+      let n = 1;
+      while (r + n < ROWS && grid[r + n][c] && grid[r + n][c].color === color && color !== null) n++;
+      if (color !== null && n >= 3) {
+        runs.push({ cells: Array.from({ length: n }, (_, i) => grid[r + i][c]), color, horiz: false });
+      }
+      r += n;
+    }
+  }
+  // union-find merge of runs sharing a tile (L/T intersections)
+  const parent = runs.map((_, i) => i);
+  const find = (x) => parent[x] === x ? x : (parent[x] = find(parent[x]));
+  const owner = new Map();
+  runs.forEach((run, i) => run.cells.forEach((t) => {
+    const k = key(t.row, t.col);
+    if (owner.has(k)) parent[find(i)] = find(owner.get(k));
+    else owner.set(k, i);
+  }));
+  const groups = new Map();
+  runs.forEach((run, i) => {
+    const root = find(i);
+    if (!groups.has(root)) groups.set(root, { runs: [], color: run.color });
+    groups.get(root).runs.push(run);
+  });
+  return [...groups.values()].map((g) => {
+    const seen = new Map(), counts = new Map();
+    g.runs.forEach((run) => run.cells.forEach((t) => {
+      seen.set(key(t.row, t.col), t);
+      counts.set(key(t.row, t.col), (counts.get(key(t.row, t.col)) || 0) + 1);
+    }));
+    const intersectionKey = [...counts.entries()].find(([, n]) => n >= 2)?.[0];
+    return {
+      cells: [...seen.values()],
+      color: g.color,
+      horiz: g.runs[0].horiz,
+      maxRun: Math.max(...g.runs.map((r) => r.cells.length)),
+      intersection: intersectionKey ? seen.get(intersectionKey) : null
+    };
+  });
+}
+
+/** Promotion for a match group: 5 -> COLOR_BOMB, L/T -> WRAPPED, 4 -> STRIPED. */
+function promotionFor(group) {
+  if (group.maxRun >= 5) return SPECIALS.COLOR_BOMB;
+  if (group.intersection) return SPECIALS.WRAPPED;
+  if (group.maxRun === 4) return group.horiz ? SPECIALS.STRIPED_H : SPECIALS.STRIPED_V;
+  return null;
+}
+
+/**
+ * Expand a clear set through special tiles. A visited set guarantees
+ * each special fires at most once — bomb/striped cycles cannot loop.
+ * @returns {Set<string>} "row,col" keys to clear
+ */
+function expandClears(grid, clear, events = []) {
+  const queue = [...clear], visited = new Set();
+  const add = (r, c) => {
+    if (!inB(r, c) || !grid[r][c]) return;
+    const k = key(r, c);
+    if (!clear.has(k)) { clear.add(k); queue.push(k); }
+  };
+  while (queue.length) {
+    const k = queue.pop();
+    if (visited.has(k)) continue;
+    visited.add(k);
+    const [r, c] = k.split(",").map(Number);
+    const tile = grid[r][c];
+    if (!tile || !tile.special) continue;
+    events.push({ type: "blast", special: tile.special, row: r, col: c });
+    if (tile.special === SPECIALS.STRIPED_H) for (let cc = 0; cc < COLS; cc++) add(r, cc);
+    else if (tile.special === SPECIALS.STRIPED_V) for (let rr = 0; rr < ROWS; rr++) add(rr, c);
+    else if (tile.special === SPECIALS.WRAPPED) {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) add(r + dr, c + dc);
+    } else if (tile.special === SPECIALS.COLOR_BOMB) {
+      const counts = {};
+      grid.flat().forEach((t) => { if (t && t.color !== null) counts[t.color] = (counts[t.color] || 0) + 1; });
+      const target = Number(Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0]);
+      grid.flat().forEach((t) => { if (t && t.color === target) add(t.row, t.col); });
+    }
+  }
+  return clear;
+}
+
+/** Clear set for swapping two specials together (cross combos). */
+function specialComboClears(grid, a, b) {
+  const clear = new Set([key(a.row, a.col), key(b.row, b.col)]);
+  const add = (r, c) => { if (inB(r, c) && grid[r][c]) clear.add(key(r, c)); };
+  const addRow = (r) => { for (let c = 0; c < COLS; c++) add(r, c); };
+  const addCol = (c) => { for (let r = 0; r < ROWS; r++) add(r, c); };
+  const addBox = (r, c, rad) => {
+    for (let dr = -rad; dr <= rad; dr++) for (let dc = -rad; dc <= rad; dc++) add(r + dr, c + dc);
+  };
+  const addColor = (color) => grid.flat().forEach((t) => {
+    if (t && t.color === color) add(t.row, t.col);
+  });
+  const A = a.special, B = b.special;
+  const isStriped = (s) => s === SPECIALS.STRIPED_H || s === SPECIALS.STRIPED_V;
+  if (A === SPECIALS.COLOR_BOMB && B === SPECIALS.COLOR_BOMB) {
+    for (let r = 0; r < ROWS; r++) addRow(r); // full board clear
+  } else if (A === SPECIALS.COLOR_BOMB || B === SPECIALS.COLOR_BOMB) {
+    const other = A === SPECIALS.COLOR_BOMB ? b : a;
+    if (isStriped(other.special)) {
+      // every candy of that colour blasts its row
+      grid.flat().forEach((t) => { if (t && t.color === other.color) addRow(t.row); });
+    } else if (other.special === SPECIALS.WRAPPED) {
+      addColor(other.color); addBox(b.row, b.col, 2);
+    } else addColor(other.color); // bomb + plain colour
+  } else if (A === SPECIALS.WRAPPED && B === SPECIALS.WRAPPED) {
+    addBox(b.row, b.col, 2);
+  } else if ((A === SPECIALS.WRAPPED && isStriped(B)) || (B === SPECIALS.WRAPPED && isStriped(A))) {
+    for (let d = -1; d <= 1; d++) { addRow(b.row + d); addCol(b.col + d); } // giant cross
+  } else if (isStriped(A) && isStriped(B)) {
+    addRow(b.row); addCol(b.col); // cross beam
+  }
+  return clear;
+}
+
+/** Gravity + refill. Returns drop descriptors with per-column stagger delayMs. */
+function applyGravity(grid, colors = 6, rng = Math.random) {
+  const drops = [], refills = [];
+  for (let c = 0; c < COLS; c++) {
+    let write = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--) {
+      const tile = grid[r][c];
+      if (!tile) continue;
+      if (write !== r) {
+        drops.push({ id: tile.id, col: c, fromRow: r, toRow: write, delayMs: c * 15 });
+        grid[write][c] = tile; grid[r][c] = null;
+        tile.row = write; tile.col = c;
+      }
+      write--;
+    }
+    for (let r = write; r >= 0; r--) {
+      const tile = { id: nextId++, row: r, col: c, color: Math.floor(rng() * colors), special: null };
+      grid[r][c] = tile;
+      refills.push({ id: tile.id, col: c, fromRow: r - (write + 1), toRow: r, delayMs: c * 15 });
+    }
+  }
+  return { drops, refills };
+}
+
+/** True if any adjacent swap makes a match (or involves a COLOR_BOMB). */
+function hasValidMoves(grid) {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = grid[r][c];
+    if (t && t.special === SPECIALS.COLOR_BOMB) return true;
+    for (const [dr, dc] of [[0, 1], [1, 0]]) {
+      const r2 = r + dr, c2 = c + dc;
+      if (!inB(r2, c2) || !grid[r][c] || !grid[r2][c2]) continue;
+      [grid[r][c], grid[r2][c2]] = [grid[r2][c2], grid[r][c]];
+      const ok = findMatches(grid).length > 0;
+      [grid[r][c], grid[r2][c2]] = [grid[r2][c2], grid[r][c]];
+      if (ok) return true;
+    }
+  }
+  return false;
+}
+
+/** Shuffle colours in place until no matches and a valid move exists (deadlock rescue). */
+function shuffleGrid(grid, rng = Math.random) {
+  const tiles = grid.flat().filter((t) => t && t.color !== null);
+  const colors = tiles.map((t) => t.color);
+  for (let attempt = 0; attempt < 300; attempt++) {
+    for (let i = colors.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [colors[i], colors[j]] = [colors[j], colors[i]];
+    }
+    tiles.forEach((t, i) => { t.color = colors[i]; });
+    if (!findMatches(grid).length && hasValidMoves(grid)) return grid;
+  }
+  return grid;
+}
+
+/**
+ * Resolve one player move end-to-end (swap -> cascades -> settle).
+ * @param {Array} inputGrid
+ * @param {{row:number,col:number}} moveA
+ * @param {{row:number,col:number}} moveB
+ * @param {object} [engine] match3AnimationEngine instance (queue/cues)
+ * @param {object} [audio] comboAudioSynth instance (play(cue))
+ * @param {object} [opts] {colors, rng}
+ * @returns {{valid:boolean, grid:Array, events:Array, score:number, cascades:number, shuffled:boolean}}
+ */
+function resolveMove(inputGrid, moveA, moveB, engine = null, audio = null, opts = {}) {
+  const colors = opts.colors || 6, rng = opts.rng || Math.random;
+  const grid = cloneGrid(inputGrid);
+  const events = [];
+  const cue = (name, data) => {
+    if (engine?.emitCue) engine.emitCue(name, data);
+    if (audio?.play) audio.play(name, data);
+  };
+  const a = grid[moveA.row][moveA.col], b = grid[moveB.row][moveB.col];
+  if (!a || !b) return { valid: false, grid, events, score: 0, cascades: 0, shuffled: false };
+  [grid[moveA.row][moveA.col], grid[moveB.row][moveB.col]] = [b, a];
+  a.row = moveB.row; a.col = moveB.col; b.row = moveA.row; b.col = moveA.col;
+  events.push({ type: "swap", a: moveA, b: moveB });
+
+  const bothSpecial = a.special && b.special;
+  const bombSwap = a.special === SPECIALS.COLOR_BOMB || b.special === SPECIALS.COLOR_BOMB;
+  if (!bothSpecial && !bombSwap && !findMatches(grid).length) {
+    events.push({ type: "invalid", a: moveA, b: moveB });
+    cue("invalid_swap", { a: moveA, b: moveB });
+    if (engine?.queueInvalidBounce) engine.queueInvalidBounce([moveA.row, moveA.col], [moveB.row, moveB.col]);
+    return { valid: false, grid: cloneGrid(inputGrid), events, score: 0, cascades: 0, shuffled: false };
+  }
+
+  let score = 0, cascade = 0, firstClear = null;
+  if (bothSpecial || bombSwap) {
+    firstClear = specialComboClears(grid, a, b);
+    cue("special_blast", {});
+    if (engine?.queueSpecialVfx) {
+      engine.queueSpecialVfx({ beams: [{ r: moveB.row, c: moveB.col, horiz: true },
+        { r: moveB.row, c: moveB.col, horiz: false, delay: 15 }], shake: 260 });
+    }
+  }
+
+  while (true) {
+    let clear, spawn = null;
+    if (firstClear) { clear = firstClear; firstClear = null; }
+    else {
+      const groups = findMatches(grid);
+      if (!groups.length) break;
+      clear = new Set();
+      // promotion: biggest group wins; spawn at the swapped tile when possible
+      const group = groups.slice().sort((x, y) =>
+        (promotionFor(y) ? 1 : 0) - (promotionFor(x) ? 1 : 0) || y.cells.length - x.cells.length)[0];
+      const special = cascade === 0 ? promotionFor(group) : null;
+      if (special) {
+        const at = group.cells.find((t) =>
+          (t.row === moveB.row && t.col === moveB.col) ||
+          (t.row === moveA.row && t.col === moveA.col)) ||
+          group.intersection || group.cells[Math.floor(group.cells.length / 2)];
+        spawn = { row: at.row, col: at.col, color: special === SPECIALS.COLOR_BOMB ? null : group.color, special };
+      }
+      groups.forEach((g) => g.cells.forEach((t) => clear.add(key(t.row, t.col))));
+      if (spawn) clear.delete(key(spawn.row, spawn.col));
+    }
+    cascade++;
+    const blastEvents = [];
+    expandClears(grid, clear, blastEvents);
+    if (spawn) clear.delete(key(spawn.row, spawn.col));
+    events.push(...blastEvents);
+    const clearedTiles = [...clear].map((k) => {
+      const [r, c] = k.split(",").map(Number);
+      return grid[r][c] ? { ...grid[r][c] } : null;
+    }).filter(Boolean);
+    const gained = clearedTiles.length * 60 * cascade;
+    score += gained;
+    events.push({ type: "clear", cascade, tiles: clearedTiles, gained });
+    const banner = BANNERS[Math.min(cascade, BANNERS.length - 1)];
+    if (banner) events.push({ type: "banner", cascade, text: banner });
+    cue("match_pop", { cascade, count: clearedTiles.length });
+    if (engine?.queueMatchPop) {
+      engine.queueMatchPop(clearedTiles.map((t) => [t.row, t.col, t.color]), banner || null);
+    }
+    clearedTiles.forEach((t) => { grid[t.row][t.col] = null; });
+    if (spawn) {
+      grid[spawn.row][spawn.col] = { id: nextId++, ...spawn };
+      events.push({ type: "spawn", ...spawn });
+      cue("special_spawn", spawn);
+    }
+    const { drops, refills } = applyGravity(grid, colors, rng);
+    events.push({ type: "drop", cascade, drops, refills });
+    cue("cascade_land", { cascade });
+    if (engine?.queueCascadeDrop) engine.queueCascadeDrop([...new Set(drops.map((d) => d.col))]);
+    if (cascade > 60) break; // absolute safety net; visited-set already prevents loops
+  }
+
+  let shuffled = false;
+  if (!hasValidMoves(grid)) {
+    shuffleGrid(grid, rng);
+    shuffled = true;
+    events.push({ type: "shuffle" });
+    cue("board_shuffle", {});
+    if (engine?.queueShuffle) engine.queueShuffle();
+  }
+  return { valid: true, grid, events, score, cascades: cascade, shuffled };
+}
+
+
+
+window.CascadeResolver={createGrid,cloneGrid,findMatches,promotionFor,expandClears,specialComboClears,applyGravity,hasValidMoves,shuffleGrid,resolveMove,SPECIALS};
+})();
+</script>
+<script>
+(function(){
+/**
+ * comboAudioSynth.js — WebAudio cue synth for Candy Pop Mania (zero deps).
+ *
+ * Cues: invalid_swap (thud), hammer_swing, board_shuffle (arpeggio),
+ * cascade_land (marimba), special_blast (noise + sub), match_pop
+ * (pentatonic, escalates with cascade), special_spawn, banner, state.
+ * AudioContext unlocks on first user gesture; voices are rate-limited
+ * per cue so cascade spam cannot stack into distortion.
+ */
+
+const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+
+class ComboAudioSynth {
+  /**
+   * @param {object} [opts]
+   * @param {boolean} [opts.muted]
+   * @param {object} [opts.bridge] GameHubBridge-like {onCue(name,data)}
+   */
+  constructor(opts = {}) {
+    this.ctx = null;
+    this.muted = !!opts.muted;
+    this.bridge = opts.bridge ||
+      (typeof window !== "undefined" ? window.GameHubBridge : null);
+    this._lastVoice = {};   // cue -> timestamp (rate limit)
+    this._popStep = 0;      // pentatonic escalation
+    this.rateLimitMs = opts.rateLimitMs ?? 60;
+    if (typeof window !== "undefined") {
+      const unlock = () => this.unlock();
+      window.addEventListener("pointerdown", unlock, { once: false });
+      window.addEventListener("keydown", unlock, { once: false });
+    }
+  }
+
+  /** Create/resume the AudioContext. Must be called from a user gesture. */
+  unlock() {
+    try {
+      if (!this.ctx) {
+        const AC = typeof window !== "undefined" &&
+          (window.AudioContext || window.webkitAudioContext);
+        if (!AC) return false;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === "suspended") this.ctx.resume();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /** Mute/unmute and sync the state to the host bridge. */
+  setMuted(muted) {
+    this.muted = !!muted;
+    if (this.bridge?.onCue) {
+      try { this.bridge.onCue("audio_muted", { muted: this.muted }); } catch (e) {}
+    }
+  }
+
+  _tone(freq, dur = 0.14, type = "sine", vol = 0.14, when = 0, slideTo = null) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + when;
+    const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start(t); osc.stop(t + dur + 0.03);
+  }
+
+  _noise(dur = 0.35, vol = 0.22, when = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + when;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource(); src.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(3200, t);
+    filter.frequency.exponentialRampToValueAtTime(240, t + dur);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(filter).connect(gain).connect(this.ctx.destination);
+    src.start(t);
+  }
+
+  /**
+   * Play a cue. Unknown cues are ignored; each cue is voice-rate-limited.
+   * @param {string} cue
+   * @param {object} [data] e.g. {cascade} for match_pop escalation
+   * @returns {boolean} whether a voice actually sounded
+   */
+  play(cue, data = {}) {
+    if (this.bridge?.onCue) {
+      try { this.bridge.onCue(cue, data); } catch (e) {}
+    }
+    if (this.muted || !this.ctx) return false;
+    const now = (typeof performance !== "undefined" ? performance.now() : Date.now());
+    if (now - (this._lastVoice[cue] || 0) < this.rateLimitMs) return false;
+    this._lastVoice[cue] = now;
+
+    switch (cue) {
+      case "invalid_swap": // dull thud
+        this._tone(95, 0.18, "sine", 0.26, 0, 55);
+        this._tone(180, 0.1, "triangle", 0.08);
+        break;
+      case "hammer_swing":
+        this._noise(0.16, 0.12);
+        this._tone(140, 0.22, "sine", 0.3, 0.1, 48); // slam
+        break;
+      case "board_shuffle": // rising arpeggio
+        [392, 494, 587, 784, 988].forEach((f, i) =>
+          this._tone(f, 0.16, "triangle", 0.12, i * 0.07));
+        break;
+      case "cascade_land": // marimba knock, pitch rises with cascade
+        this._tone(330 + (data.cascade || 1) * 55, 0.12, "sine", 0.16);
+        this._tone(660 + (data.cascade || 1) * 110, 0.07, "triangle", 0.06);
+        break;
+      case "special_blast": // noise burst + sub drop
+        this._noise(0.4, 0.26);
+        this._tone(160, 0.45, "sine", 0.32, 0, 38);
+        break;
+      case "special_spawn":
+        [880, 1175, 1568].forEach((f, i) => this._tone(f, 0.14, "triangle", 0.1, i * 0.05));
+        break;
+      case "match_pop": { // pentatonic, escalates per cascade then resets
+        const step = Math.min(PENTATONIC.length - 1,
+          (data.cascade ? data.cascade - 1 : this._popStep));
+        this._popStep = (this._popStep + 1) % PENTATONIC.length;
+        this._tone(PENTATONIC[step], 0.14, "sine", 0.16);
+        this._tone(PENTATONIC[step] * 1.5, 0.1, "triangle", 0.07, 0.04);
+        break;
+      }
+      case "banner":
+        [784, 988, 1319].forEach((f, i) => this._tone(f, 0.18, "triangle", 0.12, i * 0.08));
+        break;
+      case "hammer":
+        this.play("hammer_swing", data);
+        break;
+      case "shuffle":
+        this.play("board_shuffle", data);
+        break;
+      case "invalid":
+        this.play("invalid_swap", data);
+        break;
+      default:
+        return false;
+    }
+    return true;
+  }
+}
+
+
+
+window.ComboAudioSynth=ComboAudioSynth;
+})();
+</script>
+<script>
 "use strict";
 /* Candy Pop Mania v3 — original match-3 by Yash. No third-party assets/level data.
    Architecture: ENGINE = genLevel/setupBoard · RESOLVER = findMatches/expandClears/
@@ -528,8 +1424,20 @@ function persist(){StorageAdapter.save(save);}
 /* Host bridge (GameHub / parent app integration) */
 window.GameHubBridge=window.GameHubBridge||{
  getSession(){return{playerId:save.playerId,name:save.playerName,level:save.unlocked,stars:totalStars(),coins:save.coins};},
- onScore(score,level){},onLevelComplete(level,stars,score){},onExit(){}
+ onScore(score,level){},onLevelComplete(level,stars,score){},onExit(){},onCue(name,data){}
 };
+if(!window.GameHubBridge.onCue)window.GameHubBridge.onCue=function(name,data){};
+/* Animation engine (inline module above): FSM + FIFO queue + VFX layer */
+const AnimEngine=new Match3AnimationEngine({reducedMotion:save.motion==="reduced",turbo:save.motion==="turbo"});
+window.AnimEngine=AnimEngine;
+/* Combo audio synth wired to engine cues; resolver exposed for host/tests.
+   resolveMove(grid,moveA,moveB,engine,audio) is available via CascadeResolver. */
+const ComboAudio=new ComboAudioSynth({muted:!save.sound,bridge:{}});
+window.ComboAudio=ComboAudio;
+const _emitCue=AnimEngine.emitCue.bind(AnimEngine);
+AnimEngine.emitCue=function(name,data){_emitCue(name,data);
+ const map={banner:"banner",invalid:"invalid_swap",hammer:"hammer_swing",shuffle:"board_shuffle"};
+ if(map[name])ComboAudio.play(map[name],data||{});};
 const L=()=>I18N[save.lang]||I18N.en;
 const starsOf=n=>+(save.starsStr[n-1]||0);
 function setStars(n,st){let s=save.starsStr;while(s.length<n)s+="0";save.starsStr=s.slice(0,n-1)+Math.max(st,starsOf(n))+s.slice(n);}
@@ -555,9 +1463,9 @@ const sWin=()=>{[523,659,784,1047,1319].forEach((f,i)=>beep(f,.22,"triangle",.14
 const sLose=()=>{[392,330,262].forEach((f,i)=>beep(f,.25,"triangle",.12,i*.15));};
 /* Animation queue timeline: swap 160ms · clear 180ms · drop 220–340ms.
    Turbo compresses, Reduced Motion collapses. Input state machine below. */
-const wait=ms=>new Promise(r=>setTimeout(r,ms*(save.motion==="turbo"?.55:save.motion==="reduced"?.08:1)));
+const wait=ms=>new Promise(r=>setTimeout(r,AnimEngine.duration(ms)));
 let inputState="IDLE"; // IDLE | SWAPPING | RESOLVING | FALLING | SHUFFLING
-function setState(st){inputState=st;window.__candyState=st;}
+function setState(st){inputState=st;window.__candyState=st;try{AnimEngine.transition(st);}catch(e){}}
 const rnd=n=>Math.floor(Math.random()*n);
 /* ---------- game state ---------- */
 let board=[],jelly=[],frost=[],locks=[],cur=null,score=0,movesLeft=0;
@@ -736,7 +1644,7 @@ function renderGoals(){
  }
  bar.innerHTML=html;
 }
-function comboText(txt){const e=$("comboTxt");e.textContent=txt;e.classList.remove("show");void e.offsetWidth;e.classList.add("show");}
+function comboText(txt){AnimEngine.emitCue("banner",{text:txt});const e=$("comboTxt");e.textContent=txt;e.classList.remove("show");void e.offsetWidth;e.classList.add("show");}
 /* ---------- clearing / specials ---------- */
 let pendingWrapped=[]; // second 3x3 blasts queued after gravity
 function expandClears(clear){
@@ -936,7 +1844,7 @@ async function trySwap(a,b){
  if(!movable(a[0],a[1])||!movable(b[0],b[1])){sBad();return;}
  clearHint();
  const ca=board[a[0]][a[1]],cb=board[b[0]][b[1]];
- busy=true;selected=null;sSwap();setState("SWAPPING");
+ busy=true;selected=null;sSwap();setState("SWAPPING");AnimEngine.queueSwap(a,b);
  swapCells(a,b);lastSwap=[a,b];render();
  document.querySelectorAll(".cell").forEach((el,i)=>{
   if((i===a[0]*C+a[1]||i===b[0]*C+b[1])&&el.querySelector(".candy"))
@@ -951,7 +1859,7 @@ async function trySwap(a,b){
   await resolveBoard();
   await afterMove();
  }else{
-  swapCells(a,b);lastSwap=null;render();sBad();beep(90,.18,"sine",.22);haptic(35);
+  swapCells(a,b);lastSwap=null;render();sBad();beep(90,.18,"sine",.22);haptic(35);AnimEngine.queueInvalidBounce(a,b);
   const cells=document.querySelectorAll(".cell");
   [a,b].forEach(([r,c])=>{const el=cells[r*C+c];if(el&&el.querySelector(".candy"))el.querySelector(".candy").classList.add("shake");});
   await wait(300);render();
@@ -966,7 +1874,7 @@ async function afterMove(){
  render();armHint();
 }
 function shuffleBoard(){
- setState("SHUFFLING");const cells=[],spots=[];
+ setState("SHUFFLING");AnimEngine.queueShuffle();const cells=[],spots=[];
  for(let r=0;r<R;r++)for(let c=0;c<C;c++)
   if(board[r][c]&&!isFixed(r,c)&&board[r][c].t>=0){cells.push(board[r][c]);spots.push([r,c]);}
  for(let tries=0;tries<300;tries++){
@@ -1157,7 +2065,7 @@ async function useBrush(r,c){
 async function useHammer(r,c){
  if(save.boosters.hammer<=0){comboText(L().noBooster);return;}
  busy=true;hammerMode=false;save.boosters.hammer--;persist();clearHint();
- comboText("🔨💥");sSpecial();haptic(80);spawnBeam(r,c,true,0);const bd2=$("board");bd2.classList.remove("shakeBoard");void bd2.offsetWidth;bd2.classList.add("shakeBoard");
+ comboText("🔨💥");sSpecial();haptic(80);AnimEngine.queueHammerSlam(r,c);spawnBeam(r,c,true,0);const bd2=$("board");bd2.classList.remove("shakeBoard");void bd2.offsetWidth;bd2.classList.add("shakeBoard");
  await applyClears(new Set([key(r,c)]),1,null);
  await resolveBoard();
  busy=false;
@@ -1202,7 +2110,7 @@ function spawnCanvasParticles(cells){
  }
  if(!fxRaf)fxRaf=requestAnimationFrame(fxLoop);
 }
-function spawnBeam(r,c,horiz,delay){
+function spawnBeam(r,c,horiz,delay){AnimEngine.addBeam(r,c,horiz);AnimEngine.emitCue("beam",{r,c,horiz});
  setTimeout(()=>{const fx=$("fx");if(!fx)return;
   const b=document.createElement("div");b.className="beam "+(horiz?"h":"v");
   if(horiz)b.style.top=((r+.5)/R*100)+"%";else b.style.left=((c+.5)/C*100)+"%";
@@ -1683,6 +2591,7 @@ $("setSoundTgl").onclick=()=>{$("soundBtn").click();renderDrawer();};
 $("setHapticsTgl").onclick=()=>{save.haptics=!save.haptics;persist();renderDrawer();haptic(30);};
 $("setQualityBtn").onclick=()=>{save.quality=save.quality==="low"?"high":"low";persist();applyLang();renderDrawer();};
 $("setMotionBtn").onclick=()=>{save.motion=save.motion==="normal"?"turbo":save.motion==="turbo"?"reduced":"normal";
+ AnimEngine.setReducedMotion(save.motion==="reduced");AnimEngine.setTurbo(save.motion==="turbo");
  persist();applyLang();renderDrawer();};
 $("starChestBtn").onclick=()=>{
  const need=(save.starChest+1)*30;
@@ -1708,7 +2617,7 @@ $("editProfileBtn").onclick=showEditProfile;
 $("homeLangBtn").onclick=()=>$("langBtn").click();
 $("homeSoundBtn").onclick=()=>$("soundBtn").click();
 $("langBtn").onclick=()=>{save.lang=save.lang==="en"?"hi":"en";persist();applyLang();buildMap();if(cur)render();};
-$("soundBtn").onclick=()=>{save.sound=!save.sound;persist();applyLang();if(save.sound)beep(880,.1,"triangle",.1);};
+$("soundBtn").onclick=()=>{save.sound=!save.sound;ComboAudio.setMuted(!save.sound);persist();applyLang();if(save.sound)beep(880,.1,"triangle",.1);};
 $("continueBtn").onclick=()=>openLobby(Math.min(save.unlocked,TOTAL_LEVELS));
 function doJump(){
  const n=Math.floor(+$("jumpInput").value);
