@@ -18,14 +18,14 @@ h2{font-family:'Sora',serif;font-size:clamp(30px,5vw,52px);margin:6px 0 20px}
 section{padding:52px 6vw;max-width:1150px;margin:auto}
 .tabs button{padding:10px 16px;border:2px solid #0f766e;background:transparent;color:#14312b;border-radius:28px;margin:0 8px 14px 0;cursor:pointer;font:inherit;font-weight:600}
 .tabs button.on{background:#0f766e;color:#fff}
-.items{display:grid;gap:16px}.items.cards,.items.grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.items{display:grid;gap:16px}.items.cards,.items.grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
 .item{background:#ffffffcc;border:1px solid #0f766e55;border-radius:28px;padding:22px;transition:.25s}
 .item:hover{transform:translateY(-4px);box-shadow:0 14px 30px #0002}
 .item span{color:#0f766e;font-weight:700;font-size:12px;letter-spacing:.15em;text-transform:uppercase}
 .items.list .item{display:flex;justify-content:space-between;align-items:center;background:transparent;border:0;border-bottom:2px dotted #0f766e;border-radius:0;padding:18px 4px}
 .items.rows .item{border-left:8px solid #0f766e}
 .items.tickets .item{border:2px dashed #0f766e;background:#fffdf4}
-.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
 .tile{height:180px;border:0;border-radius:28px;cursor:pointer;color:#fff;font:700 18px 'Manrope';display:flex;align-items:flex-end;padding:16px;text-align:left}
 .t0{background:#0f766e}.t1{background:#f59e0b}.t2{background:#14312b}.t3{background:#0f766ecc}
 .gal.arch .tile{border-radius:120px 120px 28px 28px}.gal.circles .tile{border-radius:50%;aspect-ratio:1;height:auto;align-items:center;justify-content:center;text-align:center}
@@ -38,7 +38,7 @@ iframe{width:100%;height:320px;border:0;border-radius:28px;margin:14px 0 24px}
 #lb{display:none;position:fixed;inset:0;background:#000d;color:#fff;align-items:center;justify-content:center;font-size:30px;z-index:20;cursor:pointer;padding:24px;text-align:center}
 .hero-art{font-family:'Sora',serif}
 /* layout: poster */
-.hero{text-align:left}h1{font-size:clamp(56px,11vw,130px)}.hero-art{position:absolute;right:-20px;bottom:-40px;font-size:240px;opacity:.14;color:#0f766e}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:600px){nav{display:none}}</style></head><body>
+.hero{text-align:left}h1{font-size:clamp(56px,11vw,130px)}.hero-art{position:absolute;right:-20px;bottom:-40px;font-size:240px;opacity:.14;color:#0f766e}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1!important;transform:none!important}}img,iframe{max-width:100%}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid currentColor;outline-offset:2px}@media(max-width:600px){nav{display:none}}</style></head><body>
 <div class="demo">Demo concept prepared for Deja Bru Cafe — not the official website</div>
 <header><b>Deja Bru Cafe</b><nav><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a href="#visit">Visit</a></nav></header>
 <div class="hero"><div class="hero-art" aria-hidden="true"><span>D</span></div><div class="hero-copy"><p class="kick">Janakpuri, Delhi</p><h1>Deja Bru Cafe</h1><p class="lead">Coffee you will want to come back to, plus pasta and frappes.</p><a class="btn" href="#menu">Explore menu</a><a class="btn ghost" href="tel:+917042089484">Call us</a></div></div><section id="visit" class="reveal"><p class="kick">Visit</p><h2>Find us</h2><p class="addr">Ganesh Nagar, Shivaji Marg, Delhi 110058</p><iframe loading="lazy" title="Map" src="https://www.google.com/maps?q=Deja%20Bru%20Cafe%20Ganesh%20Nagar%2C%20Shivaji%20Marg%2C%20Delhi%20110058&output=embed"></iframe>

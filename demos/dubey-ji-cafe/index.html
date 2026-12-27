@@ -18,14 +18,14 @@ h2{font-family:'Lora',serif;font-size:clamp(30px,5vw,52px);margin:6px 0 20px}
 section{padding:52px 6vw;max-width:1150px;margin:auto}
 .tabs button{padding:10px 16px;border:2px solid #c05621;background:transparent;color:#3b2314;border-radius:20px;margin:0 8px 14px 0;cursor:pointer;font:inherit;font-weight:600}
 .tabs button.on{background:#c05621;color:#fff}
-.items{display:grid;gap:16px}.items.cards,.items.grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.items{display:grid;gap:16px}.items.cards,.items.grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
 .item{background:#ffffffcc;border:1px solid #c0562155;border-radius:20px;padding:22px;transition:.25s}
 .item:hover{transform:translateY(-4px);box-shadow:0 14px 30px #0002}
 .item span{color:#c05621;font-weight:700;font-size:12px;letter-spacing:.15em;text-transform:uppercase}
 .items.list .item{display:flex;justify-content:space-between;align-items:center;background:transparent;border:0;border-bottom:2px dotted #c05621;border-radius:0;padding:18px 4px}
 .items.rows .item{border-left:8px solid #c05621}
 .items.tickets .item{border:2px dashed #c05621;background:#fffdf4}
-.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
 .tile{height:180px;border:0;border-radius:20px;cursor:pointer;color:#fff;font:700 18px 'Public Sans';display:flex;align-items:flex-end;padding:16px;text-align:left}
 .t0{background:#c05621}.t1{background:#5b7c4a}.t2{background:#3b2314}.t3{background:#c05621cc}
 .gal.arch .tile{border-radius:120px 120px 20px 20px}.gal.circles .tile{border-radius:50%;aspect-ratio:1;height:auto;align-items:center;justify-content:center;text-align:center}
@@ -38,7 +38,7 @@ iframe{width:100%;height:320px;border:0;border-radius:20px;margin:14px 0 24px}
 #lb{display:none;position:fixed;inset:0;background:#000d;color:#fff;align-items:center;justify-content:center;font-size:30px;z-index:20;cursor:pointer;padding:24px;text-align:center}
 .hero-art{font-family:'Lora',serif}
 /* layout: organic */
-.hero-art{width:280px;height:280px;background:#c0562133;border-radius:62% 38% 55% 45%/48% 60% 40% 52%;display:flex;align-items:center;justify-content:center;font-size:110px;color:#c05621;float:right}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:600px){nav{display:none}}</style></head><body>
+.hero-art{width:280px;height:280px;background:#c0562133;border-radius:62% 38% 55% 45%/48% 60% 40% 52%;display:flex;align-items:center;justify-content:center;font-size:110px;color:#c05621;float:right}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1!important;transform:none!important}}img,iframe{max-width:100%}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid currentColor;outline-offset:2px}@media(max-width:600px){nav{display:none}}</style></head><body>
 <div class="demo">Demo concept prepared for Dubey Ji Cafe — not the official website</div>
 <header><b>Dubey Ji Cafe</b><nav><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a href="#visit">Visit</a></nav></header>
 <div class="hero"><div class="hero-art" aria-hidden="true"><span>D</span></div><div class="hero-copy"><p class="kick">Noida</p><h1>Dubey Ji Cafe</h1><p class="lead">A friendly neighbourhood cafe for coffee and quick meals.</p><a class="btn" href="#menu">Explore menu</a><a class="btn ghost" href="tel:+917827799565">Call us</a></div></div><section id="gallery" class="reveal"><p class="kick">Gallery</p><h2>Tap to explore</h2><div class="gal circles"><button class="tile t0" data-t="Fresh coffee">Fresh coffee</button><button class="tile t1" data-t="Quick meals">Quick meals</button><button class="tile t2" data-t="Takeaway">Takeaway</button></div></section><section id="menu" class="reveal"><p class="kick">On the menu</p><h2>Favourites</h2><div class="tabs"><button class="tab on" data-f="All">All</button><button class="tab" data-f="Coffee">Coffee</button><button class="tab" data-f="Food">Food</button><button class="tab" data-f="More">More</button></div><div class="items cards"><article class="item" data-cat="Coffee"><span>Coffee</span><h3>Fresh coffee</h3><p>Ask in store for today's price and availability.</p></article><article class="item" data-cat="Food"><span>Food</span><h3>Quick meals</h3><p>Ask in store for today's price and availability.</p></article><article class="item" data-cat="More"><span>More</span><h3>Takeaway</h3><p>Ask in store for today's price and availability.</p></article></div></section><section id="visit" class="reveal"><p class="kick">Visit</p><h2>Find us</h2><p class="addr">D-137, near Baba Medical, Noida, Uttar Pradesh 201309</p><iframe loading="lazy" title="Map" src="https://www.google.com/maps?q=Dubey%20Ji%20Cafe%20D-137%2C%20near%20Baba%20Medical%2C%20Noida%2C%20Uttar%20Pradesh%20201309&output=embed"></iframe>

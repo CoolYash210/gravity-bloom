@@ -18,14 +18,14 @@ h2{font-family:'Bebas Neue',serif;font-size:clamp(30px,5vw,52px);margin:6px 0 20
 section{padding:52px 6vw;max-width:1150px;margin:auto}
 .tabs button{padding:10px 16px;border:2px solid #e0a458;background:transparent;color:#f5ead9;border-radius:6px;margin:0 8px 14px 0;cursor:pointer;font:inherit;font-weight:600}
 .tabs button.on{background:#e0a458;color:#fff}
-.items{display:grid;gap:16px}.items.cards,.items.grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.items{display:grid;gap:16px}.items.cards,.items.grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
 .item{background:#ffffffcc;border:1px solid #e0a45855;border-radius:6px;padding:22px;transition:.25s}
 .item:hover{transform:translateY(-4px);box-shadow:0 14px 30px #0002}
 .item span{color:#e0a458;font-weight:700;font-size:12px;letter-spacing:.15em;text-transform:uppercase}
 .items.list .item{display:flex;justify-content:space-between;align-items:center;background:transparent;border:0;border-bottom:2px dotted #e0a458;border-radius:0;padding:18px 4px}
 .items.rows .item{border-left:8px solid #e0a458}
 .items.tickets .item{border:2px dashed #e0a458;background:#fffdf4}
-.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
 .tile{height:180px;border:0;border-radius:6px;cursor:pointer;color:#fff;font:700 18px 'Barlow';display:flex;align-items:flex-end;padding:16px;text-align:left}
 .t0{background:#e0a458}.t1{background:#8c4a2f}.t2{background:#f5ead9}.t3{background:#e0a458cc}
 .gal.arch .tile{border-radius:120px 120px 6px 6px}.gal.circles .tile{border-radius:50%;aspect-ratio:1;height:auto;align-items:center;justify-content:center;text-align:center}
@@ -38,7 +38,7 @@ iframe{width:100%;height:320px;border:0;border-radius:6px;margin:14px 0 24px}
 #lb{display:none;position:fixed;inset:0;background:#000d;color:#fff;align-items:center;justify-content:center;font-size:30px;z-index:20;cursor:pointer;padding:24px;text-align:center}
 .hero-art{font-family:'Bebas Neue',serif}
 /* layout: dark */
-.hero{background:#f5ead9;color:#171310}.hero .kick{color:#e0a458}.hero-art{position:absolute;right:4vw;top:20px;font-size:180px;opacity:.18}.btn.ghost{color:#171310}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:600px){nav{display:none}}</style></head><body>
+.hero{background:#f5ead9;color:#171310}.hero .kick{color:#e0a458}.hero-art{position:absolute;right:4vw;top:20px;font-size:180px;opacity:.18}.btn.ghost{color:#171310}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1!important;transform:none!important}}img,iframe{max-width:100%}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid currentColor;outline-offset:2px}@media(max-width:600px){nav{display:none}}</style></head><body>
 <div class="demo">Demo concept prepared for Moustache Coffee — not the official website</div>
 <header><b>Moustache Coffee</b><nav><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a href="#visit">Visit</a></nav></header>
 <div class="hero"><div class="hero-art" aria-hidden="true"><span>M</span></div><div class="hero-copy"><p class="kick">Mayur Vihar, Delhi</p><h1>Moustache Coffee</h1><p class="lead">Coffee, burgers, pasta and momos under the string lights.</p><a class="btn" href="#menu">Explore menu</a><a class="btn ghost" href="tel:+919811798316">Call us</a></div></div><section id="menu" class="reveal"><p class="kick">On the menu</p><h2>Favourites</h2><div class="tabs"><button class="tab on" data-f="All">All</button><button class="tab" data-f="Coffee">Coffee</button><button class="tab" data-f="Food">Food</button></div><div class="items rows"><article class="item" data-cat="Coffee"><span>Coffee</span><h3>Coffee</h3><p>Ask in store for today's price and availability.</p></article><article class="item" data-cat="Food"><span>Food</span><h3>Burgers and pasta</h3><p>Ask in store for today's price and availability.</p></article><article class="item" data-cat="Food"><span>Food</span><h3>Momos</h3><p>Ask in store for today's price and availability.</p></article></div></section><section id="gallery" class="reveal"><p class="kick">Gallery</p><h2>Tap to explore</h2><div class="gal mosaic"><button class="tile t0" data-t="Coffee">Coffee</button><button class="tile t1" data-t="Burgers and pasta">Burgers and pasta</button><button class="tile t2" data-t="Momos">Momos</button></div></section><section id="visit" class="reveal"><p class="kick">Visit</p><h2>Find us</h2><p class="addr">Manish Chamber, Pocket B, G-8, Patparganj Road, Delhi</p><iframe loading="lazy" title="Map" src="https://www.google.com/maps?q=Moustache%20Coffee%20Manish%20Chamber%2C%20Pocket%20B%2C%20G-8%2C%20Patparganj%20Road%2C%20Delhi&output=embed"></iframe>
