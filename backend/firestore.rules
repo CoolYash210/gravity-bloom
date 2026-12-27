@@ -1,0 +1,336 @@
+// Proposed Firestore rules for arcadehub-c65c3 (Spark/free).
+// DO NOT publish blindly: review diff in README.md first, confirm owner
+// email list, then Firebase Console > Firestore > Rules > Publish.
+// Generated catalog prices: 128 products from gadgetwala-gh/store
+// (regenerate when products/prices change: backend/generate-rules note in README).
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function owner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+    // Yash owner accounts for orders/enquiries read. Trim to the ONE
+    // account that owns the Firebase project before publishing if unsure.
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'yashsharma0468yash@gmail.com',
+          'coolyash210@gmail.com',
+          'yashsharma836842@gmail.com'
+        ];
+    }
+    function num(v, lo, hi) { return v is number && v >= lo && v <= hi; }
+    function optNum(d, k, lo, hi) { return !(k in d) || num(d[k], lo, hi); }
+    function optStr(d, k, maxLen) {
+      return !(k in d) || (d[k] is string && d[k].size() <= maxLen);
+    }
+    function optMapNum(d, field, key, lo, hi) {
+      return !(field in d) || !(key in d[field]) || num(d[field][key], lo, hi);
+    }
+    function strBetween(v, lo, hi) {
+      return v is string && v.size() >= lo && v.size() <= hi;
+    }
+
+    // ---------- Games: cloud save (owner only, size-capped) ----------
+    match /arcadehub/{userId} {
+      allow read: if owner(userId);
+      allow create, update: if owner(userId)
+        && request.resource.data.size() <= 12
+        && request.resource.data.keys().hasOnly(
+             ['settings','favs','plays','last','bests','updatedAt'])
+        && optNum(request.resource.data, 'updatedAt', 0, 9999999999999)
+        && (!('favs' in request.resource.data)
+            || (request.resource.data.favs is list
+                && request.resource.data.favs.size() <= 30))
+        && (!('plays' in request.resource.data)
+            || (request.resource.data.plays is map
+                && request.resource.data.plays.size() <= 30))
+        && (!('bests' in request.resource.data)
+            || (request.resource.data.bests is map
+                && request.resource.data.bests.size() <= 30));
+      allow delete: if owner(userId);
+    }
+
+    match /candypop/{userId} {
+      allow read: if owner(userId);
+      allow create, update: if owner(userId)
+        && request.resource.data.size() <= 40;
+      allow delete: if owner(userId);
+    }
+
+    // ---------- Games: leaderboard (per-game values capped) ----------
+    match /leaderboard/{userId} {
+      allow read: if request.auth != null;
+      allow create, update: if owner(userId)
+        && request.resource.data.size() <= 20
+        && request.resource.data.keys().hasOnly(
+             ['name','avatar','totalBest','plays','level','bestByGame',
+              'timeByGame','totalTime','updatedAt'])
+        && optStr(request.resource.data, 'name', 30)
+        && optStr(request.resource.data, 'avatar', 8)
+        && optNum(request.resource.data, 'totalBest', 0, 10000000)
+        && optNum(request.resource.data, 'plays', 0, 1000000)
+        && optNum(request.resource.data, 'level', 0, 1000)
+        && optNum(request.resource.data, 'totalTime', 0, 100000000)
+        && optNum(request.resource.data, 'updatedAt', 0, 9999999999999)
+        && (!('bestByGame' in request.resource.data)
+            || (request.resource.data.bestByGame is map
+                && request.resource.data.bestByGame.size() <= 20
+                && request.resource.data.bestByGame.keys().hasOnly(
+                     ['gravity', 'void', 'ember', 'prism', 'music', 'dancing', 'racer', 'sky', 'snake'])
+                && optMapNum(request.resource.data, 'bestByGame', 'gravity', 0, 1000000) && optMapNum(request.resource.data, 'bestByGame', 'void', 0, 1000000) && optMapNum(request.resource.data, 'bestByGame', 'ember', 0, 1000000) && optMapNum(request.resource.data, 'bestByGame', 'prism', 0, 1000000) && optMapNum(request.resource.data, 'bestByGame', 'music', 0, 1000000) && optMapNum(request.resource.data, 'bestByGame', 'dancing', 0, 1000000) && optMapNum(request.resource.data, 'bestByGame', 'racer', 0, 1000000) && optMapNum(request.resource.data, 'bestByGame', 'sky', 0, 1000000) && optMapNum(request.resource.data, 'bestByGame', 'snake', 0, 1000000)))
+        && (!('timeByGame' in request.resource.data)
+            || (request.resource.data.timeByGame is map
+                && request.resource.data.timeByGame.size() <= 20
+                && request.resource.data.timeByGame.keys().hasOnly(
+                     ['gravity', 'void', 'ember', 'prism', 'music', 'dancing', 'racer', 'sky', 'snake'])
+                && optMapNum(request.resource.data, 'timeByGame', 'gravity', 0, 100000000) && optMapNum(request.resource.data, 'timeByGame', 'void', 0, 100000000) && optMapNum(request.resource.data, 'timeByGame', 'ember', 0, 100000000) && optMapNum(request.resource.data, 'timeByGame', 'prism', 0, 100000000) && optMapNum(request.resource.data, 'timeByGame', 'music', 0, 100000000) && optMapNum(request.resource.data, 'timeByGame', 'dancing', 0, 100000000) && optMapNum(request.resource.data, 'timeByGame', 'racer', 0, 100000000) && optMapNum(request.resource.data, 'timeByGame', 'sky', 0, 100000000) && optMapNum(request.resource.data, 'timeByGame', 'snake', 0, 100000000)));
+      allow delete: if owner(userId);
+    }
+
+    match /candypop_leaderboard/{userId} {
+      allow read: if request.auth != null;
+      allow create, update: if owner(userId)
+        && request.resource.data.size() <= 20
+        && optStr(request.resource.data, 'name', 30)
+        && optStr(request.resource.data, 'avatar', 8)
+        && optStr(request.resource.data, 'playerId', 20)
+        && optNum(request.resource.data, 'level', 1, 10000)
+        && optNum(request.resource.data, 'stars', 0, 30000)
+        && optNum(request.resource.data, 'coins', 0, 10000000)
+        && optNum(request.resource.data, 'score', 0, 10000000)
+        && optNum(request.resource.data, 'best', 0, 10000000)
+        && optNum(request.resource.data, 'totalBest', 0, 10000000)
+        && optNum(request.resource.data, 'plays', 0, 1000000)
+        && optNum(request.resource.data, 'totalTime', 0, 100000000);
+      allow delete: if owner(userId);
+    }
+
+    // ---------- Store orders (public create, owner read) ----------
+    function catalogPrices() {
+      return {
+        'motion-light': 371,
+        'mini-chopper': 199,
+        'spin-brush': 1049,
+        'humidifier': 299,
+        'cable-kit': 476,
+        'storage-box': 379,
+        'mini-printer': 849,
+        'blender': 649,
+        'milk-frother': 269,
+        'lint-remover': 399,
+        'desk-fan': 349,
+        'water-pump': 339,
+        'heat-sealer': 340,
+        'desk-lamp': 300,
+        'car-vacuum': 791,
+        'luggage-scale': 269,
+        'feather-duster': 249,
+        'car-phone-holder': 299,
+        'kitchen-scale': 344,
+        'mini-torch': 250,
+        'wall-hooks': 199,
+        'plasma-lighter': 479,
+        'fairy-lights': 369,
+        'stretch-lids': 229,
+        'weighing-scale': 439,
+        'ring-light': 599,
+        'mosquito-racket': 559,
+        'night-light-motion': 379,
+        'laptop-stand': 323,
+        'charging-cable-3in1': 275,
+        'selfie-stick-r1l': 373,
+        'cleaning-kit-7in1': 276,
+        'neck-fan': 646,
+        'led-strip-light': 315,
+        'laptop-cooling-stand': 789,
+        'led-alarm-clock': 384,
+        'mini-bluetooth-speaker': 423,
+        'egg-boiler': 410,
+        'oil-sprayer': 294,
+        'waterproof-phone-pouch': 244,
+        'car-mount-holder': 319,
+        'wireless-doorbell': 416,
+        'wired-mouse': 254,
+        'mobile-stand': 282,
+        'led-headlamp': 327,
+        'wireless-earbuds': 361,
+        'extension-board': 313,
+        'car-visor-mirror': 478,
+        'frosly-storage-box-set': 277,
+        'electric-hot-water-bag': 332,
+        'steel-insulated-bottle-1l': 803,
+        'steel-lunch-box-set': 468,
+        'scalp-massager': 504,
+        'led-vanity-mirror': 504,
+        'solar-car-perfume-diffuser': 457,
+        'foldable-water-bottle': 385,
+        'usb-led-desk-lamp': 327,
+        'clip-on-reading-lamp': 364,
+        'clipngo-power-bank': 801,
+        'manual-chopper-pack-2': 316,
+        'shivalay-bento-lunch-box': 299,
+        'bike-led-headlight-horn': 291,
+        'itsapna-led-tealight-candles-6': 467,
+        'insulated-tiffin-lunch-box': 479,
+        'lunch-box-set-bag-bottle': 602,
+        'karaoke-mic-speaker': 631,
+        'portable-bluetooth-speaker-beige': 575,
+        'rayvix-neon-led-strip-5m': 483,
+        'kitchen-tongs-set-3-green': 484,
+        'bike-mobile-holder': 294,
+        'nano-grip-tape-2pack': 244,
+        'nemat-foldable-laundry-basket': 368,
+        'travel-makeup-pouch-set': 323,
+        'nareval-wash-bag-pouch-set-3': 295,
+        'veg-slicer-grater-6in1': 258,
+        'portronics-usb-hub-3in1': 313,
+        'sunset-projection-lamp': 341,
+        'slovic-resistance-band': 337,
+        'mini-massage-gun': 553,
+        'universal-travel-plug-adapter': 310,
+        'skipping-rope-auto-counting': 309,
+        'pushup-board': 368,
+        'hand-grip-strengthener': 278,
+        'cinefx-led-emergency-light': 454,
+        'posture-support-belt': 316,
+        'abs-roller-wheel': 258,
+        'fk-at-538-beard-trimmer': 486,
+        'nexora-eyebrow-trimmer': 335,
+        'facial-steamer': 419,
+        'cordless-water-flosser': 647,
+        'digital-kitchen-timer': 269,
+        'bluetooth-neckband-earphones': 428,
+        'electric-toothbrush-adults': 296,
+        'nima-2in1-grinder': 693,
+        'travel-foldable-kettle': 599,
+        'ear-cleaner-camera': 500,
+        'vega-insta-glam-hair-dryer': 856,
+        'immersion-water-heater-rod': 342,
+        'lightflame-electric-kettle-1-8l': 605,
+        'mini-car-trash-bin-pack-of-2': 283,
+        'electric-baby-nail-trimmer-file-set': 327,
+        'car-backseat-organizer': 695,
+        'daluci-tds-meter': 284,
+        'omkarzone-hygrometer-2': 344,
+        'solar-motion-sensor-wall-light': 382,
+        'personal-safety-alarm-keychain': 434,
+        'ice-roller-face-pack-3': 195,
+        'kva-kv-135-tyre-puncture-repair-kit': 261,
+        'adshcei-soap-dispenser-sponge-holder': 237,
+        'silencio-4-in-1-pet-hair-remover-brush': 269,
+        'one-press-toothpaste-dispenser-grey': 380,
+        'smart-ems-foot-massager-mat': 408,
+        'pet-water-dispenser-3-8l': 494,
+        'dnscare-digital-food-thermometer': 269,
+        'tenet-temperature-display-bottle-500ml-pink': 422,
+        'vyz-2-in-1-glass-cleaning-squeegee': 206,
+        '28-clip-foldable-clothes-drying-rack-blue': 312,
+        'self-watering-plant-spikes-pack-of-10': 282,
+        'digital-vernier-caliper-150mm': 428,
+        'electric-callus-remover-pink': 492,
+        'wireless-presenter-clicker': 575,
+        'electric-hand-mixer-7-speed-white': 491,
+        'crust-cs30-car-bluetooth-fm-transmitter': 751,
+        '6-in-1-electric-blackhead-remover-vacuum': 547,
+        'tire-pressure-monitor-valve-stem-caps-pack-of-4': 305,
+        'u-shape-travel-neck-pillow-eye-mask-set-blue': 257,
+        'vacuum-storage-bags-pack-of-5-hand-pump': 407,
+        'non-contact-infrared-thermometer-gun': 799
+      };
+    }
+    function validOrderItems(items) {
+      return items is list && items.size() >= 1 && items.size() <= 20 &&
+          (items.size() <= 0 || (items[0] is map && items[0].keys().hasOnly(['id','qty','price']) && items[0].id is string && items[0].id in catalogPrices() && items[0].qty is int && items[0].qty >= 1 && items[0].qty <= 10 && items[0].price == catalogPrices()[items[0].id])) &&
+          (items.size() <= 1 || (items[1] is map && items[1].keys().hasOnly(['id','qty','price']) && items[1].id is string && items[1].id in catalogPrices() && items[1].qty is int && items[1].qty >= 1 && items[1].qty <= 10 && items[1].price == catalogPrices()[items[1].id])) &&
+          (items.size() <= 2 || (items[2] is map && items[2].keys().hasOnly(['id','qty','price']) && items[2].id is string && items[2].id in catalogPrices() && items[2].qty is int && items[2].qty >= 1 && items[2].qty <= 10 && items[2].price == catalogPrices()[items[2].id])) &&
+          (items.size() <= 3 || (items[3] is map && items[3].keys().hasOnly(['id','qty','price']) && items[3].id is string && items[3].id in catalogPrices() && items[3].qty is int && items[3].qty >= 1 && items[3].qty <= 10 && items[3].price == catalogPrices()[items[3].id])) &&
+          (items.size() <= 4 || (items[4] is map && items[4].keys().hasOnly(['id','qty','price']) && items[4].id is string && items[4].id in catalogPrices() && items[4].qty is int && items[4].qty >= 1 && items[4].qty <= 10 && items[4].price == catalogPrices()[items[4].id])) &&
+          (items.size() <= 5 || (items[5] is map && items[5].keys().hasOnly(['id','qty','price']) && items[5].id is string && items[5].id in catalogPrices() && items[5].qty is int && items[5].qty >= 1 && items[5].qty <= 10 && items[5].price == catalogPrices()[items[5].id])) &&
+          (items.size() <= 6 || (items[6] is map && items[6].keys().hasOnly(['id','qty','price']) && items[6].id is string && items[6].id in catalogPrices() && items[6].qty is int && items[6].qty >= 1 && items[6].qty <= 10 && items[6].price == catalogPrices()[items[6].id])) &&
+          (items.size() <= 7 || (items[7] is map && items[7].keys().hasOnly(['id','qty','price']) && items[7].id is string && items[7].id in catalogPrices() && items[7].qty is int && items[7].qty >= 1 && items[7].qty <= 10 && items[7].price == catalogPrices()[items[7].id])) &&
+          (items.size() <= 8 || (items[8] is map && items[8].keys().hasOnly(['id','qty','price']) && items[8].id is string && items[8].id in catalogPrices() && items[8].qty is int && items[8].qty >= 1 && items[8].qty <= 10 && items[8].price == catalogPrices()[items[8].id])) &&
+          (items.size() <= 9 || (items[9] is map && items[9].keys().hasOnly(['id','qty','price']) && items[9].id is string && items[9].id in catalogPrices() && items[9].qty is int && items[9].qty >= 1 && items[9].qty <= 10 && items[9].price == catalogPrices()[items[9].id])) &&
+          (items.size() <= 10 || (items[10] is map && items[10].keys().hasOnly(['id','qty','price']) && items[10].id is string && items[10].id in catalogPrices() && items[10].qty is int && items[10].qty >= 1 && items[10].qty <= 10 && items[10].price == catalogPrices()[items[10].id])) &&
+          (items.size() <= 11 || (items[11] is map && items[11].keys().hasOnly(['id','qty','price']) && items[11].id is string && items[11].id in catalogPrices() && items[11].qty is int && items[11].qty >= 1 && items[11].qty <= 10 && items[11].price == catalogPrices()[items[11].id])) &&
+          (items.size() <= 12 || (items[12] is map && items[12].keys().hasOnly(['id','qty','price']) && items[12].id is string && items[12].id in catalogPrices() && items[12].qty is int && items[12].qty >= 1 && items[12].qty <= 10 && items[12].price == catalogPrices()[items[12].id])) &&
+          (items.size() <= 13 || (items[13] is map && items[13].keys().hasOnly(['id','qty','price']) && items[13].id is string && items[13].id in catalogPrices() && items[13].qty is int && items[13].qty >= 1 && items[13].qty <= 10 && items[13].price == catalogPrices()[items[13].id])) &&
+          (items.size() <= 14 || (items[14] is map && items[14].keys().hasOnly(['id','qty','price']) && items[14].id is string && items[14].id in catalogPrices() && items[14].qty is int && items[14].qty >= 1 && items[14].qty <= 10 && items[14].price == catalogPrices()[items[14].id])) &&
+          (items.size() <= 15 || (items[15] is map && items[15].keys().hasOnly(['id','qty','price']) && items[15].id is string && items[15].id in catalogPrices() && items[15].qty is int && items[15].qty >= 1 && items[15].qty <= 10 && items[15].price == catalogPrices()[items[15].id])) &&
+          (items.size() <= 16 || (items[16] is map && items[16].keys().hasOnly(['id','qty','price']) && items[16].id is string && items[16].id in catalogPrices() && items[16].qty is int && items[16].qty >= 1 && items[16].qty <= 10 && items[16].price == catalogPrices()[items[16].id])) &&
+          (items.size() <= 17 || (items[17] is map && items[17].keys().hasOnly(['id','qty','price']) && items[17].id is string && items[17].id in catalogPrices() && items[17].qty is int && items[17].qty >= 1 && items[17].qty <= 10 && items[17].price == catalogPrices()[items[17].id])) &&
+          (items.size() <= 18 || (items[18] is map && items[18].keys().hasOnly(['id','qty','price']) && items[18].id is string && items[18].id in catalogPrices() && items[18].qty is int && items[18].qty >= 1 && items[18].qty <= 10 && items[18].price == catalogPrices()[items[18].id])) &&
+          (items.size() <= 19 || (items[19] is map && items[19].keys().hasOnly(['id','qty','price']) && items[19].id is string && items[19].id in catalogPrices() && items[19].qty is int && items[19].qty >= 1 && items[19].qty <= 10 && items[19].price == catalogPrices()[items[19].id]));
+    }
+    function orderItemsTotal(items) {
+      return (items.size() > 0 ? items[0].price * items[0].qty : 0) + (items.size() > 1 ? items[1].price * items[1].qty : 0) + (items.size() > 2 ? items[2].price * items[2].qty : 0) + (items.size() > 3 ? items[3].price * items[3].qty : 0) + (items.size() > 4 ? items[4].price * items[4].qty : 0) + (items.size() > 5 ? items[5].price * items[5].qty : 0) + (items.size() > 6 ? items[6].price * items[6].qty : 0) + (items.size() > 7 ? items[7].price * items[7].qty : 0) + (items.size() > 8 ? items[8].price * items[8].qty : 0) + (items.size() > 9 ? items[9].price * items[9].qty : 0) + (items.size() > 10 ? items[10].price * items[10].qty : 0) + (items.size() > 11 ? items[11].price * items[11].qty : 0) + (items.size() > 12 ? items[12].price * items[12].qty : 0) + (items.size() > 13 ? items[13].price * items[13].qty : 0) + (items.size() > 14 ? items[14].price * items[14].qty : 0) + (items.size() > 15 ? items[15].price * items[15].qty : 0) + (items.size() > 16 ? items[16].price * items[16].qty : 0) + (items.size() > 17 ? items[17].price * items[17].qty : 0) + (items.size() > 18 ? items[18].price * items[18].qty : 0) + (items.size() > 19 ? items[19].price * items[19].qty : 0);
+    }
+    match /orders/{orderId} {
+      allow create: if
+        request.resource.data.keys().hasOnly(
+          ['orderId','name','mobile','address','pincode','landmark',
+           'items','itemsText','subtotal','shipping','total','status',
+           'source','honeypot','createdAt'])
+        && request.resource.data.orderId == orderId
+        && strBetween(request.resource.data.orderId, 6, 32)
+        && strBetween(request.resource.data.name, 3, 80)
+        && request.resource.data.mobile is string
+        && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
+        && strBetween(request.resource.data.address, 12, 500)
+        && request.resource.data.pincode is string
+        && request.resource.data.pincode.matches('^[1-9][0-9]{5}$')
+        && optStr(request.resource.data, 'landmark', 120)
+        && validOrderItems(request.resource.data.items)
+        && strBetween(request.resource.data.itemsText, 3, 2000)
+        && request.resource.data.subtotal == orderItemsTotal(request.resource.data.items)
+        && request.resource.data.shipping ==
+             (request.resource.data.subtotal >= 499 ? 0 : 49)
+        && request.resource.data.total ==
+             request.resource.data.subtotal + request.resource.data.shipping
+        && num(request.resource.data.total, 1, 200000)
+        && request.resource.data.status == 'new'
+        && request.resource.data.source == 'gadgetwala-store'
+        && request.resource.data.honeypot == ''
+        && request.resource.data.createdAt == request.time;
+      allow read: if isOwner();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','updatedAt'])
+        && request.resource.data.status in
+             ['new','confirmed','dispatched','delivered','cancelled'];
+      allow delete: if false;
+    }
+
+    // ---------- Client booking / enquiries ----------
+    match /enquiries/{enquiryId} {
+      allow create: if
+        request.resource.data.keys().hasOnly(
+          ['cafeSlug','type','name','phone','message','date','guests',
+           'status','source','honeypot','createdAt'])
+        && request.resource.data.cafeSlug is string
+        && request.resource.data.cafeSlug.matches('^[a-z0-9][a-z0-9-]{1,63}$')
+        && request.resource.data.type in ['booking','enquiry']
+        && strBetween(request.resource.data.name, 2, 80)
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[+0-9][0-9 -]{6,19}$')
+        && strBetween(request.resource.data.message, 0, 1000)
+        && optStr(request.resource.data, 'date', 20)
+        && optStr(request.resource.data, 'guests', 20)
+        && request.resource.data.status == 'new'
+        && request.resource.data.source == 'client-website'
+        && request.resource.data.honeypot == ''
+        && request.resource.data.createdAt == request.time;
+      allow read: if isOwner();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','updatedAt'])
+        && request.resource.data.status in
+             ['new','contacted','confirmed','done','spam'];
+      allow delete: if false;
+    }
+
+    // Everything else denied by default.
+  }
+}
