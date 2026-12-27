@@ -1,85 +1,53 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Table Theory | Noida</title><meta name="description" content="The Table Theory in Noida. Coffee, pizza, pasta and loaded nachos for easy get-togethers.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='#3d5a2a'/><text x='50' y='63' font-size='42' text-anchor='middle' fill='white' font-family='Georgia'>T</text></svg>">
-<style>*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Georgia,serif;background:#f4f8ec;color:#211a16;padding-bottom:64px}
-.demo{background:#211a16;color:#fff;text-align:center;padding:9px;font-family:Arial,sans-serif;font-size:13px}
-header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 6vw;background:#f4f8ec;border-bottom:1px solid #00000014;backdrop-filter:blur(6px)}
-nav a{color:#211a16;text-decoration:none;margin-left:20px;font-family:Arial,sans-serif;font-size:14px}nav a:hover{color:#3d5a2a}
-.hero{position:relative;overflow:hidden;padding:10vh 6vw 8vh;max-width:1100px}
-.blob{position:absolute;border-radius:50%;background:#3d5a2a;opacity:.10;animation:float 9s ease-in-out infinite}
-.b1{width:340px;height:340px;right:-80px;top:-60px}.b2{width:180px;height:180px;right:180px;bottom:-70px;animation-delay:-4s}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
-h1{font-size:clamp(44px,8.5vw,96px);line-height:.98;margin:12px 0;position:relative}
-p.lead{font-size:clamp(19px,2.6vw,28px);line-height:1.45;max-width:680px;position:relative}
-.eyebrow{font-family:Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#3d5a2a;font-weight:700;font-size:13px}
-.btn{display:inline-block;background:#3d5a2a;color:#fff;padding:15px 24px;border-radius:8px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;margin:12px 10px 0 0;transition:transform .2s,box-shadow .2s;position:relative}
-.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px #0003}.btn.alt{background:transparent;color:#3d5a2a;border:2px solid #3d5a2a}
-.chips{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;font-family:Arial,sans-serif;font-size:13px;position:relative}
-.chip{border:1px solid #3d5a2a;color:#3d5a2a;border-radius:8px;padding:8px 12px;background:#ffffff90}
-.ticker{overflow:hidden;background:#211a16;color:#fff;padding:12px 0;font-family:Arial,sans-serif;font-size:14px;letter-spacing:.06em}
-.ticker div{display:inline-block;white-space:nowrap;animation:tick 26s linear infinite}
-@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-section{padding:56px 6vw;max-width:1200px;margin:auto}
-.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
-.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0;font-family:Arial,sans-serif}
-.tab{border:2px solid #3d5a2a;background:transparent;color:#3d5a2a;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;transition:.2s}
-.tab.on,.tab:hover{background:#3d5a2a;color:#fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.card{background:#fff;border:1px solid #e7ddd2;border-radius:12px;padding:24px;transition:transform .25s,box-shadow .25s}
-.card:hover{transform:translateY(-5px);box-shadow:0 14px 28px #0002}
-.card .cat{font-family:Arial,sans-serif;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#3d5a2a;font-weight:700}
-.hide{display:none}h2{font-size:38px;margin:8px 0 14px}
-.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
-.tile{border:0;cursor:pointer;border-radius:12px;min-height:170px;color:#fff;font-family:Georgia,serif;font-size:22px;padding:20px;text-align:left;display:flex;align-items:flex-end;transition:transform .25s}
-.tile:hover{transform:scale(1.03)}
-#light{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
-#light.open{display:flex}.lightbox{background:#fff;border-radius:14px;max-width:520px;width:100%;padding:34px;text-align:center;animation:pop .25s ease}
-@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;background:#fff;border:1px solid #e7ddd2;border-radius:14px;padding:26px}
-label{font-family:Arial,sans-serif;font-size:13px;font-weight:700;display:block}
-input,select,textarea{width:100%;margin-top:7px;padding:13px;border:1px solid #ccc;border-radius:8px;font-family:Arial,sans-serif;font-size:15px}
-input:focus,select:focus,textarea:focus{outline:2px solid #3d5a2a;border-color:#3d5a2a}
-iframe.map{width:100%;height:340px;border:0;border-radius:14px}
-footer{padding:34px 6vw;background:#211a16;color:#fff;font-family:Arial,sans-serif;line-height:1.7}
-.stickybar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:#211a16}
-.stickybar a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:17px;font-family:Arial,sans-serif;font-weight:700}
-.stickybar a.wa{background:#1e7a46}.stickybar a:hover{filter:brightness(1.15)}
-@media(max-width:600px){nav a{margin-left:12px}section{padding:42px 6vw}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}</style></head><body>
-<div class="demo">Demo concept website, not the official website. Details to be confirmed by the business.</div>
-<header><strong>The Table Theory</strong><nav><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a href="#booksec">Book</a><a href="#visit">Visit</a></nav></header>
-<main>
-<div class="hero"><div class="blob b1"></div><div class="blob b2"></div><div class="eyebrow">Noida</div><h1>The Table Theory</h1><p class="lead">Coffee, pizza, pasta and loaded nachos for easy get-togethers.</p>
-<a class="btn" href="tel:+919211228515">Call +91 92112 28515</a><a class="btn alt" href="#booksec">Book a table</a>
-<div class="chips"><span class="chip">Open daily, 8:30 AM to 11 PM</span><span class="chip">Noida</span><span class="chip">Call or WhatsApp to book</span></div></div>
-<div class="ticker"><div>The Table Theory &nbsp;•&nbsp; Noida &nbsp;•&nbsp; Open daily, 8:30 AM to 11 PM &nbsp;•&nbsp; Loaded nachos &nbsp;•&nbsp; Alfredo pasta &nbsp;•&nbsp; Cheesy pizza &nbsp;•&nbsp; Coffee &nbsp;•&nbsp; The Table Theory &nbsp;•&nbsp; Noida &nbsp;•&nbsp; Open daily, 8:30 AM to 11 PM &nbsp;•&nbsp; Loaded nachos &nbsp;•&nbsp; Alfredo pasta &nbsp;•&nbsp; Cheesy pizza &nbsp;•&nbsp; Coffee &nbsp;•&nbsp;</div></div>
-<section id="menu" class="reveal"><div class="eyebrow">On the menu</div><h2>Customer favourites</h2>
-<div class="tabs"><button class="tab on" data-f="All">All</button><button class="tab" data-f="Food">Food</button><button class="tab" data-f="Coffee">Coffee</button></div><div class="grid"><div class="card item" data-cat="Food"><div class="cat">Food</div><h3>Loaded nachos</h3><p>Made for sharing.</p></div><div class="card item" data-cat="Food"><div class="cat">Food</div><h3>Alfredo pasta</h3><p>Creamy, classic, comforting.</p></div><div class="card item" data-cat="Food"><div class="cat">Food</div><h3>Cheesy pizza</h3><p>Ask our team for today&#x27;s preparation.</p></div><div class="card item" data-cat="Coffee"><div class="cat">Coffee</div><h3>Coffee</h3><p>Ask our team for today&#x27;s selection.</p></div></div><p>Full menu and current prices are available at the cafe.</p></section>
-<section id="gallery" class="reveal"><div class="eyebrow">Gallery</div><h2>Tap to explore</h2><div class="gal"><button class="tile" style="background:#3d5a2a" data-t="Loaded nachos" data-d="Made for sharing. Open daily, 8:30 AM to 11 PM." >Loaded nachos</button><button class="tile" style="background:#211a16" data-t="Alfredo pasta" data-d="Creamy, classic, comforting. Open daily, 8:30 AM to 11 PM." >Alfredo pasta</button><button class="tile" style="background:#3d5a2a" data-t="Cheesy pizza" data-d="Ask our team for today&#x27;s preparation. Open daily, 8:30 AM to 11 PM." >Cheesy pizza</button><button class="tile" style="background:#3a3a3a" data-t="Coffee" data-d="Ask our team for today&#x27;s selection. Open daily, 8:30 AM to 11 PM." >Coffee</button></div></section>
-<section id="booksec" class="reveal"><div class="eyebrow">Book in seconds</div><h2>Reserve your table</h2>
-<form id="book"><label>Your name<input name="name" required placeholder="Full name"></label>
-<label>I would like to<select name="what"><option>book a table</option><option>Loaded nachos</option><option>Alfredo pasta</option><option>Cheesy pizza</option><option>Coffee</option></select></label>
-<label>Date<input name="date" type="date" required></label><label>Time<input name="time" type="time" required></label>
-<label>Guests<input name="guests" type="number" min="1" value="2"></label>
-<label>Note (optional)<input name="note" placeholder="Anything we should know?"></label>
-<button class="btn" type="submit" style="border:0;cursor:pointer;align-self:end">Send on WhatsApp</button></form>
-<p>This demo opens WhatsApp with your details filled in. Nothing is stored on this page.</p></section>
-<section id="visit" class="reveal"><div class="eyebrow">Visit us</div><h2>Find us in Noida</h2>
-<div class="grid"><div class="card"><h3>Address</h3><p>H 27/1A, Noida, Uttar Pradesh 201309</p></div><div class="card"><h3>Hours</h3><p>Open daily, 8:30 AM to 11 PM</p></div><div class="card"><h3>Contact</h3><p>+91 92112 28515</p></div></div>
-<p><iframe class="map" loading="lazy" title="Map to The Table Theory" src="https://www.google.com/maps?q=The%20Table%20Theory%20H%2027/1A%2C%20Noida%2C%20Uttar%20Pradesh%20201309&output=embed"></iframe></p>
-<a class="btn" href="https://www.google.com/maps/search/?api=1&query=The%20Table%20Theory%20H%2027/1A%2C%20Noida%2C%20Uttar%20Pradesh%20201309" target="_blank" rel="noopener">Get directions</a></section>
-</main>
-<footer>The Table Theory, Noida<br>H 27/1A, Noida, Uttar Pradesh 201309<br>+91 92112 28515</footer>
-<div class="stickybar"><a href="tel:+919211228515">Call now</a><a class="wa" href="https://wa.me/919211228515">WhatsApp</a></div>
-<div id="light" role="dialog" aria-label="Gallery detail"><div class="lightbox"><h2 id="lt"></h2><p id="ld"></p><button class="btn" id="lx" style="border:0;cursor:pointer">Close</button></div></div>
-<script>const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
-document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');
-document.querySelectorAll('.item').forEach(c=>c.classList.toggle('hide',t.dataset.f!=='All'&&c.dataset.cat!==t.dataset.f))});
-const light=document.getElementById('light');
-document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{document.getElementById('lt').textContent=t.dataset.t;document.getElementById('ld').textContent=t.dataset.d;light.classList.add('open')});
-light.onclick=e=>{if(e.target===light||e.target.id==='lx')light.classList.remove('open')};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')light.classList.remove('open')});
-document.getElementById('book').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
-const msg=`Hello, I would like to ${f.get('what')}. Name: ${f.get('name')}. Date: ${f.get('date')}. Time: ${f.get('time')}. Guests: ${f.get('guests')}. Note: ${f.get('note')||'-'}`;
-window.open('https://wa.me/919211228515?text='+encodeURIComponent(msg),'_blank')};</script></body></html>
+<!-- unique-design: the-table-theory | Blueprint Table | blueprint | IBM Plex Serif + IBM Plex Sans -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%231d6fb8'/><text x='50' y='66' font-size='46' text-anchor='middle' fill='white'>T</text></svg>">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf2f8;color:#102a43;font-family:'IBM Plex Sans',sans-serif;padding-bottom:64px}
+.demo{background:#102a43;color:#eaf2f8;text-align:center;padding:9px 12px;font-size:13px}
+header{position:sticky;top:0;z-index:9;background:#eaf2f8f2;backdrop-filter:blur(8px);padding:14px 6vw;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1d6fb8}
+header b{font-family:'IBM Plex Serif',serif;font-size:20px}nav a{margin-left:16px;color:#102a43;text-decoration:none;font-weight:600}
+.hero{padding:8vh 6vw;position:relative;overflow:hidden}
+h1{font-family:'IBM Plex Serif',serif;font-size:clamp(42px,8vw,92px);line-height:.95;margin:10px 0}
+h2{font-family:'IBM Plex Serif',serif;font-size:clamp(30px,5vw,52px);margin:6px 0 20px}
+.lead{font-size:clamp(18px,2.5vw,26px);line-height:1.45;max-width:640px}
+.kick{letter-spacing:.22em;text-transform:uppercase;font-weight:700;font-size:12px;color:#1d6fb8}
+.btn{display:inline-block;background:#1d6fb8;color:#fff;border:2px solid #1d6fb8;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:700;margin:8px 8px 0 0;cursor:pointer;font:inherit}
+.btn.ghost{background:transparent;color:#102a43}
+section{padding:52px 6vw;max-width:1150px;margin:auto}
+.tabs button{padding:10px 16px;border:2px solid #1d6fb8;background:transparent;color:#102a43;border-radius:8px;margin:0 8px 14px 0;cursor:pointer;font:inherit;font-weight:600}
+.tabs button.on{background:#1d6fb8;color:#fff}
+.items{display:grid;gap:16px}.items.cards,.items.grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.item{background:#ffffffcc;border:1px solid #1d6fb855;border-radius:8px;padding:22px;transition:.25s}
+.item:hover{transform:translateY(-4px);box-shadow:0 14px 30px #0002}
+.item span{color:#1d6fb8;font-weight:700;font-size:12px;letter-spacing:.15em;text-transform:uppercase}
+.items.list .item{display:flex;justify-content:space-between;align-items:center;background:transparent;border:0;border-bottom:2px dotted #1d6fb8;border-radius:0;padding:18px 4px}
+.items.rows .item{border-left:8px solid #1d6fb8}
+.items.tickets .item{border:2px dashed #1d6fb8;background:#fffdf4}
+.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.tile{height:180px;border:0;border-radius:8px;cursor:pointer;color:#fff;font:700 18px 'IBM Plex Sans';display:flex;align-items:flex-end;padding:16px;text-align:left}
+.t0{background:#1d6fb8}.t1{background:#f2b705}.t2{background:#102a43}.t3{background:#1d6fb8cc}
+.gal.arch .tile{border-radius:120px 120px 8px 8px}.gal.circles .tile{border-radius:50%;aspect-ratio:1;height:auto;align-items:center;justify-content:center;text-align:center}
+.gal.strip{grid-auto-flow:column;overflow-x:auto}.gal.strip .tile{min-width:240px}
+input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #1d6fb888;border-radius:8px;font:inherit;background:#fff}
+iframe{width:100%;height:320px;border:0;border-radius:8px;margin:14px 0 24px}
+.bar{position:fixed;bottom:0;left:0;right:0;display:flex;background:#102a43;z-index:10}
+.bar a{flex:1;text-align:center;color:#eaf2f8;padding:16px;text-decoration:none;font-weight:700}
+.reveal{opacity:0;transform:translateY(18px);transition:.6s}.reveal.in{opacity:1;transform:none}
+#lb{display:none;position:fixed;inset:0;background:#000d;color:#fff;align-items:center;justify-content:center;font-size:30px;z-index:20;cursor:pointer;padding:24px;text-align:center}
+.hero-art{font-family:'IBM Plex Serif',serif}
+/* layout: blueprint */
+.hero{background-image:linear-gradient(#1d6fb82e 1px,transparent 1px),linear-gradient(90deg,#1d6fb82e 1px,transparent 1px);background-size:28px 28px}.hero-art{font-size:100px;color:#1d6fb8}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:600px){nav{display:none}}</style></head><body>
+<div class="demo">Demo concept prepared for The Table Theory — not the official website</div>
+<header><b>The Table Theory</b><nav><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a href="#visit">Visit</a></nav></header>
+<div class="hero"><div class="hero-art" aria-hidden="true"><span>T</span></div><div class="hero-copy"><p class="kick">Noida</p><h1>The Table Theory</h1><p class="lead">Coffee, pizza, pasta and loaded nachos for easy get-togethers.</p><a class="btn" href="#menu">Explore menu</a><a class="btn ghost" href="tel:+919211228515">Call us</a></div></div><section id="menu" class="reveal"><p class="kick">On the menu</p><h2>Favourites</h2><div class="tabs"><button class="tab on" data-f="All">All</button><button class="tab" data-f="Coffee">Coffee</button><button class="tab" data-f="Food">Food</button></div><div class="items grid"><article class="item" data-cat="Food"><span>Food</span><h3>Loaded nachos</h3><p>Ask in store for today's price and availability.</p></article><article class="item" data-cat="Food"><span>Food</span><h3>Alfredo pasta</h3><p>Ask in store for today's price and availability.</p></article><article class="item" data-cat="Food"><span>Food</span><h3>Cheesy pizza</h3><p>Ask in store for today's price and availability.</p></article><article class="item" data-cat="Coffee"><span>Coffee</span><h3>Coffee</h3><p>Ask in store for today's price and availability.</p></article></div></section><section id="visit" class="reveal"><p class="kick">Visit</p><h2>Find us</h2><p class="addr">H 27/1A, Noida, Uttar Pradesh 201309</p><iframe loading="lazy" title="Map" src="https://www.google.com/maps?q=The%20Table%20Theory%20H%2027/1A%2C%20Noida%2C%20Uttar%20Pradesh%20201309&output=embed"></iframe>
+<h3>Reserve a table</h3><form id="book"><label>Your name<input name="name" required placeholder="Full name"></label><label>Date<input name="date" type="date" required></label><label>Guests<select name="what"><option>2 guests</option><option>4 guests</option><option>6+ guests</option></select></label><button class="btn" type="submit">Reserve on WhatsApp</button></form></section><section id="gallery" class="reveal"><p class="kick">Gallery</p><h2>Tap to explore</h2><div class="gal mosaic"><button class="tile t0" data-t="Loaded nachos">Loaded nachos</button><button class="tile t1" data-t="Alfredo pasta">Alfredo pasta</button><button class="tile t2" data-t="Cheesy pizza">Cheesy pizza</button><button class="tile t3" data-t="Coffee">Coffee</button></div></section>
+<div id="lb" role="dialog" aria-label="Gallery preview"></div>
+<div class="bar"><a href="tel:+919211228515">Call</a><a href="https://wa.me/919211228515">WhatsApp</a><a href="https://www.google.com/maps/search/?api=1&query=The%20Table%20Theory%20H%2027/1A%2C%20Noida%2C%20Uttar%20Pradesh%20201309">Directions</a></div>
+<script>
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('.item').forEach(c=>c.style.display=(b.dataset.f=='All'||c.dataset.cat==b.dataset.f)?'':'none')});
+let io=new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting&&x.target.classList.add('in')));document.querySelectorAll('.reveal').forEach(x=>io.observe(x));
+document.getElementById('book').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);let t='Hello The Table Theory, I would like to reserve a table. Name: '+f.get('name')+' Date: '+f.get('date')+' Guests: '+f.get('what');location.href='https://wa.me/919211228515?text='+encodeURIComponent(t)};
+let lb=document.getElementById('lb');document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{lb.textContent=t.dataset.t+' — ask in store for today\'s availability.';lb.style.display='flex'});lb.onclick=()=>lb.style.display='none';
+</script></body></html>
