@@ -2,18 +2,18 @@
 <title>WorkHub — Yash's Apps</title>
 <meta name="description" content="WorkHub: Portfolio, Study Planner, Expense Tracker, Pomodoro Focus, Weather App, Quick Notes, DSA Tracker and Resume Analyzer by Yash Sharma.">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#2b3677,#0b1026 60%);color:#fff;min-height:100vh;padding:26px 16px 40px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#4a3418,#120d08 60%);color:#fff;min-height:100vh;padding:26px 16px 40px}
 .wrap{max-width:640px;margin:0 auto}h1{margin:0;font-size:38px;text-align:center}.tag{text-align:center;opacity:.85;margin:6px 0 18px}
 .stats{display:flex;gap:10px;margin-bottom:16px}.stat{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px;text-align:center}.stat b{font-size:20px;display:block}.stat span{font-size:12px;opacity:.8}
-.row{display:flex;gap:10px;margin-bottom:12px;max-width:100%}input{flex:1 1 auto;min-width:0;padding:13px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px;outline:none}input::placeholder{color:rgba(255,255,255,.55)}
-button{cursor:pointer;border:none;border-radius:999px;font-weight:800;padding:0 18px;background:linear-gradient(180deg,#ffd98a,#ff9d2e);color:#2a1400;font-size:15px}
+.row{display:flex;gap:10px;margin-bottom:12px;max-width:100%}input{flex:1 1 auto;min-width:0;padding:13px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:16px;outline:none}input::placeholder{color:rgba(255,255,255,.55)}
+button{cursor:pointer;border:none;border-radius:12px;font-weight:800;padding:0 18px;background:linear-gradient(180deg,#ffd98a,#ff9d2e);color:#2a1400;font-size:15px}
 #randomBtn{flex:0 0 auto;white-space:nowrap;padding:0 18px}
 html,body{overflow-x:hidden}
 @media(max-width:480px){.row{gap:8px}input{padding:12px 14px}#randomBtn{padding:0 12px;font-size:14px}.iconrow{gap:6px}.iconrow button{padding:10px 2px;font-size:12px}}
 @media(max-width:360px){#randomBtn{padding:0 10px;font-size:13px}input{padding:11px 12px}}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.chip{background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.2);padding:8px 14px;font-size:14px}.chip.on{background:#ffd98a;color:#2a1400}
-.continue{margin-bottom:16px}.continue h3{margin:0 0 10px;font-size:17px}.continue .card{border-color:#ffd98a;background:linear-gradient(135deg,rgba(122,84,20,.55),rgba(20,27,61,.95))}
-.grid{display:grid;gap:13px}.card{position:relative;display:block;text-decoration:none;color:#fff;background:linear-gradient(135deg,rgba(53,66,140,.9),rgba(20,27,61,.95));border:1px solid #3d4a9e;border-radius:18px;padding:18px 52px 18px 20px}.card:active{transform:scale(.985)}
+.continue{margin-bottom:16px}.continue h3{margin:0 0 10px;font-size:17px}.continue .card{border-color:#ffd98a;background:linear-gradient(135deg,rgba(122,84,20,.55),rgba(28,20,12,.95))}
+.grid{display:grid;gap:13px}.card{position:relative;display:block;text-decoration:none;color:#fff;background:linear-gradient(135deg,rgba(74,52,24,.92),rgba(28,20,12,.96));border:1px solid #7a5518;border-radius:18px;padding:18px 52px 18px 20px}.card:active{transform:scale(.985)}
 .card b{font-size:21px;display:block;margin-bottom:3px}.card .desc{opacity:.85;font-size:14px;display:block}
 .meta{margin-top:9px;font-size:13px;font-weight:700;color:#ffd98a}.meta span{margin-right:12px}
 .fav{position:absolute;top:12px;right:12px;width:38px;height:38px;padding:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:18px}.fav.on{background:#ffd98a;color:#2a1400}
@@ -61,7 +61,7 @@ input[type=range]{accent-color:#ffb03a;width:150px}
 <div class="row"><input id="q" type="search" placeholder="🔍 Search apps…"><button id="randomBtn">🎲 Random</button></div>
 <div class="chips" id="chips"></div>
 <div class="grid" id="grid"><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div></div>
-<p class="foot"><span id="lblMadeBy">Made by</span> <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br><span id="hubFoot">WorkHub web · v4.3</span></p>
+<p class="foot"><span id="lblMadeBy">Made by</span> <a href="https://github.com/CoolYash210">Yash Sharma</a> · <a href="https://coolyash210.github.io/yash-portfolio/">Portfolio</a> · <button id="shareBtn" style="padding:4px 12px;font-size:13px">📤 Share</button><br><span id="hubFoot">WorkHub web · v4.4</span></p>
 </div>
 <script>
 const GAMES=[
@@ -138,7 +138,7 @@ function applyLang(){
  const qEl=document.getElementById('q');if(qEl)qEl.placeholder=T(_INAPP_EARLY?'search':'searchApps');
  const ht=document.getElementById('hubTitle');if(ht)ht.textContent=_INAPP_EARLY?'🎮 ArcadeHub':'🛠️ WorkHub';
  document.title=_INAPP_EARLY?'ArcadeHub — Play Free':'WorkHub — Yash\'s Apps';
- const hf=document.getElementById('hubFoot');if(hf)hf.textContent=_INAPP_EARLY?'ArcadeHub v4.3':'WorkHub web · v4.3';
+ const hf=document.getElementById('hubFoot');if(hf)hf.textContent=_INAPP_EARLY?'ArcadeHub v4.3':'WorkHub web · v4.4';
  const lb=document.getElementById('panel-leaderboard');if(lb)lb.style.display=_INAPP_EARLY?'':'none';
  const ls=document.getElementById('langSelect');if(ls)ls.value=getLang();
  const gb=document.getElementById('googleBtn');
@@ -199,13 +199,14 @@ document.getElementById('randomBtn').onclick=()=>{const pool=CATALOG;if(!pool.le
 document.getElementById('shareBtn').onclick=async()=>{const data={title:_INAPP_EARLY?'ArcadeHub':'WorkHub',text:_INAPP_EARLY?'Play free games on ArcadeHub!':'Check out Yash\'s apps on WorkHub!',url:location.href};
  if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);alert(T('linkCopied'))}catch(e){prompt('Copy link:',location.href)}}};
 /* ---- Character / Colour / Controls / Settings ---- */
-const DEF={lang:'en',name:'Player',avatar:'🦊',theme:'#2b3677',card:'glass',ctl:'floating',sens:5,vibe:true,left:false,sound:true,music:true};
+const DEF={lang:'en',name:'Player',avatar:'🦊',theme:'#4a3418',card:'glass',ctl:'floating',sens:5,vibe:true,left:false,sound:true,music:true};
 let S=Object.assign({},DEF,store.get('yashGamesSettings',{}));
+if(S.theme==='#2b3677'||S.theme==='#5b2a86')S.theme=DEF.theme;
 if(!S.lang||S.lang==='en'){try{S.lang=localStorage.getItem('arcadeLang')==='hi'?'hi':'en';}catch(e){}}
 let _applyingCloud=false;
 const saveS=()=>{store.set('yashGamesSettings',S);try{localStorage.setItem('arcadeLang',S.lang==='hi'?'hi':'en');}catch(e){}try{if(cloudUser&&!_applyingCloud)queueCloudSave();}catch(e){}};
 const AVATARS=['🦊','🐺','🦁','🐯','🤖','👾','🚀','🔥','💎','🐍','🦸','🧙'];
-const THEMES=[['#2b3677','Midnight'],['#5b2a86','Purple'],['#0f5e4d','Emerald'],['#7a1f2b','Crimson'],['#8a5a00','Gold'],['#123a5e','Ocean'],['#3a3a3a','Graphite']];
+const THEMES=[['#4a3418','Espresso'],['#0f4d4a','Teal'],['#0f5e4d','Emerald'],['#7a1f2b','Crimson'],['#8a5a00','Gold'],['#123a5e','Ocean'],['#3a3a3a','Graphite']];
 let _applyingLang=false;
 function applySettings(){
  if(!_applyingLang){_applyingLang=true;try{applyLang();}finally{_applyingLang=false;}}
@@ -214,10 +215,10 @@ function applySettings(){
  const totalPlays=Object.values(plays).reduce((a,b)=>a+b,0);
  const lvl=1+Math.floor(totalPlays/5);
  document.getElementById('pLevel').textContent=T('level')+' '+lvl+' · '+(lvl<3?T('beginner'):lvl<6?T('player'):lvl<10?T('pro'):T('legend'))+' · '+totalPlays+' '+T('plays');
- document.body.style.background='radial-gradient(1000px 500px at 50% -10%,'+S.theme+',#0b1026 60%)';
+ document.body.style.background='radial-gradient(1000px 500px at 50% -10%,'+S.theme+',#120d08 60%)';
  document.querySelectorAll('.card').forEach(c=>{
    c.style.boxShadow=S.card==='neon'?'0 0 18px rgba(255,176,58,.45)':'none';
-   c.style.background=S.card==='solid'?'#1a224d':'linear-gradient(135deg,rgba(53,66,140,.9),rgba(20,27,61,.95))';});
+   c.style.background=S.card==='solid'?'#241a10':'linear-gradient(135deg,rgba(74,52,24,.92),rgba(28,20,12,.96))';});
  const _ni=document.getElementById('nameInput');if(document.activeElement!==_ni)_ni.value=S.name;
  document.getElementById('cardStyle').value=S.card;
  document.getElementById('ctlType').value=S.ctl;
