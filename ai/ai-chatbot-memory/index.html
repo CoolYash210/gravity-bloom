@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MemoryChat — AI Chatbot with Memory</title><meta name="description" content="A browser AI chatbot that remembers your name, preferences and conversation. Built by Yash Sharma.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#f3efe6;color:#1d2420}
+header{padding:28px 20px 10px;max-width:860px;margin:auto}h1{font-size:42px;margin:0}h1 span{color:#0f766e}
+.sub{color:#5b665f;font-family:Arial,sans-serif}
+main{max-width:860px;margin:auto;padding:16px 20px 40px}
+.card{background:#fffdf7;border:1px solid #ddd3bd;border-radius:18px;overflow:hidden;box-shadow:0 12px 30px rgba(60,50,20,.08)}
+#log{height:52vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:78%;padding:12px 16px;border-radius:16px;font-family:Arial,sans-serif;line-height:1.5;white-space:pre-wrap}
+.bot{background:#e6f2ef;align-self:flex-start;border-bottom-left-radius:4px}
+.user{background:#1d2420;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px 14px}
+.chip{border:1px solid #0f766e;color:#0f766e;background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;font-family:Arial}
+form{display:flex;gap:10px;padding:16px;border-top:1px solid #eee3cb}
+input{flex:1;padding:14px;border:1px solid #ccc;border-radius:12px;font-size:16px}
+button.send{background:#0f766e;color:#fff;border:0;border-radius:12px;padding:0 22px;font-size:16px;cursor:pointer}
+.memory{margin-top:16px;background:#1d2420;color:#d9e8e2;border-radius:16px;padding:18px;font-family:Arial}
+.memory b{color:#fff}.memory button{background:transparent;color:#fca5a5;border:1px solid #fca5a5;border-radius:8px;padding:6px 10px;cursor:pointer}
+footer{text-align:center;color:#777;font-family:Arial;padding:20px}
+</style></head><body>
+<header><h1>Memory<span>Chat</span></h1><p class="sub">An AI chatbot that remembers you — your name, likes and goals stay saved in your browser, even after you close the tab. No sign-up, no server.</p></header>
+<main>
+<div class="card">
+<div id="log" aria-live="polite"></div>
+<div class="chips">
+<button class="chip">My name is Yash</button><button class="chip">I like cricket</button>
+<button class="chip">What is my name?</button><button class="chip">Tell me a joke</button>
+<button class="chip">What time is it?</button><button class="chip">Help</button>
+</div>
+<form id="form"><input id="input" placeholder="Type a message… try: my name is …" autocomplete="off"><button class="send">Send</button></form>
+</div>
+<div class="memory"><b>What I remember about you</b><p id="memText">Nothing yet. Tell me your name or something you like.</p><button id="forget">Forget everything</button></div>
+</main>
+<footer>Built by Yash Sharma · BCA (AI &amp; ML) student · <a href="https://github.com/CoolYash210">GitHub</a></footer>
+<script>
+const log=document.getElementById('log'),input=document.getElementById('input');
+let mem=JSON.parse(localStorage.getItem('memorychat')||'{}');
+let history=JSON.parse(localStorage.getItem('memorychat-history')||'[]');
+const jokes=["Why do programmers prefer dark mode? Because light attracts bugs.","I told my computer I needed a break. Now it won't stop sending me KitKat ads.","Why did the developer go broke? He used up all his cache."];
+function save(){localStorage.setItem('memorychat',JSON.stringify(mem));localStorage.setItem('memorychat-history',JSON.stringify(history.slice(-40)));renderMem()}
+function renderMem(){const p=[];if(mem.name)p.push('Name: '+mem.name);if(mem.likes)p.push('Likes: '+mem.likes.join(', '));if(mem.goal)p.push('Goal: '+mem.goal);if(mem.city)p.push('City: '+mem.city);
+document.getElementById('memText').textContent=p.length?p.join(' · '):'Nothing yet. Tell me your name or something you like.'}
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;history.push({text,who});save()}
+function reply(raw){
+ const t=raw.toLowerCase().trim();let m;
+ if(m=t.match(/my name is ([a-z ]+)/)){mem.name=m[1].trim().replace(/\b\w/g,c=>c.toUpperCase());return `Nice to meet you, ${mem.name}! I'll remember that.`}
+ if(m=t.match(/i (?:like|love) (.+)/)){mem.likes=mem.likes||[];const x=m[1].replace(/[.!]$/,'');if(!mem.likes.includes(x))mem.likes.push(x);return `Noted — you like ${x}. Saved to memory.`}
+ if(m=t.match(/my goal is (.+)/)){mem.goal=m[1];return `Great goal: ${mem.goal}. I'll keep it in mind.`}
+ if(m=t.match(/i live in ([a-z ]+)/)){mem.city=m[1].trim();return `${mem.city} — saved.`}
+ if(/what is my name|who am i/.test(t))return mem.name?`You are ${mem.name}. I remembered!`:"You haven't told me yet. Try: my name is …";
+ if(/what do i like/.test(t))return mem.likes?`You like ${mem.likes.join(', ')}.`:"Tell me something you like first.";
+ if(/joke/.test(t))return jokes[Math.floor(Math.random()*jokes.length)];
+ if(/time/.test(t))return 'It is '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';
+ if(/date|today/.test(t))return 'Today is '+new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+ if(/calculate|what is [\d+\-*/(). ]+\??$/.test(t)){const expr=t.replace(/calculate|what is|\?/g,'').trim();if(/^[\d+\-*/(). ]+$/.test(expr)){try{return expr+' = '+Function('return('+expr+')')()}catch(e){}}}
+ if(/^(hi|hello|hey)\b/.test(t))return mem.name?`Hello again, ${mem.name}! How can I help?`:"Hello! Tell me your name and I'll remember it.";
+ if(/help/.test(t))return "Try:\n• my name is …\n• I like …\n• my goal is …\n• I live in …\n• what is my name?\n• calculate 45*12\n• tell me a joke";
+ if(/thank/.test(t))return "You're welcome"+(mem.name?', '+mem.name:'')+"!";
+ if(/bye/.test(t))return "Bye"+(mem.name?', '+mem.name:'')+"! I'll remember you next time.";
+ return "I understood that"+(mem.name?', '+mem.name:'')+". I'm a small on-device bot — try asking for help to see what I can do.";
+}
+function send(text){if(!text.trim())return;add(text,'user');input.value='';
+ const typing=document.createElement('div');typing.className='msg bot';typing.textContent='…';log.appendChild(typing);log.scrollTop=log.scrollHeight;
+ setTimeout(()=>{typing.remove();add(reply(text),'bot')},450)}
+document.getElementById('form').onsubmit=e=>{e.preventDefault();send(input.value)};
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>send(c.textContent));
+document.getElementById('forget').onclick=()=>{mem={};history=[];save();log.innerHTML='';add("Memory cleared. We start fresh — what's your name?",'bot')};
+if(history.length){history.forEach(h=>{const d=document.createElement('div');d.className='msg '+h.who;d.textContent=h.text;log.appendChild(d)});log.scrollTop=log.scrollHeight;
+ const d=document.createElement('div');d.className='msg bot';d.textContent=mem.name?`Welcome back, ${mem.name}! I remembered you.`:'Welcome back!';log.appendChild(d)}
+else add("Hi! I'm MemoryChat. Tell me your name, what you like, or your goal — I'll remember it even after you close this tab.",'bot');
+renderMem();
+</script></body></html>

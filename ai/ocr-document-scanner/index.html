@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScanText — OCR Document Scanner</title><meta name="description" content="Extract text from images in your browser with OCR. Built by Yash Sharma.">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#101820;color:#e8eef2}
+header{max-width:980px;margin:auto;padding:34px 20px 8px}h1{font-family:Georgia,serif;font-size:44px;margin:0}h1 span{color:#f59e0b}
+.sub{color:#9fb0bc;max-width:640px;line-height:1.6}
+main{max-width:980px;margin:auto;padding:18px 20px 44px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+.panel{background:#18242f;border:1px solid #2a3a47;border-radius:18px;padding:20px}
+#drop{border:2px dashed #476173;border-radius:14px;padding:34px 16px;text-align:center;cursor:pointer}
+#drop.over{border-color:#f59e0b;background:#1e2c38}
+#preview{max-width:100%;border-radius:12px;margin-top:14px;display:none}
+select,button{font-size:15px;border-radius:10px;padding:11px 14px}
+select{background:#0d141b;color:#fff;border:1px solid #476173}
+button{background:#f59e0b;border:0;font-weight:bold;cursor:pointer}
+button.ghost{background:transparent;color:#e8eef2;border:1px solid #476173}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+#bar{height:10px;background:#0d141b;border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+#fill{height:100%;width:0;background:#f59e0b;transition:width .3s}
+#status{color:#9fb0bc;min-height:22px}
+textarea{width:100%;height:340px;background:#0d141b;color:#e8eef2;border:1px solid #2a3a47;border-radius:12px;padding:14px;font-size:15px;line-height:1.6}
+.stats{color:#9fb0bc;font-size:14px}
+footer{text-align:center;color:#7d8f9c;padding:22px}footer a{color:#f59e0b}
+</style></head><body>
+<header><h1>Scan<span>Text</span></h1><p class="sub">Turn a photo of a document, book page or screenshot into editable text. OCR runs in your browser with Tesseract.js — your image is never uploaded to a server.</p></header>
+<main>
+<section class="panel">
+<div id="drop"><strong>Drop an image here</strong><br>or click to choose a file<br><small>JPG, PNG, WebP</small></div>
+<input type="file" id="file" accept="image/*" hidden>
+<img id="preview" alt="Selected document">
+<div class="row">
+<label>Language <select id="lang"><option value="eng">English</option><option value="hin">Hindi</option><option value="eng+hin">English + Hindi</option></select></label>
+<button id="scan" disabled>Extract text</button>
+</div>
+<div id="bar"><div id="fill"></div></div><p id="status">Choose an image to start.</p>
+</section>
+<section class="panel">
+<textarea id="out" placeholder="Extracted text will appear here. You can edit it before copying."></textarea>
+<p class="stats" id="stats">0 words · 0 characters</p>
+<div class="row"><button id="copy" class="ghost">Copy text</button><button id="download" class="ghost">Download .txt</button><button id="clear" class="ghost">Clear</button></div>
+</section>
+</main>
+<footer>Built by Yash Sharma · BCA (AI &amp; ML) student · <a href="https://github.com/CoolYash210">GitHub</a></footer>
+<script>
+const drop=document.getElementById('drop'),file=document.getElementById('file'),preview=document.getElementById('preview'),
+scan=document.getElementById('scan'),out=document.getElementById('out'),status=document.getElementById('status'),
+bar=document.getElementById('bar'),fill=document.getElementById('fill');let current=null;
+function setFile(f){if(!f||!f.type.startsWith('image/')){status.textContent='Please choose an image file.';return}
+ current=f;preview.src=URL.createObjectURL(f);preview.style.display='block';scan.disabled=false;
+ status.textContent='Ready: '+f.name+' ('+Math.round(f.size/1024)+' KB)'}
+drop.onclick=()=>file.click();file.onchange=()=>setFile(file.files[0]);
+['dragover','dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.toggle('over',ev==='dragover');if(ev==='drop')setFile(e.dataTransfer.files[0])}));
+document.addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f)setFile(f)});
+function stats(){const v=out.value.trim();document.getElementById('stats').textContent=(v?v.split(/\s+/).length:0)+' words · '+out.value.length+' characters'}
+out.oninput=stats;
+scan.onclick=async()=>{if(!current)return;scan.disabled=true;bar.style.display='block';fill.style.width='5%';status.textContent='Loading OCR engine…';
+ try{const {data}=await Tesseract.recognize(current,document.getElementById('lang').value,{logger:m=>{
+   if(m.status==='recognizing text'){fill.style.width=Math.round(m.progress*100)+'%';status.textContent='Reading text… '+Math.round(m.progress*100)+'%'}}});
+  out.value=data.text.trim();stats();
+  status.textContent=out.value?('Done. Confidence: '+Math.round(data.confidence)+'%'):'No text found. Try a sharper, straighter photo.';
+ }catch(e){status.textContent='OCR failed. Check your connection and try again.'}
+ scan.disabled=false;setTimeout(()=>bar.style.display='none',600)};
+document.getElementById('copy').onclick=async()=>{await navigator.clipboard.writeText(out.value);status.textContent='Copied to clipboard.'};
+document.getElementById('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.value],{type:'text/plain'}));a.download='scantext.txt';a.click()};
+document.getElementById('clear').onclick=()=>{out.value='';stats();status.textContent='Cleared.'};
+</script></body></html>

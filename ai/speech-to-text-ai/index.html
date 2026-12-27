@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoiceNote AI — Speech to Text</title><meta name="description" content="Dictate notes in English or Hindi and turn speech into text in your browser. Built by Yash Sharma.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Verdana,sans-serif;background:#fdf6ec;color:#33261a}
+header{max-width:860px;margin:auto;padding:36px 20px 6px;text-align:center}
+h1{font-family:Georgia,serif;font-size:46px;margin:0}h1 span{color:#c2410c}
+.sub{color:#7a6653;line-height:1.6}
+main{max-width:860px;margin:auto;padding:18px 20px 44px}
+.card{background:#fff;border:1px solid #ecdcc4;border-radius:22px;padding:24px;box-shadow:0 14px 34px rgba(120,80,30,.10)}
+#mic{width:110px;height:110px;border-radius:50%;border:0;background:#c2410c;color:#fff;font-size:17px;font-weight:bold;cursor:pointer;display:block;margin:8px auto}
+#mic.live{background:#15803d;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(21,128,61,.45)}100%{box-shadow:0 0 0 26px rgba(21,128,61,0)}}
+#status{text-align:center;color:#7a6653;min-height:24px}
+#interim{text-align:center;color:#b08968;font-style:italic;min-height:24px}
+textarea{width:100%;height:240px;border:1px solid #e5d3b3;border-radius:14px;padding:16px;font-size:17px;line-height:1.65;font-family:Georgia,serif}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+button.act,select{padding:11px 16px;border-radius:10px;border:1px solid #d8bd93;background:#fff8ee;cursor:pointer;font-size:15px}
+.stats{text-align:center;color:#7a6653;font-size:14px}
+.note{background:#fff3df;border-radius:14px;padding:14px 18px;color:#6b5138;line-height:1.6;margin-top:16px}
+footer{text-align:center;color:#9a8468;padding:20px}footer a{color:#c2410c}
+</style></head><body>
+<header><h1>VoiceNote <span>AI</span></h1><p class="sub">Speak, and watch your words become text. Works in English and Hindi — perfect for class notes, ideas and drafts. Nothing is recorded or stored on a server.</p></header>
+<main>
+<div class="card">
+<button id="mic">Start</button>
+<p id="status">Tap Start and allow microphone access.</p>
+<p id="interim"></p>
+<textarea id="out" placeholder="Your dictated text will appear here. You can also type and edit."></textarea>
+<p class="stats" id="stats">0 words</p>
+<div class="row">
+<select id="lang"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="en-US">English (US)</option></select>
+<button class="act" id="copy">Copy</button><button class="act" id="download">Download .txt</button>
+<button class="act" id="speak">Read aloud</button><button class="act" id="clear">Clear</button>
+</div>
+</div>
+<div class="note"><strong>Tip:</strong> Say “full stop”, “comma” or “new line” while dictating and VoiceNote AI will add punctuation for you. Best in Chrome on Android or desktop.</div>
+</main>
+<footer>Built by Yash Sharma · BCA (AI &amp; ML) student · <a href="https://github.com/CoolYash210">GitHub</a></footer>
+<script>
+const mic=document.getElementById('mic'),out=document.getElementById('out'),status=document.getElementById('status'),interim=document.getElementById('interim');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
+out.value=localStorage.getItem('voicenote')||'';
+function stats(){const v=out.value.trim();document.getElementById('stats').textContent=(v?v.split(/\s+/).length:0)+' words · saved automatically in this browser';localStorage.setItem('voicenote',out.value)}
+out.oninput=stats;stats();
+function punctuate(s){return s.replace(/\bfull stop\b/gi,'.').replace(/\bcomma\b/gi,',').replace(/\bquestion mark\b/gi,'?').replace(/\bnew line\b/gi,'\n').replace(/\s+([.,?])/g,'$1')}
+if(!SR){status.textContent='Speech recognition is not supported in this browser. Please open this page in Chrome.';mic.disabled=true}
+mic.onclick=()=>{
+ if(listening){rec.stop();return}
+ rec=new SR();rec.lang=document.getElementById('lang').value;rec.continuous=true;rec.interimResults=true;
+ rec.onstart=()=>{listening=true;mic.textContent='Stop';mic.classList.add('live');status.textContent='Listening… speak now.'};
+ rec.onresult=e=>{let live='';
+  for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];
+   if(r.isFinal){let text=punctuate(r[0].transcript.trim());text=text.charAt(0).toUpperCase()+text.slice(1);
+    out.value+=(out.value&&!out.value.endsWith('\n')?' ':'')+text;stats()}
+   else live+=r[0].transcript}
+  interim.textContent=live};
+ rec.onerror=e=>{status.textContent=e.error==='not-allowed'?'Microphone permission was blocked. Allow it in browser settings and try again.':'Stopped: '+e.error};
+ rec.onend=()=>{listening=false;mic.textContent='Start';mic.classList.remove('live');interim.textContent='';if(status.textContent.startsWith('Listening'))status.textContent='Stopped. Tap Start to continue.'};
+ rec.start()};
+document.getElementById('copy').onclick=async()=>{await navigator.clipboard.writeText(out.value);status.textContent='Copied to clipboard.'};
+document.getElementById('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.value],{type:'text/plain'}));a.download='voicenote.txt';a.click()};
+document.getElementById('clear').onclick=()=>{out.value='';stats();status.textContent='Cleared.'};
+document.getElementById('speak').onclick=()=>{if(!out.value.trim())return;const u=new SpeechSynthesisUtterance(out.value);u.lang=document.getElementById('lang').value;speechSynthesis.cancel();speechSynthesis.speak(u)};
+</script></body></html>
