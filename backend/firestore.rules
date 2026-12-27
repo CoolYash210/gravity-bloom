@@ -1,7 +1,7 @@
 // Proposed Firestore rules for arcadehub-c65c3 (Spark/free).
 // DO NOT publish blindly: review diff in README.md first, confirm owner
 // email list, then Firebase Console > Firestore > Rules > Publish.
-// Generated catalog prices: 128 products from gadgetwala-gh/store
+// Generated catalog prices: 130 products from gadgetwala-gh/store
 // (regenerate when products/prices change: backend/generate-rules note in README).
 rules_version = '2';
 service cloud.firestore {
@@ -238,7 +238,9 @@ service cloud.firestore {
         'tire-pressure-monitor-valve-stem-caps-pack-of-4': 305,
         'u-shape-travel-neck-pillow-eye-mask-set-blue': 257,
         'vacuum-storage-bags-pack-of-5-hand-pump': 407,
-        'non-contact-infrared-thermometer-gun': 799
+        'non-contact-infrared-thermometer-gun': 799,
+        'lazy-susan-360-rotating-organizer-tray': 287,
+        'portable-dog-paw-cleaner-cup': 310
       };
     }
     function validOrderItems(items) {
