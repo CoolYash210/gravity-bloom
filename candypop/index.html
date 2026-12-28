@@ -677,6 +677,17 @@ body.sprites-on .candy.fish .shape{background-image:none}
  padding:10px 14px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;
  transition:opacity .25s ease,transform .25s cubic-bezier(.34,1.5,.64,1)}
 #tutToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* ===== v5.1 bugfix: banner chhota upar, booster hint bar, score stable ===== */
+#comboTxt{align-items:flex-start!important;padding-top:6%!important}
+#comboTxt .comboPill{padding:5px 18px!important;font-size:clamp(19px,5.5vw,28px)!important;background:rgba(58,4,42,.55)!important;border-width:2px!important;box-shadow:0 6px 16px rgba(0,0,0,.35)!important}
+#comboTxt.show{animation:comboJuice51 .75s cubic-bezier(.34,1.5,.64,1) forwards!important}
+@keyframes comboJuice51{0%{opacity:0;transform:scale(.6) translateY(-8px)}30%{opacity:1;transform:scale(1.08)}55%{transform:scale(1)}100%{opacity:0;transform:translateY(-16px) scale(.96)}}
+#boosterHint{display:none;margin:8px auto 0;max-width:96%;padding:8px 14px;border-radius:999px;background:rgba(58,4,42,.82);color:#ffe082;font-weight:900;font-size:14px;text-align:center;border:2px solid #ffd54f}
+#boosterHint.show{display:block}
+.controls .iconbtn.wide{flex-direction:column;gap:0;height:52px!important;min-width:56px;padding:3px 8px;line-height:1.1}
+.controls .bLab{font-size:10px;font-weight:900;opacity:.92}
+.hud .val{font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.candy.boosterTarget{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 12px #ffd54f) brightness(1.25)!important;transform:scale(1.14);z-index:5}
 </style>
 </head>
 <body>
@@ -715,7 +726,7 @@ body.sprites-on .candy.fish .shape{background-image:none}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v5.0 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v5.1 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -727,7 +738,7 @@ body.sprites-on .candy.fish .shape{background-image:none}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div><button class="iconbtn wide" id="mapJumpCurrent" aria-label="Jump to current level">◎ Current</button>
-    <div class="foot">Candy Pop Mania v5.0 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v5.1 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -780,13 +791,13 @@ body.sprites-on .candy.fish .shape{background-image:none}
     <div id="goalBar"></div><div id="starProg"><div id="starProgFill"></div><span class="spStar" style="left:34%">⭐</span><span class="spStar" style="left:67%">⭐</span><span class="spStar" style="left:98%">⭐</span></div>
     <div id="boardWrap"><div id="board"><div id="grid"></div><canvas id="fxCanvas"></canvas><div id="fx"></div><div id="dragArrow">➤</div><div id="comboTxt"></div><div id="tutToast"></div></div></div>
     <div class="controls">
-      <button class="iconbtn wide" id="hammerBtn" data-booster="lollipop_hammer" data-scope="inGame">🔨 <span id="hammerCt">0</span></button>
-      <button class="iconbtn wide" id="shuffleBtn">⇄ <span id="shuffleLab">Shuffle</span> <span id="shuffleCt">0</span></button>
-      <button class="iconbtn wide" id="movesBtn">+5 <span id="movesCt">0</span></button>
-      <button class="iconbtn wide" id="freeSwitchBtn" data-booster="free_switch" data-scope="inGame">🔀 <span id="freeSwitchCt">0</span></button>
-      <button class="iconbtn wide" id="brushBtn" data-booster="color_brush" data-scope="inGame">🖌️ <span id="brushCt">0</span></button>
-      <button class="iconbtn wide" id="restartBtn">↻ <span id="restartLab">Restart</span></button>
-    </div>
+      <button class="iconbtn wide" id="hammerBtn" aria-label="Hammer booster">🔨 <span id="hammerCt">0</span><span class="bLab">Hammer</span></button>
+      <button class="iconbtn wide" id="shuffleBtn" aria-label="Shuffle booster">⇄ <span id="shuffleCt">0</span><span class="bLab" id="shuffleLab">Shuffle</span></button>
+      <button class="iconbtn wide" id="movesBtn" aria-label="Extra moves booster">+5 <span id="movesCt">0</span><span class="bLab">Moves</span></button>
+      <button class="iconbtn wide" id="freeSwitchBtn" aria-label="Free switch booster">🔀 <span id="freeSwitchCt">0</span><span class="bLab">Switch</span></button>
+      <button class="iconbtn wide" id="brushBtn" aria-label="Striped brush booster">🖌️ <span id="brushCt">0</span><span class="bLab">Striped</span></button>
+      <button class="iconbtn wide" id="restartBtn">↻<span class="bLab" id="restartLab">Restart</span></button>
+    </div><div id="boosterHint"></div>
   </div>
 </div>
 
@@ -3043,7 +3054,7 @@ const $=id=>document.getElementById(id);
 const R=8,C=8;
 /*PURE-START*/
 const TOTAL_LEVELS=10000,EP_SIZE=20;
-const GAME_VERSION="5.0",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
+const GAME_VERSION="5.1",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const EP_A=["Candy","Sugar","Jelly","Lollipop","Cupcake","Bubblegum","Caramel","Marshmallow","Peppermint","Frosting","Gummy","Chocolate","Rainbow","Honey","Berry","Vanilla","Toffee","Sherbet","Meringue","Bonbon","Sprinkle","Licorice","Pudding","Waffle","Donut"];
 const EP_B=["Meadows","Mountains","Beach","Forest","Castle","Village","Harbour","Gardens","Caves","Island","Valley","Bakery","Market","Lagoon","Summit","Orchard","Falls","Desert","Reef","Tower"];
@@ -3262,7 +3273,7 @@ if(!window.GameHubBridge.onCue)window.GameHubBridge.onCue=function(name,data){};
 let board=[],jelly=[],frost=[],locks=[],blockerType=[],hole=[],cur=null,score=0,movesLeft=0;
 let dropperCol=-1,dropperKind="",cherriesSpawned=0,dropperDoneMove=-1;
 let collected={},jellyLeft=0,cherriesGot=0,orderGot={striped:0,wrapped:0,bomb:0,fish:0};
-let busy=false,selected=null,hintCells=null,hintTimer=null,lastSwap=null,over=false,hammerMode=false,freeSwitchMode=false,brushMode=false,rescueUsed=false,lifeDeducted=false;
+let busy=false,selected=null,hintCells=null,hintTimer=null,lastSwap=null,over=false,hammerMode=false,freeSwitchMode=false,brushMode=false,brushTarget=null,rescueUsed=false,lifeDeducted=false;
 let levelRng=Math.random,movesUsed=0,bufferedMove=null;
 function emitTelemetry(endReason){try{const payload={level:cur?cur.n:0,seed:cur?cur.seed:0,movesUsed,score,endReason,ts:Date.now()};HostBridgeInst.emit("TELEMETRY",payload);if(window.GameHubBridge.onCue)window.GameHubBridge.onCue("telemetry",payload);}catch(e){}}
 const L=()=>I18N[save.lang]||I18N.en;
@@ -3355,7 +3366,7 @@ let inputState="IDLE"; // IDLE | SWAPPING | RESOLVING | FALLING | SHUFFLING
 function setState(st){inputState=st;window.__candyState=st;try{AnimEngine.transition(st);}catch(e){}}
 const rnd=n=>Math.floor(Math.random()*n);
 /* ---------- game state (declared earlier, before HUD binding) ---------- */
-const key=(r,c)=>r+","+c;
+const key=(r,c)=>r+","+c;const fmtN=n=>Number(n||0).toLocaleString("en-IN");
 const inB=(r,c)=>r>=0&&r<R&&c>=0&&c<C;
 const isFixed=(r,c)=>!inB(r,c)||(hole[r]&&hole[r][c])||frost[r][c]>0||locks[r][c];
 const isHole=(r,c)=>!!(hole[r]&&hole[r][c]);
@@ -3601,13 +3612,21 @@ function render(){
  $("grid").innerHTML=html;
  $("movesVal").textContent=movesLeft;
  $("movesVal").classList.toggle("low",movesLeft<=5&&!over);
- if(render._lastScore!==score){render._lastScore=score;
-  const sv=$("scoreVal");sv.classList.remove("popVal");void sv.offsetWidth;sv.classList.add("popVal");}
- (function(){const el=$("scoreVal"),from=+(el.dataset.v||0);el.dataset.v=score;
-  if(from===score||save.motion==="reduced"){el.textContent=score;return;}
-  const t0=performance.now();(function step(now){const k=Math.min(1,(now-t0)/380);
-   el.textContent=Math.round(from+(score-from)*(1-Math.pow(1-k,3)));
-   if(k<1&&+el.dataset.v===score)requestAnimationFrame(step);})(t0);})();
+ /* v5.1 score fix: ek hi animation, purani cancel — overlap/garbled numbers khatam */
+ (function(){const el=$("scoreVal");if(!el)return;
+  const target=score,shown=+(el.dataset.shown||0);
+  if(render._scoreTarget===target)return; /* same score par dobara render = kuch nahi */
+  render._scoreTarget=target;render._lastScore=target;
+  el.classList.remove("popVal");void el.offsetWidth;el.classList.add("popVal");
+  if(render._scoreRaf)cancelAnimationFrame(render._scoreRaf);
+  if(shown===target||save.motion==="reduced"){el.dataset.shown=target;el.textContent=fmtN(target);return;}
+  const t0=performance.now(),from=shown;
+  const step=now=>{const k=Math.min(1,(now-t0)/380);
+   const v=Math.round(from+(target-from)*(1-Math.pow(1-k,3)));
+   el.dataset.shown=v;el.textContent=fmtN(v);
+   if(k<1)render._scoreRaf=requestAnimationFrame(step);
+   else{el.dataset.shown=target;el.textContent=fmtN(target);render._scoreRaf=null;}};
+  render._scoreRaf=requestAnimationFrame(step);})();
  if(cur){const gs=goalSummary(cur);$("targetLab").textContent=gs.label;$("targetVal").textContent=gs.value;}
  $("hammerCt").textContent=save.boosters.hammer;
  $("shuffleCt").textContent=save.boosters.shuffle;
@@ -3651,13 +3670,14 @@ let _toastTimer=null;function toast(msg){const e=$("toast");if(!e)return;e.textC
 function comboText(txt){AnimEngine.emitCue("banner",{text:txt});const e=$("comboTxt");e.innerHTML='<span class="comboPill"></span>';e.firstChild.textContent=txt;e.classList.remove("show");void e.offsetWidth;e.classList.add("show");}
 /* ---------- clearing / specials ---------- */
 let pendingWrapped=[]; // second 3x3 blasts queued after gravity
-function expandClears(clear){
+function expandClears(clear,preActivated){
  const queue=[...clear],seen=new Set(clear);
+ const pre=preActivated||new Set(); /* v5.1: combo me pehle se activate hue specials dobara nahi phatenge */
  const add=(rr,cc)=>{if(!inB(rr,cc))return;const kk=key(rr,cc);
    if(!seen.has(kk)){seen.add(kk);clear.add(kk);queue.push(kk);}};
  while(queue.length){
   const[r,c]=queue.pop().split(",").map(Number),cell=board[r][c];
-  if(frost[r][c]>0||!cell)continue;
+  if(frost[r][c]>0||!cell||pre.has(key(r,c)))continue;
   if(cell.s===1){spawnBeam(r,c,true,(r+c)*15);haptic(30);for(let cc=0;cc<C;cc++)add(r,cc);}
   else if(cell.s===2){spawnBeam(r,c,false,(r+c)*15);haptic(30);for(let rr=0;rr<R;rr++)add(rr,c);}
   else if(cell.s===5){const tgt=fishTarget(seen);if(tgt){flyFish([r,c],tgt);add(tgt[0],tgt[1]);}haptic(35);}
@@ -3699,10 +3719,37 @@ function gravity(){
    }
   }
  }
+ /* v5.1 cherry fix: blocker/hole ke upar atki cherry diagonal fislegi,
+    warna level 9 jaisi jagah cherry hamesha ke liye atak jati thi */
+ for(let pass=0;pass<R;pass++){
+  let moved=false;
+  for(let r=R-2;r>=0;r--)for(let c=0;c<C;c++){
+   const cell=board[r][c];
+   if(!cell||cell.t!==-2)continue;
+   if(!isFixed(r+1,c)&&!board[r+1][c])continue; /* seedha gir sakti hai, gravity sambhalegi */
+   for(const dc of[(r+c)%2?1:-1,(r+c)%2?-1:1]){
+    const nc=c+dc;
+    if(inB(r+1,nc)&&!isFixed(r+1,nc)&&!board[r+1][nc]&&!isFixed(r,nc)){
+     board[r+1][nc]=cell;board[r][c]=null;
+     fallSet.add(key(r+1,nc));fallDist[key(r+1,nc)]=1;moved=true;break;}
+   }
+  }
+  if(!moved)break;
+  /* diagonal ke baad khali jagah bharo bina cherry ko wapas upar kiye */
+  for(let c=0;c<C;c++){let write=R-1;
+   for(let r=R-1;r>=0;r--){
+    if(isFixed(r,c)){write=r-1;continue;}
+    if(board[r][c]){if(write!==r){board[write][c]=board[r][c];board[r][c]=null;
+      fallSet.add(key(write,c));fallDist[key(write,c)]=write-r;}write--;}
+   }
+   for(let r=write;r>=0;r--)if(!isFixed(r,c)&&!board[r][c]){
+    board[r][c]=newCandy();spawnSet.add(key(r,c));fallSet.add(key(r,c));fallDist[key(r,c)]=2;}
+  }
+ }
 }
-async function applyClears(clear,cascade,keep,extraWrapped){
+async function applyClears(clear,cascade,keep,extraWrapped,preActivated){
  pendingWrapped=extraWrapped?extraWrapped.slice():[];
- clear=expandClears(new Set(clear));
+ clear=expandClears(new Set(clear),preActivated);
  if(keep)clear.delete(key(keep[0],keep[1]));
  // cherries are blast-proof; locked candies unlock instead of popping
  for(const k of[...clear]){
@@ -3841,20 +3888,31 @@ async function specialSwap(a,b){
  const addColor=t=>{for(let r=0;r<R;r++)for(let c=0;c<C;c++)
    if(board[r][c]&&board[r][c].t===t)clear.add(key(r,c));};
  const fishCount=(ca.s===5?1:0)+(cb.s===5?1:0);
- if(fishCount===2){ /* fish+fish: 3 fish fly to 3 targets */
+ /* v5.1: dono swapped candies pre-activated — expandClears inhe dobara
+    trigger nahi karega (pehle fish+fish 5 target kha raha tha, fish+wrapped
+    double blast ho raha tha). Fish ka target hamesha clear se bahar ka hoga. */
+ const pre=new Set(clear);
+ if(fishCount===2){ /* fish+fish: exactly 3 fish, 3 targets */
   const excl=new Set(clear);
   for(let i=0;i<3;i++){const tgt=fishTarget(excl);if(tgt){excl.add(key(tgt[0],tgt[1]));clear.add(key(tgt[0],tgt[1]));flyFish(b,tgt);}}
-  comboText("🐠🐠🐠");
+  comboText("🐠🐠🐠 x3");
  }else if(fishCount===1){
   const fish=ca.s===5?ca:cb,other=ca.s===5?cb:ca;
-  const tgt=fishTarget(new Set(clear))||b;
-  flyFish(ca.s===5?a:b,tgt);clear.add(key(tgt[0],tgt[1]));
+  const fishPos=ca.s===5?b:a; /* swap ke baad fish dusri jagah hai */
+  const tgt=fishTarget(new Set(clear));
   if(other.s===3){addColor(fish.t);comboText("🐠💣");}
-  else if(other.s===1||other.s===2){addRow(tgt[0]);addCol(tgt[1]);spawnBeam(tgt[0],tgt[1],true,0);spawnBeam(tgt[0],tgt[1],false,15);comboText("🐠⚡");}
-  else if(other.s===4){addBox(tgt[0],tgt[1],1);comboText("🐠🎀");
-   spawnBeam(b[0],b[1],true,0);sSpecial();haptic(70);await wait(60);
-   await applyClears(clear,2,null,[tgt]);await resolveBoard();return;}
-  else comboText("🐠");
+  else if(other.s===1||other.s===2){
+   if(tgt){flyFish(fishPos,tgt);addRow(tgt[0]);addCol(tgt[1]);
+    spawnBeam(tgt[0],tgt[1],true,0);spawnBeam(tgt[0],tgt[1],false,15);}
+   comboText("🐠⚡");}
+  else if(other.s===4){
+   if(tgt){flyFish(fishPos,tgt);addBox(tgt[0],tgt[1],1);comboText("🐠🎀");
+    sSpecial();haptic(70);await wait(60);
+    await applyClears(clear,2,null,[tgt],pre);await resolveBoard();return;}
+   comboText("🐠🎀");}
+  else{ /* fish + plain candy: fish 1 target khayegi */
+   if(tgt){flyFish(fishPos,tgt);clear.add(key(tgt[0],tgt[1]));}
+   comboText("🐠");}
  }
  else if(ca.s===3&&cb.s===3){for(let r=0;r<R;r++)addRow(r);}
  else if(ca.s===3||cb.s===3){
@@ -3870,9 +3928,10 @@ async function specialSwap(a,b){
   for(let d=-1;d<=1;d++){addRow(b[0]+d);addCol(b[1]+d);}
  }
  else{addRow(b[0]);addCol(b[1]);} // striped+striped cross
- spawnBeam(b[0],b[1],true,0);spawnBeam(b[0],b[1],false,15);comboText(L().divine+"!");sSpecial();haptic(70);
- await wait(60); // hit-stop: specials only
- await applyClears(clear,2,null);
+ if(!fishCount){spawnBeam(b[0],b[1],true,0);spawnBeam(b[0],b[1],false,15);comboText(L().divine+"!");}
+ sSpecial();haptic(70);
+ await wait(fishCount?420:60); /* fish ko udne ka time do, phir pop */
+ await applyClears(clear,2,null,null,pre);
  await resolveBoard();
 }
 function goalMet(){
@@ -4120,7 +4179,6 @@ function scrollToLevel(n,smooth){
  try{wrap.scrollTo({top:Math.max(0,yFor(n)-wrap.clientHeight/2),behavior:smooth?"smooth":"auto"});}catch(e){wrap.scrollTop=Math.max(0,yFor(n)-wrap.clientHeight/2);}
  requestAnimationFrame(()=>renderMapWindow(true));
 }
-const fmtN=n=>Number(n||0).toLocaleString("en-IN");
 const CANDY_NAMES=["Red","Blue","Green","Yellow","Purple","Orange"];
 function jellyCellCount(lv){return jellyPattern(lv.jellyPattern,lv.jellyLayers).flat().filter(v=>v>0).length;}
 function goalSummary(lv){
@@ -4155,7 +4213,13 @@ function startLevel(n){
  HostBridgeInst.emit("LEVEL_START",{level:n,playerId:save.playerId,livesLeft:save.lives});
  cur=(lobbyLv&&lobbyLv.n===n)?lobbyLv:genLevel(n);score=0;movesLeft=cur.moves; /* v4.1 lobby==board single source */movesUsed=0;collected={};cherriesGot=0;
  orderGot={striped:0,wrapped:0,bomb:0,fish:0};
- over=false;busy=false;selected=null;hammerMode=false;rescueUsed=false;bufferedMove=null;dragStart=null;dragEv=null;clearHint();
+ over=false;busy=false;selected=null;hammerMode=false;freeSwitchMode=false;brushMode=false;brushTarget=null;rescueUsed=false;bufferedMove=null;dragStart=null;dragEv=null;clearHint();
+ /* v5.1: pichhle level ka Sweet banner/float-score naye level me nahi dikhega */
+ (function(){const ct=$("comboTxt");if(ct){ct.classList.remove("show");ct.innerHTML="";}
+  const fx=$("fx");if(fx)fx.innerHTML="";
+  const sv=$("scoreVal");if(sv){sv.dataset.shown=0;sv.textContent="0";}
+  render._scoreTarget=0;if(render._scoreRaf)cancelAnimationFrame(render._scoreRaf);render._scoreRaf=null;
+  boosterHint("");})();
  setupBoard();applyEquipment();
  document.body.style.setProperty("--hue",episodeInfo(cur.ep).hue);
  show("scrGame");$("board").dataset.early=cur.n<=3?"1":"0";applyLang();render();armHint();
@@ -4252,24 +4316,41 @@ function showPause(){
  $("pRestart").onclick=confirmRestart;
  $("pMap").onclick=()=>{if(!over&&movesUsed>0)deductLifeOnce("giveup");hidePanel();goMap();};
 }
-/* ---------- boosters ---------- */
+/* ---------- boosters (v5.1, Candy-Crush style tap-target) ----------
+   Hammer: tap booster -> tap candy/blocker = smash, move nahi ghatega.
+   Free Switch: tap booster -> 2 paas wali candies = bina match swap, move free.
+   Striped Brush: tap booster -> candy tap -> direction tap (side=row, upar/neeche=column).
+   Shuffle / +5 Moves: tap = turant use. Galat tap / dobara booster tap = cancel, count nahi ghatega. */
+function boosterHint(msg){const e=$("boosterHint");if(!e)return;
+ e.textContent=msg||"";e.classList.toggle("show",!!msg);}
+function cancelBoosters(){hammerMode=false;freeSwitchMode=false;brushMode=false;brushTarget=null;boosterHint("");render();}
 
 async function useBrush(r,c){
- if(save.boosters.colorBrush<=0){comboText(L().noBooster);return;}
- const cell=board[r][c];if(!cell||cell.t<0)return;
- brushMode=false;save.boosters.colorBrush--;persist();
- // paint to the colour most needed (collect goal) else a neighbour colour
- let target=null;
- if(cur.kind==="collect")for(const ty in cur.collect)
-  if((collected[ty]||0)<cur.collect[ty]){target=+ty;break;}
- if(target===null)target=(cell.t+1)%cur.types;
- cell.t=target;comboText("🖌️✨");sSpecial();render();
- busy=true;try{await resolveBoard();await afterMove();}catch(err){logGameError("useBrush",err);recoverGameplay();}finally{busy=false;}
+ if(save.boosters.colorBrush<=0){comboText(L().noBooster);cancelBoosters();return;}
+ if(!brushTarget){ /* pehla tap: candy chuno */
+  const cell=board[r][c];
+  if(!cell||cell.t<0||frost[r][c]>0||isHole(r,c)){boosterHint("🖌️ Ek normal candy tap karo — cancel ke liye booster dobara tap karo");return;}
+  brushTarget=[r,c];selected=[r,c];render();
+  boosterHint("🖌️ Ab direction tap karo: ◀ ▶ = row blast, ▲ ▼ = column blast (wahi candy = row)");
+  beep(880,.08,"triangle",.1);return;
+ }
+ const[tr,tc]=brushTarget;
+ const dr=r-tr,dc=c-tc;
+ if(Math.abs(dr)+Math.abs(dc)>1){ /* galat tap: naya target chuno, count nahi ghatega */
+  brushTarget=null;selected=null;return useBrush(r,c);}
+ const cell=board[tr][tc];
+ if(!cell||cell.t<0){cancelBoosters();return;}
+ brushMode=false;brushTarget=null;selected=null;boosterHint("");
+ save.boosters.colorBrush--;persist();
+ cell.s=(dr!==0)?2:1; /* upar/neeche tap = column, side/wahi = row */
+ comboText("🖌️⚡");sSpecial();haptic(40);render();
+ maybeTut("brush","🖌️ Striped Brush: candy striped ban gayi — match ya swap karke blast karo!");
 }
 async function useHammer(r,c){
- if(board[r]&&board[r][c]&&board[r][c].t===-2){comboText("🍒 Cherry blast-proof hai!");return;}
- if(save.boosters.hammer<=0){comboText(L().noBooster);return;}
- busy=true;hammerMode=false;save.boosters.hammer--;persist();clearHint();
+ if(board[r]&&board[r][c]&&board[r][c].t===-2){boosterHint("🍒 Cherry blast-proof hai — koi aur candy/blocker tap karo");return;}
+ if(isHole(r,c)||(!board[r][c]&&frost[r][c]<=0)){boosterHint("🔨 Candy ya blocker tap karo — cancel ke liye booster dobara tap karo");return;}
+ if(save.boosters.hammer<=0){comboText(L().noBooster);cancelBoosters();return;}
+ busy=true;hammerMode=false;boosterHint("");save.boosters.hammer--;persist();clearHint();
  comboText("💥");sSpecial();haptic(80);AnimEngine.queueHammerSlam(r,c);
  if(SpriteCache.has("hand_hammer_grip")){const bd=$("board"),hi=document.createElement("img");
   hi.src=SpriteCache.get("hand_hammer_grip").src;hi.className="hammerImg";
@@ -4286,6 +4367,21 @@ async function useHammer(r,c){
  finally{busy=false;}
 }
 
+async function useFreeSwitch(a,b){
+ if(save.boosters.freeSwitch<=0){comboText(L().noBooster);cancelBoosters();return;}
+ if(!movable(a[0],a[1])||!movable(b[0],b[1])||Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])!==1){
+  boosterHint("🔀 Do paas-paas wali candies chuno — cancel ke liye booster dobara tap karo");return;}
+ freeSwitchMode=false;selected=null;boosterHint("");
+ save.boosters.freeSwitch--;persist();clearHint();
+ busy=true;swapCells(a,b);render();glideSwap(a,b,0);sSpecial();comboText("🔀");
+ try{await wait(240);
+  const ca=board[a[0]][a[1]],cb=board[b[0]][b[1]];
+  if(ca.s===3||cb.s===3||ca.s===5||cb.s===5||(ca.s>0&&cb.s>0))await specialSwap(a,b);
+  else await resolveBoard();
+  await afterMove();}
+ catch(err){logGameError("freeSwitch",err);recoverGameplay();}
+ finally{busy=false;setState("IDLE");}
+}
 /* ---------- premium FX: particles, rings, confetti ---------- */
 const CANDY_COLORS=["#e53935","#1e88e5","#43a047","#ffb300","#8e24aa","#fb8c00"];
 
@@ -4843,7 +4939,8 @@ function dragVisual(){
  if(Math.abs(frac)>=0.42&&inB(pr,pc)){
   const start=[r,c],target=[pr,pc],f=Math.abs(frac);
   dragStart=null;dragEv=null;clearDragVisual();
-  safeAsync(trySwap(start,target,f));
+  if(freeSwitchMode)safeAsync(useFreeSwitch(start,target));
+  else safeAsync(trySwap(start,target,f));
  }
 }
 grid.addEventListener("pointerdown",e=>{
@@ -4867,7 +4964,9 @@ grid.addEventListener("pointerup",e=>{
  const cell=dragStart.cell,frac=dragStart.frac||0,target=dragStart.target;
  dragStart=null;dragEv=null;
  if(frac>=0.18&&target&&inB(target[0],target[1])){
-  clearDragVisual();safeAsync(trySwap(cell,target,frac));return;
+  clearDragVisual();
+  if(freeSwitchMode){safeAsync(useFreeSwitch(cell,target));return;} /* v5.1 drag se bhi free switch */
+  safeAsync(trySwap(cell,target,frac));return;
  }
  document.querySelectorAll(".candy.dragging,.candy.dragPartner").forEach(el=>{
   el.classList.add("slideBack");el.style.transform="translate(0,0) scale(1)";
@@ -4875,10 +4974,7 @@ grid.addEventListener("pointerup",e=>{
  if(selected){
   const[sr,sc]=selected;
   if(Math.abs(sr-cell[0])+Math.abs(sc-cell[1])===1){
-   if(freeSwitchMode){freeSwitchMode=false;save.boosters.freeSwitch--;persist();
-    const from=selected;selected=null;busy=true;
-    swapCells(from,cell);render();glideSwap(from,cell,0);sSpecial();
-    setTimeout(()=>{safeAsync((async()=>{try{await resolveBoard();await afterMove();}catch(err){logGameError("freeSwitch",err);recoverGameplay();}finally{busy=false;}})());},240);return;}
+   if(freeSwitchMode){const from=selected;safeAsync(useFreeSwitch(from,cell));return;}
    safeAsync(trySwap(selected,cell));return;}
  }
  selected=(selected&&selected[0]===cell[0]&&selected[1]===cell[1])?null:cell;
@@ -4892,18 +4988,18 @@ $("hintBtn").onclick=()=>{if(!busy&&!over){hintCells=findMove();render();beep(98
 $("hammerBtn").onclick=()=>{
  if(busy||over)return;
  if(save.boosters.hammer<=0){showStore();return;}
- hammerMode=!hammerMode;render();
- if(hammerMode)comboText(L().hammerHint);
+ const on=!hammerMode;cancelBoosters();hammerMode=on;render();
+ if(on){boosterHint("🔨 "+L().hammerHint+" (move nahi ghatega)");maybeTut("hammer","🔨 Hammer: pehle booster, phir jis candy/blocker ko todna hai use tap karo. Dobara tap = cancel.");}
 };
 $("shuffleBtn").onclick=()=>{
  if(busy||over)return;
  if(save.boosters.shuffle<=0){showStore();return;}
- save.boosters.shuffle--;persist();clearHint();shuffleBoard();render();armHint();beep(600,.1,"triangle",.1);
+ cancelBoosters();save.boosters.shuffle--;persist();clearHint();shuffleBoard();render();armHint();comboText("⇄ Shuffle!");beep(600,.1,"triangle",.1);
 };
 $("movesBtn").onclick=()=>{
  if(busy||over)return;
  if(save.boosters.moves<=0){showStore();return;}
- save.boosters.moves--;persist();movesLeft+=5;comboText("+5");render();sSpecial();
+ cancelBoosters();save.boosters.moves--;persist();movesLeft+=5;comboText("+5 Moves");render();sSpecial();
 };
 function confirmRestart(){
  if(busy||!cur)return;
@@ -4943,13 +5039,15 @@ $("starChestBtn").onclick=()=>{
 $("freeSwitchBtn").onclick=()=>{
  if(busy||over)return;
  if(save.boosters.freeSwitch<=0){showStore();return;}
- freeSwitchMode=!freeSwitchMode;brushMode=false;hammerMode=false;render();
- if(freeSwitchMode)comboText("🔀 Do paas wali candies tap karo");};
+ const on=!freeSwitchMode;cancelBoosters();freeSwitchMode=on;render();
+ if(on){boosterHint("🔀 Do paas wali candies tap/drag karo — bina match swap, move free");
+  maybeTut("freeSwitch","🔀 Free Switch: do paas wali candies bina match ke badal do, move nahi ghatega.");}};
 $("brushBtn").onclick=()=>{
  if(busy||over)return;
  if(save.boosters.colorBrush<=0){showStore();return;}
- brushMode=!brushMode;freeSwitchMode=false;hammerMode=false;render();
- if(brushMode)comboText("🖌️ Ek candy tap karke colour badlo");};
+ const on=!brushMode;cancelBoosters();brushMode=on;render();
+ if(on){boosterHint("🖌️ Ek candy tap karo, phir direction tap karo — striped ban jayegi");
+  maybeTut("brushBtn","🖌️ Striped Brush: candy chuno, phir side tap = row blast, upar/neeche = column blast.");}};
 $("homePlayBtn").onclick=()=>openLobby(Math.min(save.unlocked,TOTAL_LEVELS));
 $("homeMapBtn").onclick=goMap;
 $("homeLbBtn").onclick=()=>{show("scrLeaderboard");safeAsync(loadLeaderboard());};
