@@ -649,6 +649,34 @@ body::before{opacity:.16}
 #comboTxt{overflow:visible}
 #lobbyStarNote{white-space:normal;text-wrap:balance}
 .topbar .pill{white-space:nowrap}
+
+/* ===== v5.0: fish, board shapes, dropper, star bar, smoothness ===== */
+.cell.hole{background:transparent!important;box-shadow:none!important}
+.cell.dropperCell::before{content:"⬇";position:absolute;top:-14px;left:50%;transform:translateX(-50%);z-index:6;
+ font-size:13px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.6);animation:dropArrow .7s ease-in-out infinite alternate;pointer-events:none}
+@keyframes dropArrow{from{transform:translateX(-50%) translateY(-2px)}to{transform:translateX(-50%) translateY(3px)}}
+.candy.fish{animation:fishWiggle .55s ease-in-out infinite alternate;z-index:2}
+@keyframes fishWiggle{from{transform:rotate(-5deg) scale(1)}to{transform:rotate(5deg) scale(1.07)}}
+.candy.fish .shape{clip-path:none!important;border-radius:60% 45% 45% 60%/55% 55% 55% 55%!important}
+.candy.fish .fishTail{position:absolute;right:-16%;top:18%;width:42%;height:64%;z-index:-1;
+ background:inherit;clip-path:polygon(0 50%,100% 0,100% 100%);opacity:.9}
+.candy.fish .fishEye{position:absolute;left:18%;top:30%;width:17%;height:17%;border-radius:50%;background:#fff;z-index:3}
+.candy.fish .fishEye::after{content:"";position:absolute;inset:28%;border-radius:50%;background:#263238}
+body.sprites-on .candy.fish .shape{background-image:none}
+.fishFly{position:absolute;width:11%;aspect-ratio:1;z-index:9;pointer-events:none;font-size:clamp(20px,6vw,34px);
+ display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+#starProg{position:relative;height:14px;margin:2px 14px 6px;background:rgba(255,255,255,.35);border-radius:999px;overflow:visible}
+#starProgFill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#ffd54f,#ff8f00);
+ transition:width .45s cubic-bezier(.34,1.3,.64,1)}
+#starProg .spStar{position:absolute;top:-6px;font-size:15px;transform:translateX(-50%);opacity:.45;filter:grayscale(1)}
+#starProg .spStar.on{opacity:1;filter:none}
+.candy{transition:transform .16s cubic-bezier(.34,1.4,.64,1),opacity .16s ease}
+.candy.fall{animation:fallSlide var(--fallDur,.36s) cubic-bezier(.3,.7,.35,1) both!important}
+#tutToast{position:absolute;left:50%;top:8px;transform:translateX(-50%) translateY(-8px);z-index:12;max-width:92%;
+ background:rgba(255,255,255,.97);color:#6a1b4d;font-weight:900;font-size:14px;line-height:1.35;text-align:center;
+ padding:10px 14px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;
+ transition:opacity .25s ease,transform .25s cubic-bezier(.34,1.5,.64,1)}
+#tutToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
@@ -687,7 +715,7 @@ body::before{opacity:.16}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v4.6 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v5.0 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -699,7 +727,7 @@ body::before{opacity:.16}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div><button class="iconbtn wide" id="mapJumpCurrent" aria-label="Jump to current level">◎ Current</button>
-    <div class="foot">Candy Pop Mania v4.6 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v5.0 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -749,8 +777,8 @@ body::before{opacity:.16}
       <div class="box"><div class="lab" id="scoreLab">Score</div><div class="val" id="scoreVal">0</div></div>
       <div class="box"><div class="lab" id="targetLab">Target</div><div class="val" id="targetVal">0</div></div>
     </div>
-    <div id="goalBar"></div>
-    <div id="boardWrap"><div id="board"><div id="grid"></div><canvas id="fxCanvas"></canvas><div id="fx"></div><div id="dragArrow">➤</div><div id="comboTxt"></div></div></div>
+    <div id="goalBar"></div><div id="starProg"><div id="starProgFill"></div><span class="spStar" style="left:34%">⭐</span><span class="spStar" style="left:67%">⭐</span><span class="spStar" style="left:98%">⭐</span></div>
+    <div id="boardWrap"><div id="board"><div id="grid"></div><canvas id="fxCanvas"></canvas><div id="fx"></div><div id="dragArrow">➤</div><div id="comboTxt"></div><div id="tutToast"></div></div></div>
     <div class="controls">
       <button class="iconbtn wide" id="hammerBtn" data-booster="lollipop_hammer" data-scope="inGame">🔨 <span id="hammerCt">0</span></button>
       <button class="iconbtn wide" id="shuffleBtn">⇄ <span id="shuffleLab">Shuffle</span> <span id="shuffleCt">0</span></button>
@@ -3015,7 +3043,7 @@ const $=id=>document.getElementById(id);
 const R=8,C=8;
 /*PURE-START*/
 const TOTAL_LEVELS=10000,EP_SIZE=20;
-const GAME_VERSION="4.6",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
+const GAME_VERSION="5.0",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const EP_A=["Candy","Sugar","Jelly","Lollipop","Cupcake","Bubblegum","Caramel","Marshmallow","Peppermint","Frosting","Gummy","Chocolate","Rainbow","Honey","Berry","Vanilla","Toffee","Sherbet","Meringue","Bonbon","Sprinkle","Licorice","Pudding","Waffle","Donut"];
 const EP_B=["Meadows","Mountains","Beach","Forest","Castle","Village","Harbour","Gardens","Caves","Island","Valley","Bakery","Market","Lagoon","Summit","Orchard","Falls","Desert","Reef","Tower"];
@@ -3071,7 +3099,7 @@ function genLevel(n){
  }
  if(kind==="ingredients")lv.ingredients=n<=5?1:Math.min(3,2+(rng()<0.25+tier*0.3?1:0));
  if(kind==="order"){
-  lv.order=n<=5?{striped:1,wrapped:0,bomb:0}:{striped:3,wrapped:1,bomb:rng()<0.6?1:0} /* wrapped is rare: max 1 */;
+  lv.order=n<=5?{striped:1,wrapped:0,bomb:0,fish:0}:{striped:2,wrapped:1,bomb:rng()<0.6?1:0,fish:1} /* v5 fish in orders */;
  }
  /* v4.0: blockers ONLY in blocks/jelly levels. Score/collect/cherry/
     order boards are clean - goal is the challenge there. */
@@ -3118,7 +3146,7 @@ function genLevelConfig(n){
  const difficulty=lv.boss?"SUPER_HARD":n<=5?"EASY":n<100?"NORMAL":n<2000?"HARD":"LEGENDARY";
  const objectives=[];
  if(lv.kind==="score")objectives.push({type:"SCORE",target:lv.target});
- if(lv.kind==="order")objectives.push({type:"MAKE_SPECIALS",target:lv.order.striped+lv.order.wrapped+lv.order.bomb});
+ if(lv.kind==="order")objectives.push({type:"MAKE_SPECIALS",target:lv.order.striped+lv.order.wrapped+lv.order.bomb+(lv.order.fish||0)});
  if(lv.kind==="collect")for(const c in lv.collect)
   objectives.push({type:"COLLECT_COLOR",target:lv.collect[c],color:+c});
  if(lv.kind==="jelly")objectives.push({type:"CLEAR_JELLY",target:lv.jellyLayers*20});
@@ -3135,6 +3163,7 @@ function genLevelConfig(n){
   rewards:{goldBars:10+(lv.boss?25:0),firstClearBonus:50,boosters:{hammer:1}}};
 }
 window.genLevelConfig=genLevelConfig;
+window.__candyTest={get board(){return board;},set board(v){board=v;},get hole(){return hole;},findSquares,findMatches,shapeForLevel,genLevel,startLevel,trySwap,resolveBoard,expandClears,get cur(){return cur;},get orderGot(){return orderGot;}};
 /* Lazy sharded level packs: manifest.json + shard-XXX/level-XXXXX.json.
    Never blocks startup — any failure falls back to the deterministic
    in-game generator, which produces the same 10,000 levels on demand. */
@@ -3230,8 +3259,9 @@ if(!window.GameHubBridge.onCue)window.GameHubBridge.onCue=function(name,data){};
    bindGameHubHud renders immediately and reads score/cur/movesLeft —
    declaring these later killed the whole init script, so no click
    handler was ever attached and nothing was clickable). */
-let board=[],jelly=[],frost=[],locks=[],blockerType=[],cur=null,score=0,movesLeft=0;
-let collected={},jellyLeft=0,cherriesGot=0,orderGot={striped:0,wrapped:0,bomb:0};
+let board=[],jelly=[],frost=[],locks=[],blockerType=[],hole=[],cur=null,score=0,movesLeft=0;
+let dropperCol=-1,dropperKind="",cherriesSpawned=0,dropperDoneMove=-1;
+let collected={},jellyLeft=0,cherriesGot=0,orderGot={striped:0,wrapped:0,bomb:0,fish:0};
 let busy=false,selected=null,hintCells=null,hintTimer=null,lastSwap=null,over=false,hammerMode=false,freeSwitchMode=false,brushMode=false,rescueUsed=false,lifeDeducted=false;
 let levelRng=Math.random,movesUsed=0,bufferedMove=null;
 function emitTelemetry(endReason){try{const payload={level:cur?cur.n:0,seed:cur?cur.seed:0,movesUsed,score,endReason,ts:Date.now()};HostBridgeInst.emit("TELEMETRY",payload);if(window.GameHubBridge.onCue)window.GameHubBridge.onCue("telemetry",payload);}catch(e){}}
@@ -3327,7 +3357,71 @@ const rnd=n=>Math.floor(Math.random()*n);
 /* ---------- game state (declared earlier, before HUD binding) ---------- */
 const key=(r,c)=>r+","+c;
 const inB=(r,c)=>r>=0&&r<R&&c>=0&&c<C;
-const isFixed=(r,c)=>frost[r][c]>0||locks[r][c];
+const isFixed=(r,c)=>!inB(r,c)||(hole[r]&&hole[r][c])||frost[r][c]>0||locks[r][c];
+const isHole=(r,c)=>!!(hole[r]&&hole[r][c]);
+/* v5 board shapes (original layouts): # = no cell. Early levels stay full. */
+const BOARD_SHAPES=[ /* . = playable, # = hole */
+ ["........","........","........","........","........","........","........","........"],
+ ["###..###","##....##","##....##","#......#","#......#","........","........","........"],
+ ["##....##","##....##","........","........","........","........","##....##","##....##"],
+ ["###..###","##....##","#......#","........","........","#......#","##....##","###..###"],
+ ["..####..",".######.","........","........","........","........",".######.","..####.."],
+ ["........","........","###..###","###..###","###..###","###..###","###..###","###..###"],
+ ["####....","###.....","##......","#.......","........",".......#","......##",".....###"],
+ ["........","........","........","###..###","###..###","........","........","........"]];
+function shapeForLevel(lv){
+ if(lv.n<=3)return BOARD_SHAPES[0];
+ if(lv.n<=6)return BOARD_SHAPES[1];
+ return BOARD_SHAPES[(lv.n+lv.ep)%BOARD_SHAPES.length];
+}
+function findSquares(b){
+ b=b||board;const out=[];
+ for(let r=0;r<R-1;r++)for(let c=0;c<C-1;c++){
+  const cells=[[r,c],[r,c+1],[r+1,c],[r+1,c+1]];
+  const t=b[r][c]?b[r][c].t:-9;
+  if(t>=0&&cells.every(([rr,cc])=>b[rr][cc]&&b[rr][cc].t===t&&!isHole(rr,cc)))
+   out.push({cells,t});
+ }
+ return out;
+}
+let _tutTimer=null;
+function maybeTut(kind,msg){
+ save.tut=save.tut||{};
+ if(save.tut[kind])return;save.tut[kind]=1;persist();
+ const e=$("tutToast");if(!e)return;e.textContent=msg;e.classList.add("show");
+ clearTimeout(_tutTimer);_tutTimer=setTimeout(()=>e.classList.remove("show"),3400);
+}
+function fishTarget(exclude){
+ let best=null,bestSc=-1;
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+  if(isHole(r,c)||exclude.has(key(r,c)))continue;
+  const cell=board[r][c];let sc=Math.random()*10;
+  if(frost[r][c]>0)sc+=120;else if(!cell)continue;
+  else if(cell.t===-2)continue;
+  else{
+   if(jelly[r][c]>0)sc+=110;
+   if(locks[r][c])sc+=85;
+   if(cell.s>0)sc+=45;
+   if(cur&&cur.kind==="collect"&&cur.collect[cell.t])sc+=40;
+  }
+  if(sc>bestSc){bestSc=sc;best=[r,c];}
+ }
+ return best;
+}
+function flyFish(from,to){
+ if(save.motion==="reduced")return;
+ const fx=$("fx");if(!fx||!from||!to)return;
+ const el=document.createElement("div");el.className="fishFly";el.textContent="🐠";
+ el.style.left=(from[1]/C*100)+"%";el.style.top=(from[0]/R*100)+"%";fx.appendChild(el);
+ const dx=(to[1]-from[1])*(100/C),dy=(to[0]-from[0])*(100/R);
+ const bd=$("board"),W=bd?bd.clientWidth:320;
+ el.animate([
+  {transform:"translate(0,0) scale(.7) rotate(0deg)",opacity:0},
+  {transform:"translate("+(dx*W/100*.5)+"px,"+(dy*W/100*.5-46)+"px) scale(1.25) rotate("+(dx>=0?18:-18)+"deg)",opacity:1,offset:.55},
+  {transform:"translate("+(dx*W/100)+"px,"+(dy*W/100)+"px) scale(.9)",opacity:1}
+ ],{duration:520,easing:"cubic-bezier(.3,.8,.35,1)",fill:"both"}).onfinish=()=>el.remove();
+ setTimeout(()=>el.remove(),900);
+}
 function newCandy(){return{t:Math.floor(levelRng()*cur.types),s:0};}
 function jellyPattern(name,layers){
  const j=Array.from({length:R},()=>Array(C).fill(0));
@@ -3347,24 +3441,29 @@ function jellyPattern(name,layers){
 function setupBoard(){
  const rng=mulberry32(cur.seed^0x9e3779b9);
  levelRng=rng;
+ const shape=shapeForLevel(cur);
+ hole=shape.map(row=>row.split("").map(ch=>ch==="#"));
+ dropperCol=-1;dropperKind="";cherriesSpawned=0;dropperDoneMove=-1;
+ if(shape!==BOARD_SHAPES[0])setTimeout(()=>maybeTut("shape","Board ka shape har level me badlega — khali jagah par candy nahi aayegi!"),600);
  frost=Array.from({length:R},()=>Array(C).fill(0));
  blockerType=Array.from({length:R},()=>Array(C).fill(0)); // 1 frosting 2 chocolate 3 stone
  locks=Array.from({length:R},()=>Array(C).fill(false));
  jelly=cur.kind==="jelly"?jellyPattern(cur.jellyPattern,cur.jellyLayers)
    :Array.from({length:R},()=>Array(C).fill(0)); /* v4: jelly only in jelly levels */
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(isHole(r,c))jelly[r][c]=0;
  jellyLeft=cur.kind==="jelly"?jelly.flat().reduce((a,b)=>a+(b>0?1:0),0):0;
  // place frosting (not on bottom row so cherries can always land)
  let placed=0,guard=0;
  while(placed<cur.frost&&guard++<300){
   const r=Math.floor(rng()*(R-1)),c=Math.floor(rng()*C);
-  if(!frost[r][c]){frost[r][c]=cur.frostHp;blockerType[r][c]=1;placed++;}
+  if(!frost[r][c]&&!isHole(r,c)){frost[r][c]=cur.frostHp;blockerType[r][c]=1;placed++;}
  }
  /* chocolate 2HP + stone 3HP blockers (same damage rules as frosting) */
  for(const[type,count,hp]of[[2,cur.choco||0,2],[3,cur.stone||0,3]]){
   placed=0;guard=0;
   while(placed<count&&guard++<300){
    const r=Math.floor(rng()*(R-1)),c=Math.floor(rng()*C);
-   if(!frost[r][c]){frost[r][c]=hp;blockerType[r][c]=type;placed++;}
+   if(!frost[r][c]&&!isHole(r,c)){frost[r][c]=hp;blockerType[r][c]=type;placed++;}
   }
  }
  makeBoard();
@@ -3372,15 +3471,21 @@ function setupBoard(){
  placed=0;guard=0;
  while(placed<cur.locks&&guard++<300){
   const r=Math.floor(rng()*R),c=Math.floor(rng()*C);
-  if(board[r][c]&&board[r][c].t>=0&&!locks[r][c]){locks[r][c]=true;placed++;}
+  if(board[r][c]&&board[r][c].t>=0&&!locks[r][c]&&!isHole(r,c)){locks[r][c]=true;placed++;}
  }
- // cherries at top rows
+ // v5 ingredient dropper: one cherry at a time from the marked column,
+ // next cherry drops after the previous one is collected.
  if(cur.kind==="ingredients"){
-  const cols=[...Array(C).keys()].sort(()=>rng()-.5);
-  for(let i=0;i<cur.ingredients;i++){
-   const c=cols[i];let r=Math.min(2,R-2);while(r<R&&frost[r][c]>0)r++; /* cherries start mid-board: reachable drop */
-   if(r<R){board[r][c]={t:-2,s:0};locks[r][c]=false;}
-  }
+  const cols=[...Array(C).keys()].filter(c=>!isHole(R-1,c))
+   .sort((a,b)=>hole.reduce((x,row)=>x+(row[a]?1:0),0)-hole.reduce((x,row)=>x+(row[b]?1:0),0));
+  dropperCol=cols[Math.floor(rng()*Math.min(3,cols.length))]??3;dropperKind="cherry";
+  let r=0;while(r<R&&(isHole(r,dropperCol)||frost[r][dropperCol]>0))r++;
+  if(r<R){board[r][dropperCol]={t:-2,s:0};locks[r][dropperCol]=false;cherriesSpawned=1;}
+  setTimeout(()=>maybeTut("dropper","⬇ Dropper se cherry aayegi — use neeche tak le jao, phir agli cherry giregi!"),700);
+ }else if(cur.n>=6&&(cur.kind==="order"||cur.kind==="jelly")){
+  const cols=[...Array(C).keys()].filter(c=>!isHole(0,c));
+  dropperCol=cols[Math.floor(rng()*cols.length)];dropperKind="striped";
+  setTimeout(()=>maybeTut("stripedDropper","⬇ Dropper har 6 moves me ek striped candy girayega!"),700);
  }
  if(!findMove()){ // extremely defensive: clear blockers that choke the board
   locks=locks.map(row=>row.map(()=>false));
@@ -3389,7 +3494,7 @@ function setupBoard(){
 }
 function makeBoard(){
  for(let attempt=0;attempt<60;attempt++){
-  board=Array.from({length:R},(_,r)=>Array.from({length:C},(_,c)=>frost[r][c]>0?null:newCandy()));
+  board=Array.from({length:R},(_,r)=>Array.from({length:C},(_,c)=>(frost[r][c]>0||isHole(r,c))?null:newCandy()));
   for(let r=0;r<R;r++)for(let c=0;c<C;c++){
    if(!board[r][c])continue;let g=0;
    while(g++<30&&((c>=2&&board[r][c-1]&&board[r][c-2]&&board[r][c].t===board[r][c-1].t&&board[r][c].t===board[r][c-2].t)||
@@ -3424,12 +3529,15 @@ function findMove(){
    const a=board[r][c],b=board[r2][c2];
    let sc=0;
    if(a.s===3||b.s===3)sc=900;
+   else if(a.s===5||b.s===5)sc=850;
    else if(a.s>0&&b.s>0)sc=800;
    else{
     swapCells([r,c],[r2,c2]);
     const groups=findMatches();
+    const squares=findSquares();
     swapCells([r,c],[r2,c2]);
-    if(!groups.length)continue;
+    if(!groups.length&&!squares.length)continue;
+    if(squares.length)sc+=220; /* 2x2 square -> fish */
     const cells=new Set();let maxLen=0;
     groups.forEach(g=>{maxLen=Math.max(maxLen,g.cells.length);
      g.cells.forEach(([gr,gc])=>{cells.add(gr+","+gc);
@@ -3454,10 +3562,11 @@ function candyHTML(cell,r,c){
  if(cell.s===3)inner='<div class="candy bomb"><div class="shape"></div><div class="sprinkles"></div></div>';
  else if(cell.t===-2)inner='<div class="candy cherry"><div class="shape"></div><div class="stem"></div><div class="leaf"></div><div class="cherryShine"></div></div>';
  else{
-  const sc=cell.s===1?" sH":cell.s===2?" sV":cell.s===4?" wrapped":"";
+  const sc=cell.s===1?" sH":cell.s===2?" sV":cell.s===4?" wrapped":cell.s===5?" fish":"";
   inner='<div class="candy t'+cell.t+sc+'"><div class="shape"></div><div class="pat"></div>'
     +(cell.s===1||cell.s===2?'<div class="stripes"></div>':"")
-    +(cell.s===4?'<div class="wrapBand"></div>':"")+"</div>";
+    +(cell.s===4?'<div class="wrapBand"></div>':"")
+    +(cell.s===5?'<div class="fishTail"></div><div class="fishEye"></div>':"")+"</div>";
  }
  if(r!==undefined&&locks[r][c]){
   inner=inner.replace('class="candy','class="candy lockedC');
@@ -3471,7 +3580,7 @@ function render(){
  let html="";
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
   const k=key(r,c);
-  html+='<div class="cell'+(jelly[r][c]?" jelly"+jelly[r][c]:"")+'" data-r="'+r+'" data-c="'+c+'">';
+  html+='<div class="cell'+(isHole(r,c)?" hole":"")+(jelly[r][c]?" jelly"+jelly[r][c]:"")+(r===0&&c===dropperCol?" dropperCell":"")+'" data-r="'+r+'" data-c="'+c+'">';
   if(frost[r][c]>0){const bt=blockerType[r][c];
    html+='<div class="frost'+(bt===2?" choco":bt===3?" stone":frost[r][c]>1?" hp2":"")+'">'
     +(bt===2?"🍫":bt===3?"🪨":"🧁")
@@ -3513,6 +3622,11 @@ function render(){
  $("brushBtn").classList.toggle("armed",brushMode);
  try{window.GameHubBridge.onScore(score,cur?cur.n:0);}catch(e){}
  renderGoals();
+ const spf=$("starProgFill");
+ if(spf&&cur){const th=cur.starThresholds||[cur.target,cur.target*1.35,cur.target*1.9];
+  const pct=Math.max(0,Math.min(100,score/Math.max(1,th[2])*100));
+  spf.style.width=pct+"%";
+  document.querySelectorAll("#starProg .spStar").forEach((el,i)=>el.classList.toggle("on",score>=th[i]));}
 }
 function renderGoals(){
  const bar=$("goalBar");if(!cur){bar.innerHTML="";return;}
@@ -3529,6 +3643,7 @@ function renderGoals(){
   if(cur.order.striped)html+=chip(orderGot.striped>=cur.order.striped,"⚡ "+Math.min(orderGot.striped,cur.order.striped)+" / "+cur.order.striped);
   if(cur.order.wrapped)html+=chip(orderGot.wrapped>=cur.order.wrapped,"🎀 "+Math.min(orderGot.wrapped,cur.order.wrapped)+" / "+cur.order.wrapped);
   if(cur.order.bomb)html+=chip(orderGot.bomb>=cur.order.bomb,"💣 "+Math.min(orderGot.bomb,cur.order.bomb)+" / "+cur.order.bomb);
+  if(cur.order.fish)html+=chip((orderGot.fish||0)>=cur.order.fish,"🐠 "+Math.min(orderGot.fish||0,cur.order.fish)+" / "+cur.order.fish);
  }
  bar.innerHTML=html;
 }
@@ -3545,6 +3660,7 @@ function expandClears(clear){
   if(frost[r][c]>0||!cell)continue;
   if(cell.s===1){spawnBeam(r,c,true,(r+c)*15);haptic(30);for(let cc=0;cc<C;cc++)add(r,cc);}
   else if(cell.s===2){spawnBeam(r,c,false,(r+c)*15);haptic(30);for(let rr=0;rr<R;rr++)add(rr,c);}
+  else if(cell.s===5){const tgt=fishTarget(seen);if(tgt){flyFish([r,c],tgt);add(tgt[0],tgt[1]);}haptic(35);}
   else if(cell.s===4){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)add(r+dr,c+dc);
     pendingWrapped.push([r,c]);const bd=$("board");if(bd){bd.classList.remove("shakeBoard");void bd.offsetWidth;bd.classList.add("shakeBoard");}haptic(45);}
   else if(cell.s===3){
@@ -3575,14 +3691,17 @@ function gravity(){
       write--;
      }
     }
-    for(let rr=write;rr>r;rr--){board[rr][c]=newCandy();spawnSet.add(key(rr,c));fallSet.add(key(rr,c));fallDist[key(rr,c)]=rr-r;}
+    for(let rr=write;rr>r;rr--){board[rr][c]=newCandy();
+      if(dropperKind==="striped"&&c===dropperCol&&movesUsed>0&&movesUsed%6===0&&dropperDoneMove!==movesUsed){
+       board[rr][c].s=(movesUsed/6)%2?1:2;dropperDoneMove=movesUsed;comboText("⬇⚡");}
+      spawnSet.add(key(rr,c));fallSet.add(key(rr,c));fallDist[key(rr,c)]=rr-r;}
     segBottom=r-1;
    }
   }
  }
 }
-async function applyClears(clear,cascade,keep){
- pendingWrapped=[];
+async function applyClears(clear,cascade,keep,extraWrapped){
+ pendingWrapped=extraWrapped?extraWrapped.slice():[];
  clear=expandClears(new Set(clear));
  if(keep)clear.delete(key(keep[0],keep[1]));
  // cherries are blast-proof; locked candies unlock instead of popping
@@ -3630,14 +3749,22 @@ async function applyClears(clear,cascade,keep){
  let landed=true;
  while(landed){
   landed=false;
-  for(let c=0;c<C;c++){
-   const cell=board[R-1][c];
-   if(cell&&cell.t===-2&&!locks[R-1][c]){
-    board[R-1][c]=null;cherriesGot++;score+=500;landed=true;
+  for(let c=0;c<C;c++)for(let r=0;r<R;r++){
+   const cell=board[r][c];
+   const atBottom=(r===R-1||isHole(r+1,c));
+   if(cell&&cell.t===-2&&atBottom&&!locks[r][c]){
+    board[r][c]=null;cherriesGot++;score+=500;landed=true;
     comboText("🍒 +500");sSpecial();
    }
   }
-  if(landed){gravity();render();await wait(fallWaitMs());fallSet=new Set();spawnSet=new Set();}
+  if(landed){gravity();render();await wait(fallWaitMs());fallSet=new Set();spawnSet=new Set();
+   /* dropper: next cherry falls in */
+   if(cur&&cur.kind==="ingredients"&&cherriesSpawned<cur.ingredients&&cherriesGot<cur.ingredients){
+    let r=0;while(r<R&&(isHole(r,dropperCol)||frost[r][dropperCol]>0))r++;
+    if(r<R){board[r][dropperCol]={t:-2,s:0};locks[r][dropperCol]=false;cherriesSpawned++;
+     spawnSet=new Set([key(r,dropperCol)]);fallSet=new Set([key(r,dropperCol)]);fallDist={};fallDist[key(r,dropperCol)]=3;
+     render();comboText("⬇🍒");await wait(380);fallSet=new Set();spawnSet=new Set();render();}
+   }}
  }
  render();
  // wrapped candies blast a second time
@@ -3655,7 +3782,8 @@ async function resolveBoard(){
  setState("RESOLVING");let cascade=0;
  while(true){
   const groups=findMatches();
-  if(!groups.length)break;
+  const squares=findSquares();
+  if(!groups.length&&!squares.length)break;
   cascade++;
   if(cascade>=2){beep(660+cascade*110,.16,"triangle",.14);beep(990+cascade*110,.18,"sine",.1,.06);}
   if(cascade===2)comboText(L().sweet+" x2");
@@ -3679,15 +3807,23 @@ async function resolveBoard(){
     keepCell=big.cells.length>=5?{t:-1,s:3}:{t:big.t,s:big.horiz?1:2};
    }
   }
+  if(!keep&&squares.length){ /* v5: 2x2 square -> fish */
+   const sq=squares[0];
+   keep=sq.cells[Math.floor(sq.cells.length/2)];
+   if(lastSwap)for(const s of lastSwap)if(sq.cells.some(x=>x[0]===s[0]&&x[1]===s[1]))keep=s;
+   keepCell={t:sq.t,s:5};
+  }
   if(keep&&locks[keep[0]][keep[1]]){keep=null;keepCell=null;} // locked spot can't host a special
   const clear=new Set();
   groups.forEach(gr=>gr.cells.forEach(([r,c])=>clear.add(key(r,c))));
+  if(keepCell&&keepCell.s===5)squares.forEach(sq=>sq.cells.forEach(([r,c])=>clear.add(key(r,c))));
   await applyClears(clear,cascade,keep);
   if(keep&&keepCell){
    board[keep[0]][keep[1]]=keepCell;
-   if(keepCell.s===3)orderGot.bomb++;
-   else if(keepCell.s===4)orderGot.wrapped++;
-   else orderGot.striped++;
+   if(keepCell.s===3){orderGot.bomb++;maybeTut("bomb","💣 Colour Bomb! Kisi candy se swap karo, us rang ki saari candies phatengi.");}
+   else if(keepCell.s===4){orderGot.wrapped++;maybeTut("wrapped","🎀 Wrapped Candy! L/T match se banti hai, 3x3 blast do baar karti hai.");}
+   else if(keepCell.s===5){orderGot.fish=(orderGot.fish||0)+1;maybeTut("fish","🐠 Fish! 2x2 square match se banti hai — udke sabse kaam ki candy/blocker khaati hai. Fish+Fish = 3 fish!");}
+   else{orderGot.striped++;maybeTut("striped","⚡ Striped Candy! 4 match se banti hai, poori row/column blast karti hai.");}
    spawnSet=new Set([key(keep[0],keep[1])]);render();sSpecial();
    await wait(200);spawnSet=new Set();render();
   }
@@ -3704,7 +3840,23 @@ async function specialSwap(a,b){
    if(inB(r+dr,c+dc))clear.add(key(r+dr,c+dc));};
  const addColor=t=>{for(let r=0;r<R;r++)for(let c=0;c<C;c++)
    if(board[r][c]&&board[r][c].t===t)clear.add(key(r,c));};
- if(ca.s===3&&cb.s===3){for(let r=0;r<R;r++)addRow(r);}
+ const fishCount=(ca.s===5?1:0)+(cb.s===5?1:0);
+ if(fishCount===2){ /* fish+fish: 3 fish fly to 3 targets */
+  const excl=new Set(clear);
+  for(let i=0;i<3;i++){const tgt=fishTarget(excl);if(tgt){excl.add(key(tgt[0],tgt[1]));clear.add(key(tgt[0],tgt[1]));flyFish(b,tgt);}}
+  comboText("🐠🐠🐠");
+ }else if(fishCount===1){
+  const fish=ca.s===5?ca:cb,other=ca.s===5?cb:ca;
+  const tgt=fishTarget(new Set(clear))||b;
+  flyFish(ca.s===5?a:b,tgt);clear.add(key(tgt[0],tgt[1]));
+  if(other.s===3){addColor(fish.t);comboText("🐠💣");}
+  else if(other.s===1||other.s===2){addRow(tgt[0]);addCol(tgt[1]);spawnBeam(tgt[0],tgt[1],true,0);spawnBeam(tgt[0],tgt[1],false,15);comboText("🐠⚡");}
+  else if(other.s===4){addBox(tgt[0],tgt[1],1);comboText("🐠🎀");
+   spawnBeam(b[0],b[1],true,0);sSpecial();haptic(70);await wait(60);
+   await applyClears(clear,2,null,[tgt]);await resolveBoard();return;}
+  else comboText("🐠");
+ }
+ else if(ca.s===3&&cb.s===3){for(let r=0;r<R;r++)addRow(r);}
  else if(ca.s===3||cb.s===3){
   const other=ca.s===3?cb:ca;
   if(other.s===1||other.s===2){ // bomb+striped: every candy of that colour blasts its row
@@ -3730,7 +3882,7 @@ function goalMet(){
  if(cur.kind==="collect")return Object.keys(cur.collect).every(t=>(collected[t]||0)>=cur.collect[t]);
  if(cur.kind==="ingredients")return cherriesGot>=cur.ingredients;
  if(cur.kind==="order")return orderGot.striped>=cur.order.striped&&
-   orderGot.wrapped>=cur.order.wrapped&&orderGot.bomb>=cur.order.bomb;
+   orderGot.wrapped>=cur.order.wrapped&&orderGot.bomb>=cur.order.bomb&&(orderGot.fish||0)>=(cur.order.fish||0);
  return false;
 }
 /* v4.0 candy slide: proper glide, no teleport. Valid swap arcs past
@@ -3782,9 +3934,9 @@ async function trySwap(a,b,startFrac){
  clearHint();
  const ca=board[a[0]][a[1]],cb=board[b[0]][b[1]];
  if(!ca||!cb)return;
- const special=ca.s===3||cb.s===3||(ca.s>0&&cb.s>0);
+ const special=ca.s===3||cb.s===3||ca.s===5||cb.s===5||(ca.s>0&&cb.s>0);
  let matches=false;
- if(!special){swapCells(a,b);matches=findMatches().length>0;swapCells(a,b);}
+ if(!special){swapCells(a,b);matches=findMatches().length>0||findSquares().length>0;swapCells(a,b);}
  busy=true;selected=null;sSwap();setState("SWAPPING");AnimEngine.queueSwap(a,b);
  try{
   if(!special&&!matches){
@@ -3978,8 +4130,8 @@ function goalSummary(lv){
   return{icon:"🍬",label:"Collect",value:got+" / "+need};}
  if(lv.kind==="jelly")return{icon:"🧁",label:"Blocks",value:(cur&&cur.n===lv.n?jellyLeft:jellyCellCount(lv))+" "+(hi?"bache":"left")};
  if(lv.kind==="ingredients")return{icon:"🍒",label:t.cherries,value:(cur&&cur.n===lv.n?cherriesGot:0)+" / "+lv.ingredients};
- const need=lv.order.striped+lv.order.wrapped+lv.order.bomb;
- const got=Math.min(orderGot.striped,lv.order.striped)+Math.min(orderGot.wrapped,lv.order.wrapped)+Math.min(orderGot.bomb,lv.order.bomb);
+ const need=lv.order.striped+lv.order.wrapped+lv.order.bomb+(lv.order.fish||0);
+ const got=Math.min(orderGot.striped,lv.order.striped)+Math.min(orderGot.wrapped,lv.order.wrapped)+Math.min(orderGot.bomb,lv.order.bomb)+Math.min(orderGot.fish||0,lv.order.fish||0);
  return{icon:"⚡",label:"Specials",value:(cur&&cur.n===lv.n?got:0)+" / "+need};
 }
 function goalText(lv){
@@ -3988,7 +4140,7 @@ function goalText(lv){
  if(lv.kind==="collect")return "🍬 "+t.goalCollect+": "+Object.keys(lv.collect).map(ty=>CANDY_NAMES[ty]+" x"+lv.collect[ty]).join(", ");
  if(lv.kind==="jelly")return "🧁 "+t.goalJelly+" ("+jellyCellCount(lv)+" jelly"+(lv.frost?" + "+lv.frost+" 🧁":"")+(lv.choco?" + "+lv.choco+" 🍫":"")+(lv.stone?" + "+lv.stone+" 🪨":"")+(lv.locks?" + "+lv.locks+" 🔒":"")+")";
  if(lv.kind==="ingredients")return "🍒 "+t.goalIng+": "+lv.ingredients;
- return "⚡ "+t.goalOrder+": "+[lv.order.striped?"⚡x"+lv.order.striped:"",lv.order.wrapped?"🎀x"+lv.order.wrapped:"",lv.order.bomb?"💣x"+lv.order.bomb:""].filter(Boolean).join("  ");
+ return "⚡ "+t.goalOrder+": "+[lv.order.striped?"⚡x"+lv.order.striped:"",lv.order.wrapped?"🎀x"+lv.order.wrapped:"",lv.order.bomb?"💣x"+lv.order.bomb:"",lv.order.fish?"🐠x"+lv.order.fish:""].filter(Boolean).join("  ");
 }
 function startLevel(n){
  refreshLives();
@@ -4002,7 +4154,7 @@ function startLevel(n){
  lifeDeducted=false;
  HostBridgeInst.emit("LEVEL_START",{level:n,playerId:save.playerId,livesLeft:save.lives});
  cur=(lobbyLv&&lobbyLv.n===n)?lobbyLv:genLevel(n);score=0;movesLeft=cur.moves; /* v4.1 lobby==board single source */movesUsed=0;collected={};cherriesGot=0;
- orderGot={striped:0,wrapped:0,bomb:0};
+ orderGot={striped:0,wrapped:0,bomb:0,fish:0};
  over=false;busy=false;selected=null;hammerMode=false;rescueUsed=false;bufferedMove=null;dragStart=null;dragEv=null;clearHint();
  setupBoard();applyEquipment();
  document.body.style.setProperty("--hue",episodeInfo(cur.ep).hue);
@@ -4435,7 +4587,7 @@ function applyEquipment(){
  // consume toggled equipment and seed the board with specials
  const spots=[];
  for(let r=1;r<R-1;r++)for(let c=1;c<C-1;c++)
-  if(board[r][c]&&board[r][c].t>=0&&!locks[r][c])spots.push([r,c]);
+  if(board[r][c]&&board[r][c].t>=0&&!locks[r][c]&&!isHole(r,c))spots.push([r,c]);
  const pick=()=>spots.splice(Math.floor(Math.random()*spots.length),1)[0];
  const place=(cell)=>{const s=pick();if(s)board[s[0]][s[1]]=cell;};
  if(equipOn.stripedWrapped&&save.equip.stripedWrapped>0){save.equip.stripedWrapped--;
@@ -4567,8 +4719,8 @@ async function loadLeaderboard(){
 function openChromeAuth(){
  const st=$("cloudStatus");st.textContent=L().chromeOpening;
  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
- const url=HOSTED_GAME+"?chromeauth=1&v=46&lang="+save.lang+"&state="+encodeURIComponent(state);
- window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=46&lang="+save.lang
+ const url=HOSTED_GAME+"?chromeauth=1&v=50&lang="+save.lang+"&state="+encodeURIComponent(state);
+ window.location.href="intent://coolyash210.github.io/gravity-bloom/candypop/?chromeauth=1&v=50&lang="+save.lang
   +"&state="+encodeURIComponent(state)
   +"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";
 }
