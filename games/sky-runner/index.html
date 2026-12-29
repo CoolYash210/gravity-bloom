@@ -30,7 +30,7 @@
 <p id="menuBest"></p>
 <button class="btn" id="playBtn">▶ START RUN</button>
 <button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button>
-<p style="font-size:12px;opacity:.68">Sky Runner 3D v4.3 · WebGL, no downloads, works offline.</p></div></div>
+<p style="font-size:12px;opacity:.68">Sky Runner 3D v4.4 · WebGL, no downloads, works offline.</p></div></div>
 <div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true"><div class="card"><div class="big" id="tutIcon"></div><h1 id="tutTitle" style="font-size:30px"></h1><p id="tutText"></p><div class="dots" id="tutDots"></div><button class="btn" id="tutNext">Next →</button></div></div>
 <div class="overlay hidden" id="pauseMenu"><div class="card"><h1>⏸ PAUSED</h1>
 <button class="btn" id="resumeBtn">▶ RESUME</button><button class="btn secondary" id="pauseRestartBtn">↻ RESTART</button>
@@ -66,14 +66,24 @@ const VS=`attribute vec3 aPos;attribute vec3 aNorm;attribute vec3 aCol;attribute
 uniform mat4 uMVP;varying vec3 vCol;varying vec3 vNorm;varying vec3 vWorld;varying vec2 vEA;
 void main(){vCol=aCol;vNorm=aNorm;vWorld=aPos;vEA=aEA;gl_Position=uMVP*vec4(aPos,1.0);}`;
 const FS=`precision mediump float;varying vec3 vCol;varying vec3 vNorm;varying vec3 vWorld;varying vec2 vEA;
-uniform vec3 uCam;uniform vec3 uFog;uniform float uTime;
-void main(){vec3 N=normalize(vNorm);vec3 L=normalize(vec3(-0.45,0.85,0.35));
+uniform vec3 uCam;uniform vec3 uFog;uniform float uTime;uniform vec3 uSun;
+uniform vec3 uLampA;uniform vec3 uLampB;uniform float uFogD;
+void main(){vec3 N=normalize(vNorm);vec3 L=normalize(uSun);
  float diff=max(dot(N,L),0.0);
  vec3 V=normalize(uCam-vWorld);vec3 Hv=normalize(L+V);
  float spec=pow(max(dot(N,Hv),0.0),42.0)*0.35;
- vec3 col=vCol*(0.36+0.78*diff)+spec+ vCol*vEA.x*1.6;
+ float hemi=0.5+0.5*N.y; /* sky ambient above, warm ground bounce below */
+ vec3 amb=mix(vec3(0.30,0.20,0.22),vec3(0.34,0.38,0.55),hemi);
+ float rim=pow(1.0-max(dot(N,V),0.0),3.0)*0.28;
+ vec3 col=vCol*(amb+vec3(1.0,0.72,0.48)*diff*0.85)+spec+vCol*rim*vec3(0.5,0.8,1.0)+vCol*vEA.x*1.6;
+ /* two nearest street lamps as cheap dynamic point lights */
+ vec3 dA=uLampA-vWorld;float lA=length(dA);
+ col+=vCol*vec3(0.45,0.85,1.0)*max(dot(N,dA/max(lA,0.001)),0.0)*2.6/(1.0+lA*lA*0.16);
+ vec3 dB=uLampB-vWorld;float lB=length(dB);
+ col+=vCol*vec3(1.0,0.55,0.75)*max(dot(N,dB/max(lB,0.001)),0.0)*2.6/(1.0+lB*lB*0.16);
  float d=length(uCam-vWorld);
- float f=1.0-exp(-d*0.016);
+ float f=1.0-exp(-d*uFogD);
+ f*=clamp(1.15-vWorld.y*0.045,0.45,1.15); /* height fog: thicker near ground */
  col=mix(col,uFog,clamp(f,0.0,1.0));
  gl_FragColor=vec4(col,vEA.y);}`;
 const SKY_VS=`attribute vec2 aP;varying vec2 vP;void main(){vP=aP;gl_Position=vec4(aP,0.999,1.0);}`;
@@ -104,7 +114,7 @@ function initGL(){if(!gl)return false;
  gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  ['aPos','aNorm','aCol','aEA'].forEach(n=>loc[n]=gl.getAttribLocation(prog,n));
- ['uMVP','uCam','uFog','uTime'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
+ ['uMVP','uCam','uFog','uTime','uSun','uLampA','uLampB','uFogD'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
  skyLoc.aP=gl.getAttribLocation(skyProg,'aP');
  skyLoc.uTime=gl.getUniformLocation(skyProg,'uTime');
  skyLoc.uAspect=gl.getUniformLocation(skyProg,'uAspect');
@@ -167,13 +177,13 @@ function octa(cx,cy,cz,r,c,e,ry){ /* coin / gem */
   pushV(bot[0],bot[1],bot[2],nx/l,-ny/l,nz/l,c,e,1);
   pushV(b[0],b[1],b[2],nx/l,-ny/l,nz/l,c,e,1);
   pushV(a[0],a[1],a[2],nx/l,-ny/l,nz/l,c,e,1);}}
-function shadowBlob(x,z,rx,rz,alpha){const c=[0.02,0.02,0.08],y=0.03;
+function shadowBlob(x,z,rx,rz,alpha){const c=[0.02,0.02,0.08],y=0.03;x+=0.35;z+=0.3;
  quad([x-rx,y,z+rz],[x+rx,y,z+rz],[x+rx,y,z-rz],[x-rx,y,z-rz],[0,1,0],c,0,alpha);}
 
 /* ================= game state ================= */
 const LANE_X=2.2,SEG=6;
 let state='menu',timeAlive=0,dist=0,score=0,coins=0,nearBonus=0;
-let lane=0,playerX=0,playerY=0,vy=0,slideT=0,runPhase=0,shake=0,lastRamp=0;
+let lane=0,playerX=0,playerY=0,vy=0,slideT=0,runPhase=0,shake=0,lastRamp=0,fovKick=0;
 let obstacles=[],coinItems=[],particles=[],spawnAt=30,muted=false;
 let best=store.get('skyRunnerBest',0),tutorialOpen=false,tutStep=0,playSeconds=store.get('skyRunnerPlaytime',0);
 function ramp(){return Math.min(1.25,0.55+0.09*Math.floor(timeAlive/10));} /* easy start, +9% every 10s */
@@ -214,7 +224,7 @@ function spawnRow(z){
   for(let i=0;i<5;i++)coinItems.push({lane:l,z:z+4-i*2.2,
    y:arc?1.0+Math.sin(i/4*Math.PI)*1.3:1.0,taken:false});}}
 function reset(){timeAlive=0;dist=0;score=0;coins=0;nearBonus=0;lane=0;playerX=0;playerY=0;vy=0;
- slideT=0;shake=0;lastRamp=0;obstacles=[];coinItems=[];particles=[];spawnAt=34;
+ slideT=0;shake=0;lastRamp=0;fovKick=0;obstacles=[];coinItems=[];particles=[];spawnAt=34;
  for(let z=-34;z>-130;z-=17)spawnRow(z);spawnAt=-130;}
 function burst(x,y,z,c,n,sp){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2;
  particles.push({x:x,y:y,z:z,vx:Math.cos(a)*sp*(0.4+Math.random()),vy:Math.random()*sp*1.4,
@@ -222,9 +232,9 @@ function burst(x,y,z,c,n,sp){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*
 
 /* ---- actions ---- */
 function move(dir){if(state!=='play')return;const nl=clamp(lane+dir,-1,1);
- if(nl!==lane){lane=nl;blip(520,.07,'triangle',.05);}}
+ if(nl!==lane){lane=nl;shake=Math.max(shake,0.07);blip(520,.07,'triangle',.05);}}
 function jump(){if(state!=='play')return;
- if(playerY<=0.01){vy=9.8;slideT=0;blip(660,.12,'triangle',.08);
+ if(playerY<=0.01){vy=9.8;slideT=0;fovKick=Math.max(fovKick,0.05);blip(660,.12,'triangle',.08);
   burst(playerX,0.15,0,[0.6,0.85,1],8,1.6);}}
 function slide(){if(state!=='play')return;
  if(playerY>0.4)vy=-13; /* slam down */
@@ -242,11 +252,11 @@ function update(dt){
  if(state==='play'){timeAlive+=dt;playSeconds+=dt;
   if(Math.floor(playSeconds)%5===0)store.set('skyRunnerPlaytime',Math.floor(playSeconds));
   const r=Math.floor(timeAlive/10);
-  if(r>lastRamp){lastRamp=r;toast('Speed up! ⚡');blip(880,.15,'triangle',.09);}}
+  if(r>lastRamp){lastRamp=r;toast('Speed up! ⚡');blip(880,.15,'triangle',.09);shake=Math.max(shake,0.32);fovKick=0.11;}}
  /* player physics */
  playerX=lerp(playerX,lane*LANE_X,Math.min(1,dt*11));
  if(playerY>0||vy>0){vy-=23*dt;playerY+=vy*dt;
-  if(playerY<=0){playerY=0;vy=0;burst(playerX,0.12,0,[0.7,0.8,1],10,1.8);blip(220,.06,'sine',.05);}}
+  if(playerY<=0){if(vy<-7)shake=Math.max(shake,0.2);playerY=0;vy=0;burst(playerX,0.12,0,[0.7,0.8,1],10,1.8);blip(220,.06,'sine',.05);}}
  if(slideT>0)slideT-=dt;
  /* world scroll */
  obstacles.forEach(o=>o.z+=sp*dt);coinItems.forEach(c=>c.z+=sp*dt);
@@ -260,7 +270,7 @@ function update(dt){
    vz:2.6,life:0.45,max:0.45,c:[0.65,0.75,1],size:4+Math.random()*4});
  particles.forEach(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=3.5*dt;});
  particles=particles.filter(p=>p.life>0);
- shake=Math.max(0,shake-dt*2.2);
+ shake=Math.max(0,shake-dt*2.2);fovKick=Math.max(0,fovKick-dt*0.55);
  if(state!=='play')return;
  score=Math.floor(dist*2)+coins*25+nearBonus;
  /* coins */
@@ -272,7 +282,7 @@ function update(dt){
  for(const o of obstacles){
   if(!o.passed&&o.z>0.9){o.passed=true;
    if(o.type==='block'&&Math.abs(playerX-o.lane*LANE_X)>0.9&&Math.abs(playerX-o.lane*LANE_X)<2.5){
-    nearBonus+=10;toast(hi?'Near Miss +10 🔥':'Near Miss +10 🔥');blip(990,.1,'triangle',.08);}}
+    nearBonus+=10;shake=Math.max(shake,0.26);fovKick=Math.max(fovKick,0.07);toast(hi?'Near Miss +10 🔥':'Near Miss +10 🔥');blip(990,.1,'triangle',.08);}}
   if(Math.abs(o.z)<0.5&&Math.abs(playerX-o.lane*LANE_X)<0.82){
    if(o.type==='block'&&playerY<2.1)return crash();
    if(o.type==='barrier'&&playerY<0.55)return crash();
@@ -400,11 +410,13 @@ function render(now){
  gl.disableVertexAttribArray(skyLoc.aP);
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
  /* camera: behind + above, follows lane, shake on crash */
- const shx=(Math.random()-0.5)*shake*0.5,shy=(Math.random()-0.5)*shake*0.4;
- const cam=[playerX*0.55+shx,5.4+playerY*0.35+shy,8.6];
+ const shx=(Math.random()-0.5)*shake*0.55,shy=(Math.random()-0.5)*shake*0.45;
+ const bob=(state==='play'&&playerY===0)?Math.sin(runPhase*2)*0.045:0;
+ const cam=[playerX*0.55+shx,5.4+playerY*0.35+shy+bob,8.6];
  const look=[playerX*0.72,1.25,-14];
- const fov=1.08+(state==='play'?(ramp()-0.55)*0.14:0);
- const mvp=mul(perspective(fov,W/H,0.1,220),lookAt(cam,look,[0,1,0]));
+ const roll=clamp((lane*LANE_X-playerX)*0.035,-0.07,0.07)+(Math.random()-0.5)*shake*0.05;
+ const fov=1.08+(state==='play'?(ramp()-0.55)*0.14:0)+fovKick;
+ const mvp=mul(perspective(fov,W/H,0.1,220),lookAt(cam,look,[Math.sin(roll),Math.cos(roll),0]));
  /* world */
  const data=new Float32Array(buildScene(now));
  gl.useProgram(prog);
@@ -417,7 +429,13 @@ function render(now){
  gl.enableVertexAttribArray(loc.aEA);gl.vertexAttribPointer(loc.aEA,2,gl.FLOAT,false,stride,36);
  gl.uniformMatrix4fv(loc.uMVP,false,mvp);
  gl.uniform3fv(loc.uCam,cam);
- gl.uniform3fv(loc.uFog,[0.55,0.38,0.55]);
+ const fogPulse=0.5+0.5*Math.sin(t*0.13); /* slow sunset fog colour/density drift */
+ gl.uniform3fv(loc.uFog,[0.50+fogPulse*0.10,0.34+fogPulse*0.05,0.52-fogPulse*0.06]);
+ gl.uniform1f(loc.uFogD,0.0155+fogPulse*0.0035+(state==='play'?(ramp()-0.55)*0.002:0));
+ gl.uniform3fv(loc.uSun,[Math.sin(t*0.05)*0.55-0.2,0.85,0.35]); /* sun slowly sweeps */
+ const lampZ=-((dist+6)%(SEG*2))+2; /* matches lamp rows every 2 segments */
+ gl.uniform3fv(loc.uLampA,[-4.9,3.6,lampZ]);
+ gl.uniform3fv(loc.uLampB,[4.9,3.6,lampZ-SEG*2]);
  gl.uniform1f(loc.uTime,t);
  gl.drawArrays(gl.TRIANGLES,0,data.length/11);
  ['aPos','aNorm','aCol','aEA'].forEach(n=>gl.disableVertexAttribArray(loc[n]));
