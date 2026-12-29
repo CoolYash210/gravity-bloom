@@ -727,7 +727,7 @@ body.sprites-on .candy.fish .shape{background-image:none}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v5.5 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v5.6 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -739,7 +739,7 @@ body.sprites-on .candy.fish .shape{background-image:none}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div><button class="iconbtn wide" id="mapJumpCurrent" aria-label="Jump to current level">◎ Current</button>
-    <div class="foot">Candy Pop Mania v5.5 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v5.6 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -3055,7 +3055,7 @@ const $=id=>document.getElementById(id);
 const R=8,C=8;
 /*PURE-START*/
 const TOTAL_LEVELS=10000,EP_SIZE=20;
-const GAME_VERSION="5.5",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
+const GAME_VERSION="5.6",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const EP_A=["Candy","Sugar","Jelly","Lollipop","Cupcake","Bubblegum","Caramel","Marshmallow","Peppermint","Frosting","Gummy","Chocolate","Rainbow","Honey","Berry","Vanilla","Toffee","Sherbet","Meringue","Bonbon","Sprinkle","Licorice","Pudding","Waffle","Donut"];
 const EP_B=["Meadows","Mountains","Beach","Forest","Castle","Village","Harbour","Gardens","Caves","Island","Valley","Bakery","Market","Lagoon","Summit","Orchard","Falls","Desert","Reef","Tower"];
@@ -3290,6 +3290,7 @@ let dropperCol=-1,dropperKind="",cherriesSpawned=0,dropperDoneMove=-1;
 let collected={},jellyLeft=0,cherriesGot=0,orderGot={striped:0,wrapped:0,bomb:0,fish:0};
 let busy=false,selected=null,hintCells=null,hintTimer=null,lastSwap=null,over=false,hammerMode=false,freeSwitchMode=false,brushMode=false,brushTarget=null,rescueUsed=false,lifeDeducted=false;
 let levelRng=Math.random,movesUsed=0,bufferedMove=null;
+let levelBestCascade=0; /* v5.6 enhancement: is level ki sabse lambi cascade chain */
 function emitTelemetry(endReason){try{const payload={level:cur?cur.n:0,seed:cur?cur.seed:0,movesUsed,score,endReason,ts:Date.now()};HostBridgeInst.emit("TELEMETRY",payload);if(window.GameHubBridge.onCue)window.GameHubBridge.onCue("telemetry",payload);}catch(e){}}
 const L=()=>I18N[save.lang]||I18N.en;
 const starsOf=n=>+(save.starsStr[n-1]||0);
@@ -3505,8 +3506,9 @@ function setupBoard(){
   const cols=[...Array(C).keys()].filter(c=>!isHole(R-1,c))
    .sort((a,b)=>hole.reduce((x,row)=>x+(row[a]?1:0),0)-hole.reduce((x,row)=>x+(row[b]?1:0),0));
   dropperCol=cols[Math.floor(rng()*Math.min(3,cols.length))]??3;dropperKind="cherry";
-  let r=0;while(r<R&&(isHole(r,dropperCol)||frost[r][dropperCol]>0))r++;
-  if(r<R){board[r][dropperCol]={t:-2,s:0};locks[r][dropperCol]=false;cherriesSpawned=1;}
+  /* v5.6 BUG-1: cherry yahan NAHI rakhi jayegi — neeche no-move recovery
+     makeBoard() se board dobara bana sakta hai aur cherry udd jati thi
+     (level unwinnable). Cherry recovery ke BAAD spawnCherry() se aayegi. */
   setTimeout(()=>maybeTut("dropper","⬇🍒 Cherry ko match bana kar swap karo — bina match ke cherry move nahi karegi!"),700);
  }else if(cur.n>=6&&(cur.kind==="order"||cur.kind==="jelly")){
   const cols=[...Array(C).keys()].filter(c=>!isHole(0,c));
@@ -3517,6 +3519,34 @@ function setupBoard(){
   locks=locks.map(row=>row.map(()=>false));
   if(!findMove())makeBoard();
  }
+ ensurePlayable(); /* v5.6: dead start board kabhi nahi */
+ if(cur.kind==="ingredients"){spawnCherry(true);
+  ensurePlayable(); /* cherry ke baad bhi move guarantee */}
+}
+/* v5.6: cherry spawn — sirf plain candy ki jagah legi, special/locked
+   candy kabhi nahi khayegi. Initial spawn par plain na mile to top cell. */
+function spawnCherry(initial){
+ if(dropperCol<0)return false;
+ let fallback=-1;
+ for(let r=0;r<R;r++){
+  if(isHole(r,dropperCol)||frost[r][dropperCol]>0)continue;
+  const cell=board[r][dropperCol];
+  if(cell&&cell.t>=0&&cell.s===0&&!locks[r][dropperCol]){
+   board[r][dropperCol]={t:-2,s:0};cherriesSpawned++;return true;}
+  if(fallback<0&&cell)fallback=r;
+ }
+ if(initial&&fallback>=0){board[fallback][dropperCol]={t:-2,s:0};
+  locks[fallback][dropperCol]=false;cherriesSpawned++;return true;}
+ return false;
+}
+/* v5.6: cherry board par nahi hai aur goal ke liye chahiye, to dobara
+   spawn try karo — unwinnable state kabhi nahi bachegi. */
+function ensureCherry(){
+ if(!cur||cur.kind!=="ingredients"||over)return;
+ if(cherriesGot>=cur.ingredients)return; /* spawned count se mat roko: cherry kho jaye to bhi respawn */
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++)
+  if(board[r][c]&&board[r][c].t===-2)return; /* cherry board par hai */
+ if(spawnCherry(false)){comboText("⬇🍒");render();}
 }
 function makeBoard(){
  for(let attempt=0;attempt<60;attempt++){
@@ -3548,6 +3578,7 @@ function swapCells(a,b){const tmp=board[a[0]][a[1]];board[a[0]][a[1]]=board[b[0]
 function movable(r,c){return inB(r,c)&&board[r]&&board[r][c]&&!isFixed(r,c);} /* v5.2: cherry bhi adjacent candy se swap hogi */ /* v4.5 guard: stale buffered/drag cells */
 let hintSquare=null;
 function findMove(){
+ hintSquare=null; /* v5.6 BUG-5: purana square hint chipka nahi rahega */
  /* v4.5: hint/shuffle check returns the BEST move, not the first —
     first-move hints were weak and made score/jelly levels feel impossible. */
  let best=null,bestScore=-1;
@@ -3705,7 +3736,8 @@ function expandClears(clear,preActivated){
    if(!seen.has(kk)){seen.add(kk);clear.add(kk);queue.push(kk);}};
  while(queue.length){
   const[r,c]=queue.pop().split(",").map(Number),cell=board[r][c];
-  if(frost[r][c]>0||!cell||pre.has(key(r,c)))continue;
+  /* v5.6 BUG-4: locked special blast nahi karega — pehle sirf unlock hoga */
+  if(frost[r][c]>0||!cell||pre.has(key(r,c))||locks[r][c])continue;
   if(cell.s===1){spawnBeam(r,c,true,(r+c)*15);haptic(30);for(let cc=0;cc<C;cc++)add(r,cc);}
   else if(cell.s===2){spawnBeam(r,c,false,(r+c)*15);haptic(30);for(let rr=0;rr<R;rr++)add(rr,c);}
   else if(cell.s===5){const tgt=fishTarget(seen);if(tgt){flyFish([r,c],tgt);add(tgt[0],tgt[1]);}haptic(35);}
@@ -3836,10 +3868,11 @@ async function applyClears(clear,cascade,keep,extraWrapped,preActivated){
    }
   }
   if(landed){gravity();render();await wait(fallWaitMs());fallSet=new Set();spawnSet=new Set();
-   /* dropper: next cherry falls in */
+   /* dropper: next cherry falls in (v5.6: plain candy ki jagah hi,
+      special/locked safe; na mile to ensureCherry baad me try karega) */
    if(cur&&cur.kind==="ingredients"&&cherriesSpawned<cur.ingredients&&cherriesGot<cur.ingredients){
-    let r=0;while(r<R&&(isHole(r,dropperCol)||frost[r][dropperCol]>0))r++;
-    if(r<R){board[r][dropperCol]={t:-2,s:0};locks[r][dropperCol]=false;cherriesSpawned++;
+    if(spawnCherry(false)){
+     let r=0;while(r<R&&!(board[r][dropperCol]&&board[r][dropperCol].t===-2))r++;
      spawnSet=new Set([key(r,dropperCol)]);fallSet=new Set([key(r,dropperCol)]);fallDist={};fallDist[key(r,dropperCol)]=3;
      render();comboText("⬇🍒");await wait(380);fallSet=new Set();spawnSet=new Set();render();}
    }}
@@ -3862,7 +3895,7 @@ async function resolveBoard(){
   const groups=findMatches();
   const squares=findSquares();
   if(!groups.length&&!squares.length)break;
-  cascade++;
+  cascade++;if(cascade>levelBestCascade)levelBestCascade=cascade; /* v5.6 */
   if(cascade>=2){beep(660+cascade*110,.16,"triangle",.14);beep(990+cascade*110,.18,"sine",.1,.06);}
   if(cascade===2)comboText(L().sweet+" x2");
   else if(cascade===3)comboText(L().tasty+" x3");
@@ -3909,8 +3942,27 @@ async function resolveBoard(){
   const clear=new Set();
   groups.forEach(gr=>gr.cells.forEach(([r,c])=>clear.add(key(r,c))));
   squares.forEach(sq=>sq.cells.forEach(([r,c])=>clear.add(key(r,c))));
+  /* v5.6 BUG-1b: keep candy gravity me neeche gir sakti hai; purani jagah
+     par special rakhne se wahan giri cherry/special overwrite ho jata tha
+     (cherry gayab = unwinnable). Keep candy ko pehchan kar usi ki nayi
+     jagah par special banao; wo pop ho gayi ho to sirf plain candy ki
+     jagah lo — cherry/special/locked kabhi overwrite nahi hoga. */
+  const keepObjs=keeps.map(k=>board[k.pos[0]][k.pos[1]]);
   await applyClears(clear,cascade,keeps.map(k=>k.pos));
   if(keeps.length){
+   const placed=[];
+   keeps.forEach((k,i)=>{
+    let pos=null;
+    for(let r=0;r<R&&!pos;r++)for(let c=0;c<C;c++)
+     if(board[r][c]&&board[r][c]===keepObjs[i])pos=[r,c];
+    if(!pos){
+     const plain=(r,c)=>board[r][c]&&board[r][c].t>=0&&board[r][c].s===0&&!locks[r][c];
+     if(plain(k.pos[0],k.pos[1]))pos=k.pos;
+     else for(let r=0;r<R&&!pos;r++)for(let c=0;c<C;c++)if(plain(r,c))pos=[r,c];
+    }
+    if(pos){k.pos=pos;placed.push(k);}
+   });
+   keeps.length=0;keeps.push(...placed);
    for(const {pos,cell} of keeps){
     board[pos[0]][pos[1]]=cell;
     if(cell.s===3){orderGot.bomb++;maybeTut("bomb","💣 Colour Bomb! Kisi candy se swap karo, us rang ki saari candies phatengi.");}
@@ -4035,8 +4087,12 @@ function glideInvalid(a,b,startFrac){
 /* v5.3: board settle = matches + squares dono khatam hone tak resolve.
    Cherry collect / wrapped blast / shuffle ke baad bana square bhi fish banega. */
 async function settleBoard(){
- await resolveBoard();await settleCherries();
- if(findMatches().length||findSquares().length){await resolveBoard();await settleCherries();}
+ /* v5.6: cherry collect ki gravity se naya match ban sakta hai — ek baar
+    ke bajaye tab tak loop karo jab tak board sach me settle na ho */
+ for(let i=0;i<6;i++){
+  await resolveBoard();await settleCherries();
+  if(!findMatches().length&&!findSquares().length)break;
+ }
 }
 async function settleCherries(){
  /* cherry bottom par ho aur koi match na bana ho to bhi collect ho */
@@ -4088,21 +4144,92 @@ async function trySwap(a,b,startFrac){
 async function afterMove(){
  if(!cur)return;
  if(findMatches().length||findSquares().length)await settleBoard(); /* v5.3 safety */
+ ensureCherry(); /* v5.6: cherry gayab = unwinnable, kabhi nahi */
  render();
  GameStore.flushScore("CASCADE_SETTLED",{score,level:cur?cur.n:0});
  if(goalMet()){await winLevel();return;}
  if(movesLeft<=0){if(!rescueUsed){showRescue();return;}loseLevel();return;}
- if(!findMove()){comboText(L().noMoves);await wait(900);shuffleBoard();}
+ if(!findMove()){comboText(L().noMoves);await wait(900);ensurePlayable();
+  /* v5.6: shuffle/rescue ke baad pending match bache to settle karo,
+     phir dobara playable guarantee — dead/pending board kabhi nahi */
+  if(findMatches().length||findSquares().length){await settleBoard();ensureCherry();}
+  if(!findMove())ensurePlayable();}
  render();armHint();
 }
 function shuffleBoard(){
  setState("SHUFFLING");AnimEngine.queueShuffle();const cells=[],spots=[];
  for(let r=0;r<R;r++)for(let c=0;c<C;c++)
   if(board[r][c]&&!isFixed(r,c)&&board[r][c].t>=0){cells.push(board[r][c]);spots.push([r,c]);}
- for(let tries=0;tries<300;tries++){
-  for(let i=cells.length-1;i>0;i--){const j=rnd(i+1);[cells[i],cells[j]]=[cells[j],cells[i]];}
-  spots.forEach(([r,c],i)=>board[r][c]=cells[i]);
-  if(!findMatches().length&&!findSquares().length&&findMove())break; /* v5.3 */
+ const ok=()=>!findMatches().length&&!findSquares().length&&!!findMove();
+ /* v5.6 BUG-2/6: shuffle guarantee — pehle sirf jagah badlo (rang
+    distribution same), na bane to plain candies ke rang dobara random
+    (special/cherry/lock safe), aakhir me greedy recolor. Result hamesha:
+    koi pending match/square nahi + kam se kam ek legal move. */
+ for(let round=0;round<8;round++){ /* pehla shuffle hamesha hoga (booster waste nahi) */
+  for(let tries=0;tries<300;tries++){
+   for(let i=cells.length-1;i>0;i--){const j=rnd(i+1);[cells[i],cells[j]]=[cells[j],cells[i]];}
+   spots.forEach(([r,c],i)=>board[r][c]=cells[i]);
+   if(ok())break;
+  }
+  if(ok())break;
+  cells.forEach(cell=>{if(cell.s===0)cell.t=Math.floor(levelRng()*cur.types);});
+ }
+ for(let pass=0;pass<24&&!ok();pass++){ /* greedy: match/square todne wala rang chuno */
+  for(const[r,c]of spots){
+   const cell=board[r][c];if(!cell||cell.s!==0)continue;
+   for(let t=0;t<cur.types;t++){cell.t=t;
+    const bad=findMatches().some(g=>g.cells.some(([gr,gc])=>gr===r&&gc===c))
+      ||findSquares().some(sq=>sq.cells.some(([gr,gc])=>gr===r&&gc===c));
+    if(!bad)break;}
+  }
+  if(!findMatches().length&&!findSquares().length&&!findMove())
+   cells.forEach(cell=>{if(cell.s===0)cell.t=Math.floor(levelRng()*cur.types);});
+ }
+ /* v5.6: pending match/square board par kabhi nahi bachega — match wali
+    plain candies ka rang badal kar todo (locked-only match ho to unlock) */
+ const breakMatches=()=>{
+  for(let pass=0;pass<40;pass++){
+   const bad=new Set();
+   findMatches().forEach(g=>g.cells.forEach(([r,c])=>bad.add(key(r,c))));
+   findSquares().forEach(sq=>sq.cells.forEach(([r,c])=>bad.add(key(r,c))));
+   if(!bad.size)break;
+   let changed=false;
+   for(const k of bad){const[r,c]=k.split(",").map(Number),cell=board[r][c];
+    if(cell&&cell.t>=0&&cell.s===0&&!isFixed(r,c)){
+     cell.t=(cell.t+1+Math.floor(levelRng()*(cur.types-1)))%cur.types;changed=true;}}
+   if(!changed)for(const k of bad){const[r,c]=k.split(",").map(Number);
+    if(locks[r][c]){locks[r][c]=false;changed=true;}}
+   if(!changed)for(const k of bad){const[r,c]=k.split(",").map(Number),cell=board[r][c];
+    /* match sirf specials ka ho to unka rang badlo (bomb t=-1 safe) */
+    if(cell&&cell.t>=0&&!isFixed(r,c)){
+     cell.t=(cell.t+1+Math.floor(levelRng()*(cur.types-1)))%cur.types;changed=true;}}
+   if(!changed)break;
+  }};
+ breakMatches();
+ for(let i=0;i<12&&!findMove();i++){
+  cells.forEach(cell=>{if(cell.s===0)cell.t=Math.floor(levelRng()*cur.types);});
+  breakMatches();
+ }
+ render();
+}
+/* v5.6 BUG-2: kuch jelly levels (narrow shape + bahut blockers, e.g. L51)
+   me board itna kat jata tha ki koi legal move banta hi nahi tha — level
+   shuru se impossible. Shuffle se na bane to ek-ek blocker hata kar
+   (jelly wahi rahegi) move guarantee karo. Impossible level se ye behtar
+   hai; baaki levels par koi asar nahi (findMove ho to turant return). */
+function ensurePlayable(){
+ if(findMove())return;
+ shuffleBoard();
+ for(let guard=0;guard<24&&!findMove();guard++){
+  const blockers=[];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(frost[r][c]>0)blockers.push([r,c]);
+  if(blockers.length){
+   const[r,c]=blockers[Math.floor(levelRng()*blockers.length)];
+   frost[r][c]=0;blockerType[r][c]=0;board[r][c]=newCandy();
+  }else{
+   locks=locks.map(row=>row.map(()=>false));
+  }
+  shuffleBoard();
  }
  render();
 }
@@ -4248,7 +4375,10 @@ function scrollToLevel(n,smooth){
  requestAnimationFrame(()=>renderMapWindow(true));
 }
 const CANDY_NAMES=["Red","Blue","Green","Yellow","Purple","Orange"];
-function jellyCellCount(lv){return jellyPattern(lv.jellyPattern,lv.jellyLayers).flat().filter(v=>v>0).length;}
+function jellyCellCount(lv){/* v5.6 BUG-3: shape ke holes par jelly nahi hoti, count se minus */
+ const j=jellyPattern(lv.jellyPattern,lv.jellyLayers),shape=shapeForLevel(lv);let n=0;
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(j[r][c]>0&&shape[r][c]!=="#")n++;
+ return n;}
 function goalSummary(lv){
  const t=L(),hi=save.lang==="hi";
  if(lv.kind==="score")return{icon:"★",label:t.target,value:fmtN(lv.target)};
@@ -4279,7 +4409,7 @@ function startLevel(n){
  /* v3.6 lives: NO deduct on start/win — only -1 on actual loss (loseLevel) */
  lifeDeducted=false;
  HostBridgeInst.emit("LEVEL_START",{level:n,playerId:save.playerId,livesLeft:save.lives});
- cur=(lobbyLv&&lobbyLv.n===n)?lobbyLv:genLevel(n);score=0;movesLeft=cur.moves; /* v4.1 lobby==board single source */movesUsed=0;collected={};cherriesGot=0;
+ cur=(lobbyLv&&lobbyLv.n===n)?lobbyLv:genLevel(n);score=0;movesLeft=cur.moves; /* v4.1 lobby==board single source */movesUsed=0;collected={};cherriesGot=0;levelBestCascade=0;
  orderGot={striped:0,wrapped:0,bomb:0,fish:0};
  over=false;busy=false;selected=null;hammerMode=false;freeSwitchMode=false;brushMode=false;brushTarget=null;rescueUsed=false;bufferedMove=null;dragStart=null;dragEv=null;clearHint();
  /* v5.1: pichhle level ka Sweet banner/float-score naye level me nahi dikhega */
@@ -4291,7 +4421,7 @@ function startLevel(n){
  setupBoard();applyEquipment();
  /* v5.3: spawn/equipment se square ban gaya ho to fish turant bane, atke nahi */
  if(findSquares().length||findMatches().length){busy=true;
-  setTimeout(async()=>{try{await settleBoard();}catch(e){}busy=false;setState("IDLE");render();armHint();},450);}
+  setTimeout(async()=>{try{await settleBoard();ensureCherry();ensurePlayable();}catch(e){}busy=false;setState("IDLE");render();armHint();},450);}
  document.body.style.setProperty("--hue",episodeInfo(cur.ep).hue);
  show("scrGame");$("board").dataset.early=cur.n<=3?"1":"0";applyLang();render();armHint();
  if(cur.boss)comboText("👑 "+L().boss);
@@ -4312,6 +4442,7 @@ async function winLevel(){
  const st=Math.max(1,starsFor());
  setStars(cur.n,st);
  save.best[cur.n]=Math.max(save.best[cur.n]||0,score);
+ if(levelBestCascade>(save.bestCascade||0))save.bestCascade=levelBestCascade; /* v5.6 */
  if(cur.n+1>save.unlocked&&cur.n<TOTAL_LEVELS)save.unlocked=cur.n+1;
  // booster rewards: 3 stars, boss and every-10-level milestones
  let reward="";
@@ -4331,6 +4462,7 @@ async function winLevel(){
   +[1,2,3].map(i=>'<span class="starIn'+(i>st?" off":"")+'" style="animation-delay:'+(i*0.28)+'s">★</span>').join("")+"</div>"
   +"<p>"+t.level+" "+cur.n+" • "+episodeInfo(cur.ep).name+"<br>"
   +t.yourScore+": <b>"+fmtN(score)+"</b> • "+t.best+": <b>"+fmtN(save.best[cur.n])+"</b><br>🎯 Goal complete · "+movesLeft+" moves bache = "+st+"★"
+  +(levelBestCascade>=2?"<br>🌊 Best cascade x"+levelBestCascade+(levelBestCascade>=(save.bestCascade||0)?" 🏆":""):"")
   +(reward?"<br>"+reward:"")+"</p>"
   +(cur.n<TOTAL_LEVELS?'<button class="bigbtn" id="pNext">'+t.next+" ›</button>":"")
   +'<button class="bigbtn pink" id="pMap">'+t.map+"</button>");
@@ -4357,9 +4489,13 @@ function loseLevel(){
  over=true;clearHint();hammerMode=false;emitTelemetry("LOSE");sLose();haptic(120);
  deductLifeOnce("lose"); /* exactly -1, once per attempt */
 
- save.best[cur.n]=Math.max(save.best[cur.n]||0,score);persist();
+ save.best[cur.n]=Math.max(save.best[cur.n]||0,score);
+ if(levelBestCascade>(save.bestCascade||0))save.bestCascade=levelBestCascade; /* v5.6 */
+ persist();
  const t=L();
- showPanel("<h2>"+t.lose+"</h2><p>"+goalText(cur)+"<br>"+t.yourScore+": <b>"+score+"</b><br>\u2764\uFE0F -1 \u2022 "+livesText()+"</p>"
+ showPanel("<h2>"+t.lose+"</h2><p>"+goalText(cur)+"<br>"+t.yourScore+": <b>"+score+"</b>"
+  +(levelBestCascade>=2?"<br>🌊 Best cascade x"+levelBestCascade:"")
+  +"<br>\u2764\uFE0F -1 \u2022 "+livesText()+"</p>"
   +(!rescueUsed&&save.boosters.moves>0?'<button class="bigbtn" id="pPlus5">+5 '+t.moves+" ("+save.boosters.moves+")</button>":"")
   +'<button class="bigbtn" id="pRetry">'+t.retry+"</button>"
   +'<button class="bigbtn pink" id="pMap">'+t.map+"</button>");
@@ -5072,7 +5208,7 @@ $("hammerBtn").onclick=()=>{
 $("shuffleBtn").onclick=()=>{
  if(busy||over)return;
  if(save.boosters.shuffle<=0){showStore();return;}
- cancelBoosters();save.boosters.shuffle--;persist();clearHint();shuffleBoard();render();armHint();comboText("⇄ Shuffle!");beep(600,.1,"triangle",.1);
+ cancelBoosters();save.boosters.shuffle--;persist();clearHint();shuffleBoard();ensurePlayable();render();armHint();comboText("⇄ Shuffle!");beep(600,.1,"triangle",.1);
 };
 $("movesBtn").onclick=()=>{
  if(busy||over)return;
