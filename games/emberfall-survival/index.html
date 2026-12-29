@@ -400,6 +400,11 @@ window.addEventListener('pointercancel',e=>{
   if(e.pointerId===mouseDragId){mouseDragId=null;touchTarget=null;}
 });
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;touchTarget=null;joyEnd();});
+/* Backgrounding (call, app switch) pauses a live run like the other
+   ArcadeHub games, instead of resuming mid-attack on return. */
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'&&state==='playing')togglePause();
+});
 
 function togglePause(){
   if(state==='playing'){state='paused';saveBest();$('pauseMenu').classList.remove('hidden');sdkGame('gameplayStop');}

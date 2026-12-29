@@ -30,7 +30,7 @@
 <p id="menuBest"></p>
 <button class="btn" id="playBtn">▶ START RUN</button>
 <button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button>
-<p style="font-size:12px;opacity:.68">Sky Runner 3D v4.4 · WebGL, no downloads, works offline.</p></div></div>
+<p style="font-size:12px;opacity:.68">Sky Runner 3D v4.5 · WebGL, no downloads, works offline.</p></div></div>
 <div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true"><div class="card"><div class="big" id="tutIcon"></div><h1 id="tutTitle" style="font-size:30px"></h1><p id="tutText"></p><div class="dots" id="tutDots"></div><button class="btn" id="tutNext">Next →</button></div></div>
 <div class="overlay hidden" id="pauseMenu"><div class="card"><h1>⏸ PAUSED</h1>
 <button class="btn" id="resumeBtn">▶ RESUME</button><button class="btn secondary" id="pauseRestartBtn">↻ RESTART</button>
@@ -242,6 +242,8 @@ function slide(){if(state!=='play')return;
 function crash(){state='over';shake=1;blip(120,.5,'sawtooth',.16);blip(70,.7,'square',.12);
  burst(playerX,1.2,0,[1,0.45,0.3],42,4.5);burst(playerX,1.2,0,[1,0.8,0.3],26,3.2);
  score=Math.floor(dist*2)+coins*25+nearBonus;
+ $('score').textContent=score; /* HUD must match the final score */
+ store.set('skyRunnerPlaytime',Math.floor(playSeconds));
  if(score>best){best=score;store.set('skyRunnerBest',best);}
  $('finalScore').textContent=(hi?'Score ':'Score ')+score+' · '+Math.floor(dist)+'m · 🪙 '+coins;
  $('bestOver').textContent='🏆 Best '+best;
@@ -512,9 +514,13 @@ $('slideBtn').addEventListener('pointerdown',e=>{e.preventDefault();audio();slid
 addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft'||e.key==='a')move(-1);
  if(e.key==='ArrowRight'||e.key==='d')move(1);
- if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')jump();
+ if(e.key==='ArrowUp'||e.key==='w'||e.key===' '){if(e.key===' ')e.preventDefault();jump();}
  if(e.key==='ArrowDown'||e.key==='s')slide();
- if(e.key==='p'||e.key==='Escape')$('pauseBtn').click();});
+ if((e.key==='p'||e.key==='P'||e.key==='Escape')&&!e.repeat){
+  if(state==='play'){state='pause';$('pauseMenu').classList.remove('hidden');}
+  else if(state==='pause'){state='play';$('pauseMenu').classList.add('hidden');}}});
+/* Space keyup would re-click a focused button (e.g. mute) — block it. */
+addEventListener('keyup',e=>{if(e.key===' ')e.preventDefault();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){
  state='pause';$('pauseMenu').classList.remove('hidden');}});
 

@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2b1a3a;font-family:sy
 <button class="ctl" id="rightBtn" aria-label="Right">▶</button>
 <button class="ctl" id="brakeBtn">BRAKE</button>
 <button class="ctl" id="gasBtn">GAS ▲</button>
-<div id="ver">Sunset Valley Roam v1.1</div>
+<div id="ver">Sunset Valley Roam v1.2</div>
 <div id="start"><div class="card"><h1>🌄 Sunset Valley Roam</h1>
 <p>Ek chhota open world — Perlin pahad, ghumti spline road, jheel, hawa me hilti ghaas, baadal aur sunset.</p>
 <p><b>Phone:</b> ◀ ▶ steer, GAS / BRAKE pedals<br><b>Keyboard:</b> WASD ya arrow keys, C = camera</p>
@@ -42,11 +42,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2b1a3a;font-family:sy
 <button id="playBtn">▶ Drive Shuru Karo</button></div></div>
 <script>
 "use strict";
-const GAME_VERSION="1.1";
+const GAME_VERSION="1.2";
+document.getElementById('ver').textContent='Sunset Valley Roam v'+GAME_VERSION;
 const WATER_Y=-2.1;
 const canvas=document.getElementById('game');
 const gl=canvas.getContext('webgl',{antialias:true});
-if(!gl){document.querySelector('.card p').textContent='WebGL is phone/browser me available nahi hai.';}
+if(!gl){document.querySelector('.card p').textContent='WebGL is phone/browser me available nahi hai.';
+ document.getElementById('playBtn').style.display='none';
+ throw new Error('WebGL unavailable');} /* v1.2: pehle aage badh ke crash hota tha */
 let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(window.devicePixelRatio||1,1.6);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;gl&&gl.viewport(0,0,canvas.width,canvas.height);}
 addEventListener('resize',resize);resize();
@@ -91,14 +94,14 @@ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);g
 const prog=gl.createProgram();
 gl.attachShader(prog,shader(gl.VERTEX_SHADER,`
 attribute vec3 aPos;attribute vec3 aNor;attribute vec3 aCol;attribute float aSway;
-uniform mat4 uMVP;uniform mat4 uModel;uniform vec3 uCam;uniform float uTime;
+uniform mat4 uVP;uniform mat4 uModel;uniform vec3 uCam;uniform float uTime;
 varying vec3 vCol;varying vec3 vNor;varying float vDist;varying vec3 vWorld;
 void main(){vec4 wp=uModel*vec4(aPos,1.0);
  float gust=0.7+0.5*sin(uTime*0.6+wp.x*0.02+wp.z*0.015);
  wp.x+=sin(uTime*1.8+wp.x*0.35+wp.z*0.28)*aSway*0.38*gust;
  wp.z+=cos(uTime*1.4+wp.x*0.22+wp.z*0.31)*aSway*0.24*gust;
  vWorld=wp.xyz;vNor=mat3(uModel)*aNor;vCol=aCol;
- vDist=distance(wp.xyz,uCam);gl_Position=uMVP*vec4(aPos,1.0);}`));
+ vDist=distance(wp.xyz,uCam);gl_Position=uVP*vec4(wp.xyz,1.0);}`)); /* v1.2: sway wp me tha lekin gl_Position aPos use karta tha — ghaas/ped hilte hi nahi the */
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`
 precision mediump float;
 varying vec3 vCol;varying vec3 vNor;varying float vDist;varying vec3 vWorld;
@@ -122,12 +125,12 @@ void main(){vec3 n=normalize(vNor);vec3 sun=normalize(vec3(-0.55,0.38,-0.74));
   col=vCol*(amb+vec3(1.15,0.72,0.45)*diff)+vCol*uGlow;
  }
  float f=smoothstep(uFogNear,uFogFar,vDist);
- f*=1.0+0.55*smoothstep(14.0,-4.0,vWorld.y); // neeche ghana fog (atmospheric)
+ f*=1.0+0.55*(1.0-smoothstep(-4.0,14.0,vWorld.y)); /* v1.2: reversed smoothstep GLSL me undefined hai */ // neeche ghana fog (atmospheric)
  gl_FragColor=vec4(mix(col,uFog,clamp(f,0.0,1.0)),uAlpha);}`));
 gl.linkProgram(prog);
 const A={pos:gl.getAttribLocation(prog,'aPos'),nor:gl.getAttribLocation(prog,'aNor'),
  col:gl.getAttribLocation(prog,'aCol'),sway:gl.getAttribLocation(prog,'aSway')};
-const U={};['uMVP','uModel','uCam','uFog','uFogNear','uFogFar','uGlow','uAlpha','uWater','uTime']
+const U={};['uVP','uModel','uCam','uFog','uFogNear','uFogFar','uGlow','uAlpha','uWater','uTime']
  .forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 
@@ -177,14 +180,14 @@ function scaleM(x,y,z){return[x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1];}
 
 /* ---------- mesh builder (vertex: pos+nor+col+sway = 10 float) ---------- */
 function Mesh(){this.v=[];}
-Mesh.prototype.tri=function(a,b,c,col,sw){const n=norm(cross(sub(b,a),sub(c,a)));
+Mesh.prototype.tri=function(a,b,c,col,sw){const n=norm(cross(sub(c,a),sub(b,a))); /* v1.2: normal ulta tha (zameen/box top ka ny=-1, suraj ki roshni neeche se padti thi) */
  const pts=[a,b,c];for(let i=0;i<3;i++){const p=pts[i];
   this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],col[0],col[1],col[2],sw?sw[i]:0);}};
 Mesh.prototype.quad=function(a,b,c,d,col,sw){
  this.tri(a,b,c,col,sw?[sw[0],sw[1],sw[2]]:null);
  this.tri(a,c,d,col,sw?[sw[0],sw[2],sw[3]]:null);};
 Mesh.prototype.quadC=function(a,b,c,d,cols){ // per-vertex rang (splat blend)
- const n=norm(cross(sub(b,a),sub(d,a))),pts=[a,b,c,a,c,d],cs=[cols[0],cols[1],cols[2],cols[0],cols[2],cols[3]];
+ const n=norm(cross(sub(d,a),sub(b,a))),pts=[a,b,c,a,c,d],cs=[cols[0],cols[1],cols[2],cols[0],cols[2],cols[3]];
  for(let i=0;i<6;i++){const p=pts[i],col=cs[i];
   this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],col[0],col[1],col[2],0);}};
 Mesh.prototype.box=function(cx,cy,cz,sx,sy,sz,col){const x0=cx-sx/2,x1=cx+sx/2,y0=cy-sy/2,y1=cy+sy/2,z0=cz-sz/2,z1=cz+sz/2;
@@ -211,7 +214,7 @@ function draw(mesh,model,vp,cam,opts){
  gl.vertexAttribPointer(A.col,3,gl.FLOAT,false,40,24);
  gl.vertexAttribPointer(A.sway,1,gl.FLOAT,false,40,36);
  gl.uniformMatrix4fv(U.uModel,false,model);
- gl.uniformMatrix4fv(U.uMVP,false,mul(vp,model));
+ gl.uniformMatrix4fv(U.uVP,false,vp);
  gl.uniform3fv(U.uCam,cam);gl.uniform1f(U.uGlow,opts.glow||0);
  gl.uniform1f(U.uAlpha,alpha);gl.uniform1f(U.uWater,opts.water?1:0);
  gl.uniform1f(U.uTime,time);
@@ -352,7 +355,7 @@ const WHEELS=[[-0.95,1.35],[0.95,1.35],[-0.95,-1.35],[0.95,-1.35]]; // FL FR RL 
 const susp={y:[0,0,0,0],pitch:0,roll:0,bodyY:P.y,inWater:false};
 let playing=false,camMode=0,time=0,shake=0;
 const keys={};const touch={left:0,right:0,gas:0,brake:0};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='c')camMode=(camMode+1)%3;});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='c'&&!e.repeat)camMode=(camMode+1)%3; /* v1.2: key hold par camera ghumta rehta tha */});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function bindBtn(id,name){const el=document.getElementById(id);
  const on=e=>{e.preventDefault();touch[name]=1;el.classList.add('on');};
@@ -379,9 +382,13 @@ function step(dt){
  susp.inWater=inWater;
  const offRoad=Math.abs(P.x-roadX(P.z))>5.2;
  const maxF=inWater?8:(offRoad?17:30);
- if(gas)P.speed+=13*dt; else P.speed-=P.speed*0.55*dt+1.2*dt*(P.speed>0?1:0);
+ if(gas)P.speed+=13*dt;
+ else{const dec=(Math.abs(P.speed)*0.55+1.6)*dt; /* v1.2: reverse coast bhi rukegi, pehle exponential creep tha */
+  P.speed-=Math.sign(P.speed)*Math.min(Math.abs(P.speed),dec);}
  if(brake)P.speed-=(P.speed>0.5?26:9)*dt;
- P.speed=Math.max(-9,Math.min(maxF,P.speed));
+ /* v1.2: paani/offroad me speed ekdum 30->8 cut nahi, smooth ghategi */
+ if(P.speed>maxF)P.speed=Math.max(maxF,P.speed-20*dt);
+ P.speed=Math.max(-9,P.speed);
  if(!gas&&Math.abs(P.speed)<0.15)P.speed=0;
  const steerIn=(left?1:0)-(right?1:0);
  P.steer+=(steerIn-P.steer)*Math.min(1,dt*7);
@@ -426,6 +433,7 @@ function drawSky(vp,cam){
  gl.useProgram(skyProg);
  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
  gl.bindBuffer(gl.ARRAY_BUFFER,skyMesh.buf);
+ [A.nor,A.col,A.sway].forEach(a=>{if(a>=0&&a!==skyA)gl.disableVertexAttribArray(a);});
  gl.enableVertexAttribArray(skyA);
  gl.vertexAttribPointer(skyA,3,gl.FLOAT,false,12,0);
  gl.uniformMatrix4fv(skyU,false,mul(vp,trans(cam[0],0,cam[2])));

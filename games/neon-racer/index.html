@@ -35,7 +35,7 @@
 <p id="menuBest"></p>
 <button class="btn" id="playBtn">▶ START RACE</button>
 <button class="btn secondary howBtn">❓ How to play</button><button class="btn secondary" id="menuHubBtn">🏠 ArcadeHub</button>
-<p style="font-size:12px;opacity:.68">Neon Racer v4.1 · Original car &amp; track, generated in-game.</p></div></div>
+<p style="font-size:12px;opacity:.68">Neon Racer v4.2 · Original car &amp; track, generated in-game.</p></div></div>
 <div class="overlay hidden" id="tutorial" role="dialog" aria-modal="true"><div class="card"><div class="big" id="tutIcon"></div><h1 id="tutTitle" style="font-size:30px"></h1><p id="tutText"></p><div class="dots" id="tutDots"></div><button class="btn" id="tutNext">Next →</button></div></div>
 <div class="overlay hidden" id="pauseMenu"><div class="card"><h1>⏸ PAUSED</h1>
 <button class="btn" id="resumeBtn">▶ RESUME</button><button class="btn secondary" id="pauseRestartBtn">↻ RESTART</button>
@@ -91,10 +91,10 @@ function findSegment(z){return segments[Math.floor(z/SEG)%segments.length]}
 
 /* ---------- state ---------- */
 let state='menu',position=0,playerX=0,speed=0,score=0,dist=0,timeAlive=0,nitro=60,nitroOn=false,brakeOn=false;
-let steer=0,dragX=null,keys={},skyOff=0,hillOff=0,cityOff=0,shake=0,combo=0,particles=[],ghosts=[];
+let steer=0,dragX=null,keys={},skyOff=0,hillOff=0,cityOff=0,shake=0,combo=0,particles=[],ghosts=[],offroadT=0;
 let best=store.get('neonRacerBest',0),muted=false,tutorialOpen=false,tutStep=0,lastRamp=0;
 function ramp(){return Math.min(1.25,0.55+0.09*Math.floor(timeAlive/10))} /* easy start, +9% every 10s */
-function reset(){position=0;playerX=0;speed=0;score=0;dist=0;timeAlive=0;nitro=60;combo=0;particles=[];ghosts=[];lastRamp=0;
+function reset(){position=0;playerX=0;speed=0;score=0;dist=0;timeAlive=0;nitro=60;combo=0;particles=[];ghosts=[];lastRamp=0;offroadT=0;
  cars.forEach((c,i)=>{c.z=SEG*30+((i*7919)%(trackLength-SEG*60));c.passed=false;});}
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,900);}
 
@@ -125,6 +125,12 @@ function update(dt){const playerSeg=findSegment(position+PLAYER_Z);
   if(nitroOn&&nitro>0){nitro=Math.max(0,nitro-32*dt);
    for(let i=0;i<3;i++)particles.push({x:W/2+(Math.random()-.5)*70,y:H*0.86,vx:(Math.random()-.5)*60,vy:260+Math.random()*160,life:.35,c:'#37e0ff',r:5+Math.random()*7});
   }else nitro=Math.min(100,nitro+5*dt);
+  /* Off-road is a brief escape, not a safe lane: lingering on the grass
+     (where no traffic can hit you) crashes into the scenery. */
+  if(Math.abs(playerX)>1){offroadT+=dt;
+   if(offroadT>1&&offroadT-dt<=1)toast('⚠️ Off road — get back on track!');
+   if(offroadT>2.5){crash();}}
+  else offroadT=0;
   if(Math.abs(playerX)>1&&speed>OFFROAD_LIMIT){speed+=OFFROAD_DECEL*dt;shake=Math.max(shake,2);
    if(Math.random()<.6)particles.push({x:W/2+(Math.random()-.5)*120,y:H*0.9,vx:(Math.random()-.5)*140,vy:-40,life:.5,c:'rgba(200,180,160,.7)',r:6+Math.random()*8});}
   playerX=clamp(playerX,-2.4,2.4);speed=clamp(speed,0,MAX_SPEED*1.4);
@@ -356,9 +362,15 @@ function hold(id,set){const el=$(id);
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>set(false)));}
 hold('nitroBtn',v=>nitroOn=v);hold('brakeBtn',v=>brakeOn=v);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.left=true;if(e.key==='ArrowRight')keys.right=true;
- if(e.key==='ArrowUp'||e.key===' ')nitroOn=true;if(e.key==='ArrowDown')brakeOn=true;});
+ if(e.key==='ArrowUp'||e.key===' '){nitroOn=true;if(e.key===' ')e.preventDefault();}
+ if(e.key==='ArrowDown')brakeOn=true;
+ if((e.key==='p'||e.key==='P'||e.key==='Escape')&&!e.repeat){
+  if(state==='play'){state='pause';$('pauseMenu').classList.remove('hidden');}
+  else if(state==='pause'){state='play';$('pauseMenu').classList.add('hidden');}}});
+/* Space keyup would re-click a focused button (e.g. mute) — block it. */
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false;
- if(e.key==='ArrowUp'||e.key===' ')nitroOn=false;if(e.key==='ArrowDown')brakeOn=false;});
+ if(e.key==='ArrowUp'||e.key===' '){nitroOn=false;if(e.key===' ')e.preventDefault();}
+ if(e.key==='ArrowDown')brakeOn=false;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){
  state='pause';$('pauseMenu').classList.remove('hidden');}});
 

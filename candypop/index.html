@@ -727,7 +727,7 @@ body.sprites-on .candy.fish .shape{background-image:none}
       <div class="row"><span id="soundLab">🔊 Sound</span><div class="sp"></div><button class="iconbtn wide" id="homeSoundBtn">♪</button></div>
       <div class="row"><span id="langLab">🌐 Language</span><div class="sp"></div><button class="iconbtn wide" id="homeLangBtn">हिं / EN</button></div>
     </div>
-    <div class="foot">Candy Pop Mania v5.1 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v5.5 • 10,000 levels • by Yash</div>
   </div>
   <div class="screen" id="scrMap">
     <div class="decor" id="mapDecor"></div>
@@ -739,7 +739,7 @@ body.sprites-on .candy.fish .shape{background-image:none}
     </div>
     <div style="text-align:center;margin-bottom:6px"><span class="pill" id="episodePill"></span></div>
     <div id="mapWrap"><div id="map"></div></div><button class="iconbtn wide" id="mapJumpCurrent" aria-label="Jump to current level">◎ Current</button>
-    <div class="foot">Candy Pop Mania v5.1 • 10,000 levels • by Yash</div>
+    <div class="foot">Candy Pop Mania v5.5 • 10,000 levels • by Yash</div>
   </div>
   
   <div class="screen" id="scrLeaderboard">
@@ -3055,7 +3055,7 @@ const $=id=>document.getElementById(id);
 const R=8,C=8;
 /*PURE-START*/
 const TOTAL_LEVELS=10000,EP_SIZE=20;
-const GAME_VERSION="5.4",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
+const GAME_VERSION="5.5",MAX_STARS=TOTAL_LEVELS*3; /* single source: version + star total */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const EP_A=["Candy","Sugar","Jelly","Lollipop","Cupcake","Bubblegum","Caramel","Marshmallow","Peppermint","Frosting","Gummy","Chocolate","Rainbow","Honey","Berry","Vanilla","Toffee","Sherbet","Meringue","Bonbon","Sprinkle","Licorice","Pudding","Waffle","Donut"];
 const EP_B=["Meadows","Mountains","Beach","Forest","Castle","Village","Harbour","Gardens","Caves","Island","Valley","Bakery","Market","Lagoon","Summit","Orchard","Falls","Desert","Reef","Tower"];
@@ -3507,7 +3507,7 @@ function setupBoard(){
   dropperCol=cols[Math.floor(rng()*Math.min(3,cols.length))]??3;dropperKind="cherry";
   let r=0;while(r<R&&(isHole(r,dropperCol)||frost[r][dropperCol]>0))r++;
   if(r<R){board[r][dropperCol]={t:-2,s:0};locks[r][dropperCol]=false;cherriesSpawned=1;}
-  setTimeout(()=>maybeTut("dropper","⬇🍒 Cherry ko paas wali candy se swap karke neeche le jao — bina match ke bhi swap hoga!"),700);
+  setTimeout(()=>maybeTut("dropper","⬇🍒 Cherry ko match bana kar swap karo — bina match ke cherry move nahi karegi!"),700);
  }else if(cur.n>=6&&(cur.kind==="order"||cur.kind==="jelly")){
   const cols=[...Array(C).keys()].filter(c=>!isHole(0,c));
   dropperCol=cols[Math.floor(rng()*cols.length)];dropperKind="striped";
@@ -3556,11 +3556,15 @@ function findMove(){
   for(const[dr,dc]of[[0,1],[1,0]]){
    const r2=r+dr,c2=c+dc;if(!inB(r2,c2)||!movable(r2,c2))continue;
    const a=board[r][c],b=board[r2][c2];
-   if(a.t===-2||b.t===-2)continue; /* cherry swap hint/shuffle move nahi */
+   if(a.t===-2&&b.t===-2)continue; /* cherry+cherry bekaar */
+   /* v5.5: cherry swap sirf match/square banne par legal hai — hint bhi
+      wahi dikhayega (pehle legal cherry move kabhi hint nahi hota tha,
+      aur shuffle-check use move hi nahi manta tha) */
+   const cherrySwap=(a.t===-2)!==(b.t===-2);
    let sc=0;
-   if(a.s===3||b.s===3)sc=900;
+   if(!cherrySwap&&(a.s===3||b.s===3))sc=900;
    else if(a.s===5||b.s===5)sc=850;
-   else if(a.s>0&&b.s>0)sc=800;
+   else if(!cherrySwap&&a.s>0&&b.s>0)sc=800;
    else{
     swapCells([r,c],[r2,c2]);
     const groups=findMatches();
@@ -3575,6 +3579,7 @@ function findMove(){
       if(jelly[gr][gc]>0)sc+=34;
       if(frost[gr][gc]>0)sc+=20;});});
     sc+=cells.size*30+(maxLen>=5?260:maxLen===4?150:0)+groups.length*18;
+    if(cherrySwap)sc+=((a.t===-2&&r2>r)||(b.t===-2&&r>r2))?260:90; /* cherry neeche = sabse kaam ka */
     /* moves under a cherry help it drop */
     for(let rr=0;rr<R;rr++)for(let cc=0;cc<C;cc++)
      if(board[rr][cc]&&board[rr][cc].t===-2&&(c===cc||c2===cc)&&r>rr)sc+=45;
@@ -3804,7 +3809,9 @@ async function applyClears(clear,cascade,keep,extraWrapped,preActivated){
   const[r,c]=k.split(",").map(Number);
   if(frost[r][c]>0){frost[r][c]--;gained+=80*Math.min(cascade,4);
    if(jelly[r][c]>0){jelly[r][c]--;if(jelly[r][c]===0)jellyLeft--;}}
-  else if(jelly[r][c]>0){jelly[r][c]--;gained+=40;if(jelly[r][c]===0)jellyLeft--;}
+  /* v5.5: jelly ek cascade me ek hi baar crack hogi — apni candy clear
+     hone par upar crack ho chuki hai, adjacent wala dusra crack nahi */
+  else if(jelly[r][c]>0&&!clear.has(k)){jelly[r][c]--;gained+=40;if(jelly[r][c]===0)jellyLeft--;}
  }
  score+=gained;
  if(gained>0){const fx=$("fx");if(fx){const el=document.createElement("div");el.className="floatScore";
@@ -3883,8 +3890,12 @@ async function resolveBoard(){
      board par atka reh jata tha, Yash L15 purple square). */
   const keeps=[];
   if(keep&&keepCell&&!locks[keep[0]][keep[1]])keeps.push({pos:keep,cell:keepCell});
-  if(squares.length){
-   const sq=squares[0];
+  /* v5.5: do alag-alag 2x2 square ek saath bane to DO fish (pehle sirf
+     pehle square ki fish banti thi, dusra square bina fish pop ho jata tha).
+     Overlap wale square (2x3 block) ek hi fish denge. */
+  const usedSqCells=new Set();
+  for(const sq of squares){
+   if(sq.cells.some(([r,c])=>usedSqCells.has(key(r,c))))continue;
    let fpos=sq.cells[2];
    if(lastSwap)for(const s of lastSwap)if(sq.cells.some(x=>x[0]===s[0]&&x[1]===s[1]))fpos=s;
    if(locks[fpos[0]][fpos[1]]){const alt=sq.cells.find(([r,c])=>!locks[r][c]);if(alt)fpos=alt;}
@@ -3892,6 +3903,7 @@ async function resolveBoard(){
     const dup=keeps.findIndex(k=>k.pos[0]===fpos[0]&&k.pos[1]===fpos[1]);
     if(dup>=0)keeps.splice(dup,1); /* overlap: fish jeetegi */
     keeps.push({pos:fpos,cell:{t:sq.t,s:5}});
+    sq.cells.forEach(([r,c])=>usedSqCells.add(key(r,c)));
    }
   }
   const clear=new Set();
@@ -4388,7 +4400,9 @@ async function useBrush(r,c){
  if(save.boosters.colorBrush<=0){comboText(L().noBooster);cancelBoosters();return;}
  if(!brushTarget){ /* pehla tap: candy chuno */
   const cell=board[r][c];
-  if(!cell||cell.t<0||frost[r][c]>0||isHole(r,c)){boosterHint("🖌️ Ek normal candy tap karo — cancel ke liye booster dobara tap karo");return;}
+  /* v5.5: brush sirf normal candy par — fish/wrapped/striped par lagane se
+     special kha jata tha aur striped ban jata tha */
+  if(!cell||cell.t<0||cell.s!==0||frost[r][c]>0||isHole(r,c)){boosterHint("🖌️ Ek normal candy tap karo (special par nahi) — cancel ke liye booster dobara tap karo");return;}
   brushTarget=[r,c];selected=[r,c];render();
   boosterHint("🖌️ Ab direction tap karo: ◀ ▶ = row blast, ▲ ▼ = column blast (wahi candy = row)");
   beep(880,.08,"triangle",.1);return;
@@ -4398,7 +4412,7 @@ async function useBrush(r,c){
  if(Math.abs(dr)+Math.abs(dc)>1){ /* galat tap: naya target chuno, count nahi ghatega */
   brushTarget=null;selected=null;return useBrush(r,c);}
  const cell=board[tr][tc];
- if(!cell||cell.t<0){cancelBoosters();return;}
+ if(!cell||cell.t<0||cell.s!==0){cancelBoosters();return;}
  brushMode=false;brushTarget=null;selected=null;boosterHint("");
  save.boosters.colorBrush--;persist();
  cell.s=(dr!==0)?2:1; /* upar/neeche tap = column, side/wahi = row */
