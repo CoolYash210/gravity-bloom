@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2b1a3a;font-family:sy
 <button class="ctl" id="rightBtn" aria-label="Right">▶</button>
 <button class="ctl" id="brakeBtn">BRAKE</button>
 <button class="ctl" id="gasBtn">GAS ▲</button>
-<div id="ver">Sunset Valley Roam v1.2</div>
+<div id="ver">Sunset Valley Roam v1.3</div>
 <div id="start"><div class="card"><h1>🌄 Sunset Valley Roam</h1>
 <p>Ek chhota open world — Perlin pahad, ghumti spline road, jheel, hawa me hilti ghaas, baadal aur sunset.</p>
 <p><b>Phone:</b> ◀ ▶ steer, GAS / BRAKE pedals<br><b>Keyboard:</b> WASD ya arrow keys, C = camera</p>
@@ -42,7 +42,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2b1a3a;font-family:sy
 <button id="playBtn">▶ Drive Shuru Karo</button></div></div>
 <script>
 "use strict";
-const GAME_VERSION="1.2";
+const GAME_VERSION="1.3";
 document.getElementById('ver').textContent='Sunset Valley Roam v'+GAME_VERSION;
 const WATER_Y=-2.1;
 const canvas=document.getElementById('game');
@@ -50,6 +50,9 @@ const gl=canvas.getContext('webgl',{antialias:true});
 if(!gl){document.querySelector('.card p').textContent='WebGL is phone/browser me available nahi hai.';
  document.getElementById('playBtn').style.display='none';
  throw new Error('WebGL unavailable');} /* v1.2: pehle aage badh ke crash hota tha */
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();
+ document.getElementById('ver').textContent='Graphics context lost — page reload karo';});
+canvas.addEventListener('webglcontextrestored',()=>location.reload());
 let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(window.devicePixelRatio||1,1.6);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;gl&&gl.viewport(0,0,canvas.width,canvas.height);}
 addEventListener('resize',resize);resize();
@@ -90,67 +93,97 @@ function splat(x,z,h,slope){
 
 /* ---------- shaders (7. wind sway vertex me, 5. water fragment me, 9. height fog) ---------- */
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
- if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;}
-const prog=gl.createProgram();
-gl.attachShader(prog,shader(gl.VERTEX_SHADER,`
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null;}return s;}
+function makeProgram(vs,fs){const v=shader(gl.VERTEX_SHADER,vs),f=shader(gl.FRAGMENT_SHADER,fs);
+ if(!v||!f)return null;const p=gl.createProgram();gl.attachShader(p,v);gl.attachShader(p,f);
+ gl.linkProgram(p);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(p));return null;}
+ return p;}
+/* v1.3: precision dono stage me explicit match + fragment uniforms alag naam (uTimeF/uCamF).
+   Pehle uTime/uCam vertex me highp, fragment me mediump the — phone GPU par program
+   link fail ho gaya, terrain gayab, sirf sky dikha. */
+const MAIN_VS=`
+precision highp float;
 attribute vec3 aPos;attribute vec3 aNor;attribute vec3 aCol;attribute float aSway;
 uniform mat4 uVP;uniform mat4 uModel;uniform vec3 uCam;uniform float uTime;
-varying vec3 vCol;varying vec3 vNor;varying float vDist;varying vec3 vWorld;
+varying mediump vec3 vCol;varying mediump vec3 vNor;varying mediump vec4 vRelDist;
 void main(){vec4 wp=uModel*vec4(aPos,1.0);
  float gust=0.7+0.5*sin(uTime*0.6+wp.x*0.02+wp.z*0.015);
  wp.x+=sin(uTime*1.8+wp.x*0.35+wp.z*0.28)*aSway*0.38*gust;
  wp.z+=cos(uTime*1.4+wp.x*0.22+wp.z*0.31)*aSway*0.24*gust;
- vWorld=wp.xyz;vNor=mat3(uModel)*aNor;vCol=aCol;
- vDist=distance(wp.xyz,uCam);gl_Position=uVP*vec4(wp.xyz,1.0);}`)); /* v1.2: sway wp me tha lekin gl_Position aPos use karta tha — ghaas/ped hilte hi nahi the */
-gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`
+ vec3 rel=wp.xyz-uCam;
+ vRelDist=vec4(rel,length(rel));
+ vNor=(uModel*vec4(aNor,0.0)).xyz;vCol=aCol;
+ gl_Position=uVP*vec4(wp.xyz,1.0);}`;
+const MAIN_FS=`
 precision mediump float;
-varying vec3 vCol;varying vec3 vNor;varying float vDist;varying vec3 vWorld;
+varying mediump vec3 vCol;varying mediump vec3 vNor;varying mediump vec4 vRelDist;
 uniform vec3 uFog;uniform float uFogNear;uniform float uFogFar;uniform float uGlow;
-uniform float uAlpha;uniform float uWater;uniform float uTime;uniform vec3 uCam;
+uniform float uAlpha;uniform float uWater;uniform float uTimeF;uniform vec3 uCamF;
 void main(){vec3 n=normalize(vNor);vec3 sun=normalize(vec3(-0.55,0.38,-0.74));
+ vec3 world=vRelDist.xyz+uCamF;float dist=vRelDist.w;
  vec3 col;
  if(uWater>0.5){
   vec3 wn=normalize(vec3(
-   sin(vWorld.x*0.9+uTime*1.6)*0.10+sin(vWorld.z*1.7-uTime*2.2)*0.06,1.0,
-   cos(vWorld.z*0.8+uTime*1.3)*0.10+cos(vWorld.x*1.5+uTime*1.9)*0.06));
-  vec3 view=normalize(uCam-vWorld);
+   sin(world.x*0.9+uTimeF*1.6)*0.10+sin(world.z*1.7-uTimeF*2.2)*0.06,1.0,
+   cos(world.z*0.8+uTimeF*1.3)*0.10+cos(world.x*1.5+uTimeF*1.9)*0.06));
+  vec3 view=normalize(-vRelDist.xyz);
   float fres=pow(1.0-max(dot(view,wn),0.0),2.0);
   vec3 deep=vec3(0.05,0.22,0.34),skyRef=vec3(0.96,0.52,0.40);
   col=mix(deep,skyRef,0.25+0.65*fres);
   vec3 hv=normalize(view+sun);
-  col+=vec3(1.0,0.62,0.34)*pow(max(dot(wn,hv),0.0),90.0)*1.4; // suraj ki chamak
+  col+=vec3(1.0,0.62,0.34)*pow(max(dot(wn,hv),0.0),60.0)*1.4;
  }else{
   float diff=max(dot(n,sun),0.0);
   vec3 amb=mix(vec3(0.34,0.26,0.42),vec3(0.55,0.42,0.45),n.y*0.5+0.5);
   col=vCol*(amb+vec3(1.15,0.72,0.45)*diff)+vCol*uGlow;
  }
- float f=smoothstep(uFogNear,uFogFar,vDist);
- f*=1.0+0.55*(1.0-smoothstep(-4.0,14.0,vWorld.y)); /* v1.2: reversed smoothstep GLSL me undefined hai */ // neeche ghana fog (atmospheric)
- gl_FragColor=vec4(mix(col,uFog,clamp(f,0.0,1.0)),uAlpha);}`));
-gl.linkProgram(prog);
+ float f=smoothstep(uFogNear,uFogFar,dist);
+ f*=1.0+0.55*(1.0-smoothstep(-4.0,14.0,world.y));
+ gl_FragColor=vec4(mix(col,uFog,clamp(f,0.0,1.0)),uAlpha);}`;
+/* Fallback: agar main shader kisi GPU par phir bhi fail ho, ye simple wala chalega —
+   terrain dikhna band nahi hoga. */
+const FALLBACK_VS=`
+precision highp float;
+attribute vec3 aPos;attribute vec3 aNor;attribute vec3 aCol;attribute float aSway;
+uniform mat4 uVP;uniform mat4 uModel;uniform vec3 uCam;
+varying mediump vec3 vCol;varying mediump vec3 vNor;varying mediump vec4 vRelDist;
+void main(){vec4 wp=uModel*vec4(aPos,1.0);vec3 rel=wp.xyz-uCam;
+ vRelDist=vec4(rel,length(rel));vNor=(uModel*vec4(aNor,0.0)).xyz;vCol=aCol;
+ gl_Position=uVP*vec4(wp.xyz,1.0);}`;
+const FALLBACK_FS=`
+precision mediump float;
+varying mediump vec3 vCol;varying mediump vec3 vNor;varying mediump vec4 vRelDist;
+uniform vec3 uFog;uniform float uFogNear;uniform float uFogFar;uniform float uGlow;uniform float uAlpha;
+void main(){vec3 n=normalize(vNor);vec3 sun=normalize(vec3(-0.55,0.38,-0.74));
+ float diff=max(dot(n,sun),0.0);
+ vec3 col=vCol*(vec3(0.45,0.38,0.45)+vec3(1.1,0.7,0.45)*diff)+vCol*uGlow;
+ float f=smoothstep(uFogNear,uFogFar,vRelDist.w);
+ gl_FragColor=vec4(mix(col,uFog,clamp(f,0.0,1.0)),uAlpha);}`;
+let prog=makeProgram(MAIN_VS,MAIN_FS);
+if(!prog){prog=makeProgram(FALLBACK_VS,FALLBACK_FS);
+ document.getElementById('ver').textContent='Sunset Valley Roam v'+GAME_VERSION+' (simple graphics mode)';}
 const A={pos:gl.getAttribLocation(prog,'aPos'),nor:gl.getAttribLocation(prog,'aNor'),
  col:gl.getAttribLocation(prog,'aCol'),sway:gl.getAttribLocation(prog,'aSway')};
-const U={};['uVP','uModel','uCam','uFog','uFogNear','uFogFar','uGlow','uAlpha','uWater','uTime']
+const U={};['uVP','uModel','uCam','uCamF','uFog','uFogNear','uFogFar','uGlow','uAlpha','uWater','uTime','uTimeF']
  .forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 
 /* ---------- 9. Atmospheric scattering sky (sun glow + gradient shader) ---------- */
-const skyProg=gl.createProgram();
-gl.attachShader(skyProg,shader(gl.VERTEX_SHADER,`
-attribute vec3 aPos;uniform mat4 uMVP;varying vec3 vDir;
-void main(){vDir=aPos;gl_Position=uMVP*vec4(aPos,1.0);}`));
-gl.attachShader(skyProg,shader(gl.FRAGMENT_SHADER,`
-precision mediump float;varying vec3 vDir;
+const skyProg=makeProgram(`
+precision highp float;
+attribute vec3 aPos;uniform mat4 uMVP;varying mediump vec3 vDir;
+void main(){vDir=normalize(aPos);gl_Position=uMVP*vec4(aPos,1.0);} /* v1.3: mediump varying me ±430 values quantize ho ke sky blocks ban jata tha */`,`
+precision mediump float;varying mediump vec3 vDir;
 void main(){vec3 d=normalize(vDir);vec3 sun=normalize(vec3(-0.55,0.16,-0.74));
  float h=clamp(d.y,-0.08,1.0);
  vec3 col=mix(vec3(0.98,0.52,0.34),vec3(0.72,0.36,0.52),smoothstep(0.0,0.28,h));
  col=mix(col,vec3(0.24,0.22,0.50),smoothstep(0.24,0.75,h));
  float s=max(dot(d,sun),0.0);
  col+=vec3(1.0,0.55,0.28)*pow(s,6.0)*0.55;    // Mie forward scattering glow
- col+=vec3(1.0,0.66,0.36)*pow(s,60.0)*0.9;    // suraj ke aas-paas tez roshni
- col+=vec3(1.0,0.82,0.55)*smoothstep(0.9993,0.9997,s)*1.6; // sun disc
- gl_FragColor=vec4(col,1.0);}`));
-gl.linkProgram(skyProg);
+ col+=vec3(1.0,0.66,0.36)*pow(s,40.0)*0.9;    // suraj ke aas-paas tez roshni
+ col+=vec3(1.0,0.82,0.55)*pow(s,350.0)*1.6;   // sun disc (v1.3: smoothstep 0.9993 mediump me undefined/garbage tha)
+ gl_FragColor=vec4(col,1.0);}`);
 const skyA=gl.getAttribLocation(skyProg,'aPos'),skyU=gl.getUniformLocation(skyProg,'uMVP');
 let skyMesh=null;
 function buildSky(){const v=[];
@@ -206,6 +239,7 @@ Mesh.prototype.upload=function(){this.buf=gl.createBuffer();gl.bindBuffer(gl.ARR
 function draw(mesh,model,vp,cam,opts){
  opts=opts||{};const alpha=opts.alpha===undefined?1:opts.alpha;
  gl.useProgram(prog);
+ for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);
  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf);
  gl.enableVertexAttribArray(A.pos);gl.enableVertexAttribArray(A.nor);
  gl.enableVertexAttribArray(A.col);gl.enableVertexAttribArray(A.sway);
@@ -215,9 +249,10 @@ function draw(mesh,model,vp,cam,opts){
  gl.vertexAttribPointer(A.sway,1,gl.FLOAT,false,40,36);
  gl.uniformMatrix4fv(U.uModel,false,model);
  gl.uniformMatrix4fv(U.uVP,false,vp);
- gl.uniform3fv(U.uCam,cam);gl.uniform1f(U.uGlow,opts.glow||0);
- gl.uniform1f(U.uAlpha,alpha);gl.uniform1f(U.uWater,opts.water?1:0);
- gl.uniform1f(U.uTime,time);
+ gl.uniform3fv(U.uCam,cam);if(U.uCamF)gl.uniform3fv(U.uCamF,cam);
+ gl.uniform1f(U.uGlow,opts.glow||0);
+ gl.uniform1f(U.uAlpha,alpha);if(U.uWater)gl.uniform1f(U.uWater,opts.water?1:0);
+ if(U.uTime)gl.uniform1f(U.uTime,time);if(U.uTimeF)gl.uniform1f(U.uTimeF,time);
  if(alpha<1){gl.enable(gl.BLEND);gl.depthMask(false);}else{gl.disable(gl.BLEND);gl.depthMask(true);}
  gl.drawArrays(gl.TRIANGLES,0,mesh.count);
  gl.depthMask(true);gl.disable(gl.BLEND);
@@ -311,7 +346,8 @@ function updateChunks(px,pz){
   if(!chunks.has(cx+','+cz))missing.push([dx*dx+dz*dz,cx,cz]);
  }
  missing.sort((a,b)=>a[0]-b[0]); // sabse paas wala chunk pehle
- for(let i=0;i<Math.min(3,missing.length);i++){
+ const budget=chunks.size<12?12:3; /* v1.3: shuru me duniya jaldi bharo */
+ for(let i=0;i<Math.min(budget,missing.length);i++){
   const cx=missing[i][1],cz=missing[i][2],built=buildChunk(cx,cz);
   chunks.set(cx+','+cz,{cx,cz,mesh:built.mesh,water:built.water});
  }
@@ -357,6 +393,8 @@ let playing=false,camMode=0,time=0,shake=0;
 const keys={};const touch={left:0,right:0,gas:0,brake:0};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='c'&&!e.repeat)camMode=(camMode+1)%3; /* v1.2: key hold par camera ghumta rehta tha */});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;
+ touch.left=touch.right=touch.gas=touch.brake=0;}); /* v1.3: keyup miss = stuck input */
 function bindBtn(id,name){const el=document.getElementById(id);
  const on=e=>{e.preventDefault();touch[name]=1;el.classList.add('on');};
  const off=e=>{e.preventDefault();touch[name]=0;el.classList.remove('on');};
@@ -393,28 +431,33 @@ function step(dt){
  const steerIn=(left?1:0)-(right?1:0);
  P.steer+=(steerIn-P.steer)*Math.min(1,dt*7);
  P.heading+=P.steer*dt*1.25*Math.min(1,Math.abs(P.speed)/9)*(P.speed<0?-1:1);
+ if(P.heading>Math.PI)P.heading-=Math.PI*2;else if(P.heading<-Math.PI)P.heading+=Math.PI*2;
  P.x+=Math.sin(P.heading)*P.speed*dt;
  P.z+=Math.cos(P.heading)*P.speed*dt;
  P.dist+=Math.abs(P.speed)*dt;
- const gy=terrainH(P.x,P.z);
+ const gy=Math.max(terrainH(P.x,P.z),WATER_Y-0.35); /* v1.3: car jheel ke tal tak nahi doobegi */
  if(gy-P.y>2.2&&P.speed>4){P.speed*=0.55;shake=0.35;}
  P.y+=(gy-P.y)*Math.min(1,dt*9);
+ if(P.y<WATER_Y-0.35)P.y=WATER_Y-0.35; /* v1.3 round2: lake-bed start se bhi turant float */
  shake=Math.max(0,shake-dt*1.4);
  /* IK suspension: 4 wheel ground sample -> body pitch/roll + har wheel ka travel */
  const sinH=Math.sin(P.heading),cosH=Math.cos(P.heading);
  const gyW=WHEELS.map(w=>{
   const wx=P.x+w[0]*cosH+w[1]*sinH,wz=P.z-w[0]*sinH+w[1]*cosH;
   return terrainH(wx,wz);});
- const avg=(gyW[0]+gyW[1]+gyW[2]+gyW[3])/4;
+ const avg=Math.max((gyW[0]+gyW[1]+gyW[2]+gyW[3])/4,WATER_Y-0.35);
  const k=Math.min(1,dt*10); // spring smoothing
  susp.bodyY+=(avg-susp.bodyY)*k;
- susp.pitch+=(Math.atan2((gyW[2]+gyW[3])/2-(gyW[0]+gyW[1])/2,2.7)-susp.pitch)*k;
- susp.roll+=(Math.atan2((gyW[1]+gyW[3])/2-(gyW[0]+gyW[2])/2,1.9)-susp.roll)*k;
+ if(susp.bodyY<WATER_Y-0.35)susp.bodyY=WATER_Y-0.35;
+ const clampA=v=>Math.max(-0.6,Math.min(0.6,v)); /* v1.3: khadi dhalan par car 74° ulta jhukta tha */
+ susp.pitch+=(clampA(Math.atan2((gyW[2]+gyW[3])/2-(gyW[0]+gyW[1])/2,2.7))-susp.pitch)*k;
+ susp.roll+=(clampA(Math.atan2((gyW[1]+gyW[3])/2-(gyW[0]+gyW[2])/2,1.9))-susp.roll)*k;
  for(let i=0;i<4;i++){
   const target=Math.max(-0.38,Math.min(0.38,gyW[i]-avg));
   susp.y[i]+=(target-susp.y[i])*Math.min(1,dt*14);
  }
  const kNear=Math.round((P.z-30)/55);
+ for(const kk of orbs.keys())if(kk<kNear-2)orbs.delete(kk); /* v1.3: purane orbs prune */
  for(let kk=kNear-1;kk<=kNear+3;kk++){
   if(kk<0)continue;
   if(!orbs.has(kk))orbs.set(kk,orbAt(kk));
@@ -429,15 +472,18 @@ function step(dt){
 }
 
 function drawSky(vp,cam){
+ if(!skyProg)return;
  if(!skyMesh)skyMesh=buildSky();
  gl.useProgram(skyProg);
  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
+ gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK); /* v1.3: cylinder ke front+back dono draw ho ke patchwork banta tha */
  gl.bindBuffer(gl.ARRAY_BUFFER,skyMesh.buf);
- [A.nor,A.col,A.sway].forEach(a=>{if(a>=0&&a!==skyA)gl.disableVertexAttribArray(a);});
+ for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);
  gl.enableVertexAttribArray(skyA);
  gl.vertexAttribPointer(skyA,3,gl.FLOAT,false,12,0);
  gl.uniformMatrix4fv(skyU,false,mul(vp,trans(cam[0],0,cam[2])));
  gl.drawArrays(gl.TRIANGLES,0,skyMesh.count);
+ gl.disable(gl.CULL_FACE);
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.useProgram(prog);
 }
@@ -457,7 +503,7 @@ function frame(now){
  const vp=mul(persp(fov,W/H,0.1,520),look(cam,lookAt,[0,1,0]));
  gl.clearColor(0.95,0.5,0.38,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(prog);
- gl.uniform3f(U.uFog,0.93,0.52,0.42);gl.uniform1f(U.uFogNear,55);gl.uniform1f(U.uFogFar,215);
+ gl.uniform3f(U.uFog,0.93,0.52,0.42);gl.uniform1f(U.uFogNear,48);gl.uniform1f(U.uFogFar,165);
  drawSky(vp,cam);
  for(const c of chunks.values())draw(c.mesh,ident(),vp,cam,{});
  for(const c of chunks.values())if(c.water)draw(c.water,ident(),vp,cam,{alpha:0.8,water:true});
